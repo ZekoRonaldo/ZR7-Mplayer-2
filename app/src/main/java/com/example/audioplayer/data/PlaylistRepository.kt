@@ -1,0 +1,27 @@
+package com.example.audioplayer.data
+
+import kotlinx.coroutines.flow.Flow
+
+interface PlaylistRepository {
+    fun getAllPlaylists(): Flow<List<PlaylistEntity>>
+    suspend fun getPlaylistById(id: Long): PlaylistEntity?
+    suspend fun insertPlaylist(playlist: PlaylistEntity): Long
+    suspend fun insertPlaylists(playlists: List<PlaylistEntity>): List<Long>
+    suspend fun deletePlaylist(id: Long)
+    suspend fun updatePlaylist(id: Long, name: String, coverArtUri: String?)
+    fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>>
+    suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef)
+    suspend fun clearPlaylistTracks(playlistId: Long)
+}
+
+class PlaylistRepositoryImpl(private val playlistDao: PlaylistDao) : PlaylistRepository {
+    override fun getAllPlaylists(): Flow<List<PlaylistEntity>> = playlistDao.getAllPlaylists()
+    override suspend fun getPlaylistById(id: Long): PlaylistEntity? = playlistDao.getPlaylistById(id)
+    override suspend fun insertPlaylist(playlist: PlaylistEntity): Long = playlistDao.insertPlaylist(playlist)
+    override suspend fun insertPlaylists(playlists: List<PlaylistEntity>): List<Long> = playlistDao.insertPlaylists(playlists)
+    override suspend fun deletePlaylist(id: Long) = playlistDao.deletePlaylist(id)
+    override suspend fun updatePlaylist(id: Long, name: String, coverArtUri: String?) = playlistDao.updatePlaylist(id, name, coverArtUri)
+    override fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>> = playlistDao.getTracksForPlaylist(playlistId)
+    override suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef) = playlistDao.insertPlaylistTrack(crossRef)
+    override suspend fun clearPlaylistTracks(playlistId: Long) = playlistDao.clearPlaylistTracks(playlistId)
+}
