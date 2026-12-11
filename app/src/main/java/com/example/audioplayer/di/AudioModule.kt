@@ -3,6 +3,8 @@ package com.example.audioplayer.di
 import android.content.Context
 import com.example.audioplayer.audio.AudioEffectController
 import com.example.audioplayer.audio.ExoPlayerWrapper
+import com.example.audioplayer.audio.MediaControllerPlayback
+import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.VisualizerReader
 import dagger.Module
 import dagger.Provides
@@ -19,6 +21,12 @@ object AudioModule {
     @Singleton
     fun provideExoPlayerWrapper(@ApplicationContext context: Context): ExoPlayerWrapper {
         return ExoPlayerWrapper.getInstance(context)
+    }
+
+    @Provides
+    @Singleton
+    fun providePlaybackController(@ApplicationContext context: Context): PlaybackController {
+        return MediaControllerPlayback(context)
     }
 
     /**
