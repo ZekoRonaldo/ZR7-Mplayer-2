@@ -1,12 +1,24 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
 object Screens {
@@ -23,7 +35,40 @@ object Screens {
 fun AppNavGraph() {
     val navController = rememberNavController()
     val viewModel: MainViewModel = hiltViewModel()
-    Scaffold(bottomBar = { MiniPlayer(viewModel) }) { padding ->
+    val currentRoute by navController.currentBackStackEntryAsState()
+    Scaffold(
+        bottomBar = {
+            Column {
+                MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
+                NavigationBar {
+                    NavigationBarItem(
+                        selected = currentRoute?.destination?.route == Screens.Library,
+                        onClick = { navController.navigateTo(Screens.Library) },
+                        icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Library") },
+                        label = { Text("Library") }
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute?.destination?.route == Screens.Playlists,
+                        onClick = { navController.navigateTo(Screens.Playlists) },
+                        icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Playlists") },
+                        label = { Text("Playlists") }
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute?.destination?.route == Screens.Equalizer,
+                        onClick = { navController.navigateTo(Screens.Equalizer) },
+                        icon = { Icon(Icons.Default.Equalizer, contentDescription = "Equalizer") },
+                        label = { Text("Equalizer") }
+                    )
+                    NavigationBarItem(
+                        selected = currentRoute?.destination?.route == Screens.Settings,
+                        onClick = { navController.navigateTo(Screens.Settings) },
+                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
+                        label = { Text("Settings") }
+                    )
+                }
+            }
+        }
+    ) { padding ->
         NavHost(navController = navController, startDestination = Screens.Library, modifier = Modifier.padding(padding)) {
             composable(Screens.Library) { LibraryScreen(viewModel) }
             composable(Screens.NowPlaying) { NowPlayingScreen() }
@@ -34,4 +79,9 @@ fun AppNavGraph() {
             composable(Screens.PlaylistDetail) { PlaylistDetailScreen(0L, viewModel) }
         }
     }
+}
+
+/** Moves to a top-level screen without stacking the same destination twice. */
+private fun androidx.navigation.NavController.navigateTo(route: String) {
+    navigate(route) { launchSingleTop = true }
 }
