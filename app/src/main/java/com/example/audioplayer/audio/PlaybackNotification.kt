@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.support.v4.media.session.MediaSessionCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.example.audioplayer.R
@@ -54,8 +53,7 @@ object PlaybackNotification {
     fun build(
         context: Context,
         track: Track?,
-        isPlaying: Boolean,
-        sessionToken: MediaSessionCompat.Token?
+        isPlaying: Boolean
     ): Notification {
         ensureChannel(context)
         val (title, text) = contentFor(track)
@@ -86,13 +84,6 @@ object PlaybackNotification {
 
         ArtworkLoader.load(context, track)?.let { builder.setLargeIcon(it) }
 
-        if (sessionToken != null) {
-            builder.setStyle(
-                androidx.media.app.NotificationCompat.MediaStyle()
-                    .setMediaSession(sessionToken)
-                    .setShowActionsInCompactView(0, 1, 2)
-            )
-        }
         return builder.build()
     }
 

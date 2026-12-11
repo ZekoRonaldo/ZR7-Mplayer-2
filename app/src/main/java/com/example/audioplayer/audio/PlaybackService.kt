@@ -2,7 +2,6 @@ package com.example.audioplayer.audio
 
 import android.app.Notification
 import android.content.Intent
-import android.support.v4.media.session.MediaSessionCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -59,12 +58,10 @@ class PlaybackService : MediaSessionService() {
 
     private fun currentNotification(): Notification {
         val wrapper = ExoPlayerWrapper.getInstance(applicationContext)
-        val token = mediaSession?.platformToken as? MediaSessionCompat.Token
         return PlaybackNotification.build(
             context = this,
             track = wrapper.currentTrack.value,
-            isPlaying = wrapper.isPlaying.value,
-            sessionToken = token
+            isPlaying = wrapper.isPlaying.value
         )
     }
 }
