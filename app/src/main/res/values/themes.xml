@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AudioPlayer" parent="android:Theme.Material.DayNight.NoActionBar">
+    <style name="Theme.AudioPlayer" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@drawable/gradient_aurora</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
