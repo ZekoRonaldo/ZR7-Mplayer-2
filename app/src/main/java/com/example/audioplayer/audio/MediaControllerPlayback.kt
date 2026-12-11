@@ -27,8 +27,12 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * PlaybackService owns the player and publishes the media session; this connects to it as a
  * MediaController and forwards the view model's commands, so the notification, the lock screen,
- * Bluetooth and headset buttons all act on the same session the app does. The track is kept from
- * the request that started playback, because the session reports media item metadata only.
+ * Bluetooth and headset buttons all act on the same session the app does.
+ *
+ * The connection is made on the first command rather than in the constructor: connecting starts the
+ * service, and doing that while the app is still being created is both unnecessary and fragile.
+ * The track is kept from the request that started playback, because the session reports media item
+ * metadata only.
  */
 class MediaControllerPlayback(context: Context) : PlaybackController {
 
@@ -50,12 +54,13 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     private var controller: MediaController? = null
 
     @Volatile
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+
+    @Volatile
     private var requestedTrack: Track? = null
 
-    private val controllerFuture: ListenableFuture<MediaController> = MediaController.Builder(
-        appContext,
-        SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
-    ).buildAsync()
+    @Volatile
+    private var pendingAction: ((MediaController) -> Unit)? = null
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) = publish()
@@ -69,46 +74,71 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         }
     }
 
-    init {
-        controllerFuture.addListener(
+    override fun loadTrack(track: Track, autoPlay: Boolean) {
+        requestedTrack = track
+        withController { player ->
+            player.setMediaItem(track.toMediaItem())
+            player.prepare()
+            if (autoPlay) player.play() else player.pause()
+        }
+    }
+
+    override fun play() = withController { it.play() }
+
+    override fun pause() = withController { it.pause() }
+
+    override fun seekTo(positionMs: Long) {
+        _positionMs.value = positionMs.coerceAtLeast(0L)
+        withController { it.seekTo(positionMs) }
+    }
+
+    override fun seekToNext() = withController { it.seekToNextMediaItem() }
+
+    override fun seekToPrevious() = withController { it.seekToPreviousMediaItem() }
+
+    /** Releases the controller connection; the session and its player keep running. */
+    fun release() {
+        tickerJob?.cancel()
+        tickerJob = null
+        val connected = controller
+        connected?.removeListener(listener)
+        controller = null
+        controllerFuture?.let { future -> runCatching { MediaController.releaseFuture(future) } }
+        controllerFuture = null
+    }
+
+    private fun withController(action: (MediaController) -> Unit) {
+        val connected = controller
+        if (connected != null) {
+            action(connected)
+            return
+        }
+        pendingAction = action
+        connect()
+    }
+
+    private fun connect() {
+        if (controllerFuture != null) return
+        val future = runCatching {
+            MediaController.Builder(
+                appContext,
+                SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+            ).buildAsync()
+        }.getOrNull() ?: return
+        controllerFuture = future
+        future.addListener(
             {
-                val connected = runCatching { controllerFuture.get() }.getOrNull() ?: return@addListener
+                val connected = runCatching { future.get() }.getOrNull() ?: return@addListener
                 controller = connected
                 connected.addListener(listener)
                 publish()
                 startTicker()
+                val pending = pendingAction
+                pendingAction = null
+                pending?.invoke(connected)
             },
             MoreExecutors.directExecutor()
         )
-    }
-
-    override fun loadTrack(track: Track, autoPlay: Boolean) {
-        val player = controller ?: return
-        requestedTrack = track
-        player.setMediaItem(track.toMediaItem())
-        player.prepare()
-        if (autoPlay) player.play() else player.pause()
-    }
-
-    override fun play() {
-        controller?.play()
-    }
-
-    override fun pause() {
-        controller?.pause()
-    }
-
-    override fun seekTo(positionMs: Long) {
-        controller?.seekTo(positionMs)
-        _positionMs.value = positionMs.coerceAtLeast(0L)
-    }
-
-    override fun seekToNext() {
-        controller?.seekToNextMediaItem()
-    }
-
-    override fun seekToPrevious() {
-        controller?.seekToPreviousMediaItem()
     }
 
     /**
@@ -128,16 +158,6 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
                 delay(1000L)
             }
         }
-    }
-
-    /** Releases the controller connection; the session and its player keep running. */
-    fun release() {
-        val connected = controller ?: return
-        connected.removeListener(listener)
-        controller = null
-        tickerJob?.cancel()
-        tickerJob = null
-        MediaController.releaseFuture(controllerFuture)
     }
 
     private fun publish() {
