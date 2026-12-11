@@ -6,11 +6,16 @@ import com.example.audioplayer.domain.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The notification and the lock screen read their title, artist and artwork from the media item
  * metadata. A bare MediaItem.fromUri carries none of it, which is why the notification was blank.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class MediaItemMappingTest {
 
     private fun track(artUri: String? = "content://media/external/audio/albumart/7") = Track(
