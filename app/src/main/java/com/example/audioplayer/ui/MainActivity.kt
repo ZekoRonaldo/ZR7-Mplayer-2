@@ -1,8 +1,10 @@
 package com.example.audioplayer.ui
 
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,16 +25,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.crash.CrashLog
 import com.example.audioplayer.crash.PlaybackLog
+import com.example.audioplayer.data.SettingsDataStore
 import dagger.hilt.android.AndroidEntryPoint
+
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val lastCrash = CrashLog.read(this)
         setContent {
-            AudioPlayerTheme {
+            // The settings switch writes this value; until it is set the app follows the system.
+            val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(this).collectAsState(initial = null)
+            AudioPlayerTheme(darkTheme = storedTheme ?: isSystemInDarkTheme()) {
                 if (lastCrash != null) {
                     CrashScreen(lastCrash, onDismiss = { CrashLog.clear(this) })
                 } else {
@@ -62,6 +69,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
 @Composable
 private fun CrashScreen(crash: String, onDismiss: () -> Unit) {
