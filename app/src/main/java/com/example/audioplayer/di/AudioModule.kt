@@ -29,11 +29,14 @@ object AudioModule {
         return MediaControllerPlayback(context)
     }
 
+    /**
+     * The controller is handed out unbound. The player binds it to its audio session as soon as
+     * that session exists, because reading the session id here would run before the player has one.
+     */
     @Provides
     @Singleton
-    fun provideAudioEffectController(@ApplicationContext context: Context, exoPlayer: ExoPlayerWrapper): AudioEffectController {
-        val sessionId = exoPlayer.player.audioSessionId
-        return AudioEffectController.getInstance(context, sessionId)
+    fun provideAudioEffectController(@ApplicationContext context: Context): AudioEffectController {
+        return AudioEffectController.getInstance(context)
     }
 
     @Provides
@@ -43,4 +46,3 @@ object AudioModule {
         return VisualizerReader.getInstance(context, sessionId)
     }
 }
-

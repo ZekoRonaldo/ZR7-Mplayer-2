@@ -7,4 +7,22 @@ data class EqualizerPreset(
     val bassBoost: Int = 0,
     val reverbPreset: Int = 0, // EnvironmentalReverb preset
     val isSystem: Boolean = false
-)
+) {
+    companion object {
+        /**
+         * The presets the equaliser screen offers.
+         *
+         * Five band levels each, in millibels, ordered low to high frequency. Devices with more
+         * bands than a preset lists keep the remaining bands flat, which is what
+         * [com.example.audioplayer.audio.AudioEffectController.applyPreset] does.
+         */
+        val BUILT_IN: List<EqualizerPreset> = listOf(
+            EqualizerPreset(name = "Flat", bandLevels = listOf(0, 0, 0, 0, 0)),
+            EqualizerPreset(name = "Bass boost", bandLevels = listOf(600, 400, 0, -100, -200), bassBoost = 800),
+            EqualizerPreset(name = "Vocal", bandLevels = listOf(-200, 0, 400, 300, 100)),
+            EqualizerPreset(name = "Rock", bandLevels = listOf(400, 200, -100, 200, 400)),
+            EqualizerPreset(name = "Jazz", bandLevels = listOf(300, 100, 0, 100, 300)),
+            EqualizerPreset(name = "Treble boost", bandLevels = listOf(-200, -100, 0, 400, 600))
+        )
+    }
+}
