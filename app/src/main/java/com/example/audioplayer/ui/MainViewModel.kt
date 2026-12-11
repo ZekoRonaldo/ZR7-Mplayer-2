@@ -23,7 +23,7 @@ class MainViewModel @Inject constructor(
     private val _tracks = MutableStateFlow<List<Track>>(emptyList())
     val tracks: StateFlow<List<Track>> = _tracks.asStateFlow()
 
-    private val _playbackState = MutableStateFlow(PlaybackState.Idle)
+    private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
