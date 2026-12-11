@@ -2,11 +2,14 @@ package com.example.audioplayer.audio
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.example.audioplayer.crash.PlaybackLog
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.google.common.util.concurrent.ListenableFuture
@@ -31,8 +34,9 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * The connection is made on the first command rather than in the constructor: connecting starts the
  * service, and doing that while the app is still being created is both unnecessary and fragile.
- * The track is kept from the request that started playback, because the session reports media item
- * metadata only.
+ * The service is started explicitly before the controller is built, because binding alone does not
+ * always bring the session up. Every step is recorded in PlaybackLog, because this seam has failed
+ * twice without leaving a trace.
  */
 class MediaControllerPlayback(context: Context) : PlaybackController {
 
@@ -62,39 +66,54 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     @Volatile
     private var pendingAction: ((MediaController) -> Unit)? = null
 
+    @Volatile
+    private var connectAttempts = 0
+
+    private var lastRecordedState: String? = null
+
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) = publish()
 
         override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
 
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publish()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            PlaybackLog.record(
+                appContext,
+                "session media item -> ${mediaItem?.mediaId ?: "none"} (reason $reason)"
+            )
+            publish()
+        }
 
         override fun onPlayerError(error: PlaybackException) {
+            PlaybackLog.record(appContext, "session player error: ${error.errorCodeName} ${error.message}")
             _playbackState.value = PlaybackState.Error(error.message ?: "Unknown error")
         }
     }
 
     override fun loadTrack(track: Track, autoPlay: Boolean) {
         requestedTrack = track
-        withController { player ->
-            player.setMediaItem(track.toMediaItem())
-            player.prepare()
-            if (autoPlay) player.play() else player.pause()
+        val connected = controller
+        if (connected != null) {
+            applyLoad(connected, track, autoPlay)
+            return
         }
+        pendingAction = { player -> applyLoad(player, track, autoPlay) }
+        PlaybackLog.record(appContext, "load queued for ${track.title}, connecting")
+        connect()
     }
 
-    override fun play() = withController { it.play() }
+    override fun play() = withController("play") { it.play() }
 
-    override fun pause() = withController { it.pause() }
+    override fun pause() = withController("pause") { it.pause() }
 
     override fun seekTo(positionMs: Long) {
         _positionMs.value = positionMs.coerceAtLeast(0L)
-        withController { it.seekTo(positionMs) }
+        withController("seekTo $positionMs") { it.seekTo(positionMs) }
     }
 
-    override fun seekToNext() = withController { it.seekToNextMediaItem() }
+    override fun seekToNext() = withController("next") { it.seekToNextMediaItem() }
 
-    override fun seekToPrevious() = withController { it.seekToPreviousMediaItem() }
+    override fun seekToPrevious() = withController("previous") { it.seekToPreviousMediaItem() }
 
     /** Releases the controller connection; the session and its player keep running. */
     fun release() {
@@ -107,30 +126,63 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         controllerFuture = null
     }
 
-    private fun withController(action: (MediaController) -> Unit) {
+    private fun applyLoad(player: MediaController, track: Track, autoPlay: Boolean) {
+        player.setMediaItem(track.toMediaItem())
+        player.prepare()
+        if (autoPlay) player.play() else player.pause()
+        PlaybackLog.record(
+            appContext,
+            "load applied for ${track.title}, state=${stateName(player.playbackState)}, " +
+                "items=${player.mediaItemCount}"
+        )
+    }
+
+    private fun withController(label: String, action: (MediaController) -> Unit) {
         val connected = controller
         if (connected != null) {
             action(connected)
             return
         }
         pendingAction = action
+        PlaybackLog.record(appContext, "$label queued, connecting")
         connect()
     }
 
     private fun connect() {
         if (controllerFuture != null) return
+        connectAttempts += 1
+        runCatching {
+            ContextCompat.startForegroundService(
+                appContext,
+                Intent(appContext, PlaybackService::class.java)
+            )
+        }.onFailure {
+            PlaybackLog.record(appContext, "service start failed: ${it.javaClass.simpleName} ${it.message}")
+        }
         val future = runCatching {
             MediaController.Builder(
                 appContext,
                 SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
             ).buildAsync()
-        }.getOrNull() ?: return
+        }.getOrNull()
+        if (future == null) {
+            PlaybackLog.record(appContext, "controller build FAILED")
+            return
+        }
         controllerFuture = future
+        PlaybackLog.record(appContext, "controller connecting (attempt $connectAttempts)")
         future.addListener(
             {
-                val connected = runCatching { future.get() }.getOrNull() ?: return@addListener
+                val connected = runCatching { future.get() }.getOrNull()
+                if (connected == null) {
+                    PlaybackLog.record(appContext, "controller connect FAILED (attempt $connectAttempts)")
+                    controllerFuture = null
+                    if (connectAttempts < 2) connect()
+                    return@addListener
+                }
                 controller = connected
                 connected.addListener(listener)
+                PlaybackLog.record(appContext, "controller connected")
                 publish()
                 startTicker()
                 val pending = pendingAction
@@ -165,6 +217,14 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         _positionMs.value = player.currentPosition.coerceAtLeast(0L)
         _durationMs.value = player.duration.coerceAtLeast(0L)
         val track = requestedTrack
+        val name = stateName(player.playbackState)
+        if (name != lastRecordedState) {
+            lastRecordedState = name
+            PlaybackLog.record(
+                appContext,
+                "session state=$name playing=${player.isPlaying} items=${player.mediaItemCount}"
+            )
+        }
         _playbackState.value = when (player.playbackState) {
             Player.STATE_IDLE -> PlaybackState.Idle
             Player.STATE_BUFFERING ->
@@ -177,5 +237,13 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
             Player.STATE_ENDED -> PlaybackState.Completed
             else -> PlaybackState.Idle
         }
+    }
+
+    private fun stateName(state: Int): String = when (state) {
+        Player.STATE_IDLE -> "IDLE"
+        Player.STATE_BUFFERING -> "BUFFERING"
+        Player.STATE_READY -> "READY"
+        Player.STATE_ENDED -> "ENDED"
+        else -> "UNKNOWN($state)"
     }
 }
