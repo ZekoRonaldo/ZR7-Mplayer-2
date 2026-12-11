@@ -50,7 +50,7 @@ class SleepTimerManager private constructor(
             finishTimer()
         }
 
-        SettingsDataStore.saveSleepTimer(context, minutes)
+        scope.launch { SettingsDataStore.saveSleepTimer(context, minutes) }
     }
 
     fun stop() {
@@ -58,7 +58,7 @@ class SleepTimerManager private constructor(
         job = null
         remainingMinutes = 0
         listener?.onTimerTick(0)
-        SettingsDataStore.saveSleepTimer(context, 0)
+        scope.launch { SettingsDataStore.saveSleepTimer(context, 0) }
     }
 
     private fun finishTimer() {
