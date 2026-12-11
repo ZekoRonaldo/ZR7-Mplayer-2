@@ -1,7 +1,9 @@
+
 package com.example.audioplayer.lyrics
 
 class LyricsParser {
     private val timeTagPattern = Regex("\\[(\\d+):(\\d{1,2})(?:\\.(\\d{1,3}))?\\]")
+    private val metadataTagPattern = Regex("\\[[A-Za-z#]+:[^\\]]*\\]")
 
     fun parse(lrcContent: String): List<LyricsLine> {
         val result = mutableListOf<LyricsLine>()
@@ -28,5 +30,22 @@ class LyricsParser {
         return result.sortedBy { it.timeMs }
     }
 
+    /**
+     * Reads lyrics that carry no timestamps, which is what the public lyrics source returns when it
+     * has no synced version. Metadata tags such as [ar:...] are still skipped, and every remaining
+     * line becomes a lyric line at time 0 so it can be shown as a block.
+     */
+    fun parsePlainText(content: String): List<LyricsLine> {
+        val result = mutableListOf<LyricsLine>()
+        content.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            if (line.isEmpty()) return@forEach
+            if (metadataTagPattern.matches(line)) return@forEach
+            result += LyricsLine(0L, line)
+        }
+        return result
+    }
+
     fun parseFile(filePath: String): List<LyricsLine> = parse(java.io.File(filePath).readText())
 }
+
