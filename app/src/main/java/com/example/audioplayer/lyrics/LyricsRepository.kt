@@ -1,5 +1,6 @@
 package com.example.audioplayer.lyrics
 
+
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
@@ -16,23 +17,38 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+
 class LyricsRepository(private val context: Context) {
+
 
     private val parser = LyricsParser()
     private val apiService = LyricsApiService.getInstance(context)
     private val cache = mutableMapOf<Long, List<LyricsLine>>()
 
+
     private val _currentLyrics = MutableStateFlow<List<LyricsLine>>(emptyList())
     val currentLyrics: StateFlow<List<LyricsLine>> = _currentLyrics.asStateFlow()
+
 
     private val _lyricsSource = MutableStateFlow<String?>(null)
     val lyricsSource: StateFlow<String?> = _lyricsSource.asStateFlow()
 
+
+    /**
+     * True when the lyrics carry timestamps, so the screen can highlight the current line.
+     * Plain lyrics have no timing and are shown as a block instead.
+     */
+    private val _isSynced = MutableStateFlow(true)
+    val isSynced: StateFlow<Boolean> = _isSynced.asStateFlow()
+
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+
     private val scope = CoroutineScope(Dispatchers.Main)
     private var loadJob: Job? = null
+
 
     fun loadLyricsForTrack(track: Track) {
         loadJob?.cancel()
@@ -40,11 +56,14 @@ class LyricsRepository(private val context: Context) {
             // Check cache first
             if (cache.containsKey(track.id)) {
                 _currentLyrics.value = cache[track.id] ?: emptyList()
+                _isSynced.value = true
                 _lyricsSource.value = "Cache"
                 return@launch
             }
 
+
             _isLoading.value = true
+
 
             // Try to find .lrc file next to the audio file
             val localLrc = readLocalLrc(track)
@@ -52,10 +71,12 @@ class LyricsRepository(private val context: Context) {
                 val lines = parser.parse(localLrc)
                 cache[track.id] = lines
                 _currentLyrics.value = lines
+                _isSynced.value = true
                 _lyricsSource.value = "Local .lrc"
                 _isLoading.value = false
                 return@launch
             }
+
 
             // Fall back to online API
             try {
@@ -63,12 +84,15 @@ class LyricsRepository(private val context: Context) {
                     fetchOnlineLyrics(track.artist, track.title)
                 }
                 if (lyrics.isNotEmpty()) {
-                    val lines = parser.parse(lyrics)
+                    val timed = parser.parse(lyrics)
+                    val lines = timed.ifEmpty { parser.parsePlainText(lyrics) }
                     cache[track.id] = lines
                     _currentLyrics.value = lines
+                    _isSynced.value = timed.isNotEmpty()
                     _lyricsSource.value = "Online API"
                 } else {
                     _currentLyrics.value = emptyList()
+                    _isSynced.value = true
                     _lyricsSource.value = null
                 }
             } catch (e: Exception) {
@@ -79,6 +103,7 @@ class LyricsRepository(private val context: Context) {
             }
         }
     }
+
 
     /**
      * Reads the .lrc file that sits next to the audio file, and returns null when there is none.
@@ -99,10 +124,12 @@ class LyricsRepository(private val context: Context) {
         readLrcFromFile(lrcFile) ?: readLrcFromMediaStore(lrcFile)
     }
 
+
     private fun lrcFileFor(audioFile: File): File? {
         val parent = audioFile.parentFile ?: return null
         return File(parent, audioFile.nameWithoutExtension + ".lrc")
     }
+
 
     /** Asks MediaStore for the filesystem path behind a content:// audio URI. */
     private fun queryAudioPath(uri: Uri): String? = runCatching {
@@ -118,9 +145,11 @@ class LyricsRepository(private val context: Context) {
         }
     }.getOrNull()
 
+
     private fun readLrcFromFile(lrcFile: File): String? = runCatching {
         if (lrcFile.isFile) lrcFile.readText() else null
     }.getOrNull()
+
 
     /** Opens the .lrc through MediaStore, for storage the app can only reach by content URI. */
     private fun readLrcFromMediaStore(lrcFile: File): String? = runCatching {
@@ -140,6 +169,7 @@ class LyricsRepository(private val context: Context) {
         }
     }.getOrNull()
 
+
     private suspend fun fetchOnlineLyrics(artist: String, title: String): String {
         var result = ""
         apiService.searchLyrics(artist, title) { lyrics, source ->
@@ -149,9 +179,11 @@ class LyricsRepository(private val context: Context) {
         return result
     }
 
+
     fun getCurrentLine(positionMs: Long): LyricsLine? {
         val lines = _currentLyrics.value
         if (lines.isEmpty()) return null
+
 
         var current: LyricsLine? = null
         for (line in lines) {
@@ -163,6 +195,7 @@ class LyricsRepository(private val context: Context) {
         }
         return current
     }
+
 
     fun clear() {
         loadJob?.cancel()
