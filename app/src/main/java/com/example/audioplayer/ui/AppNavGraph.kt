@@ -71,7 +71,7 @@ fun AppNavGraph() {
     ) { padding ->
         NavHost(navController = navController, startDestination = Screens.Library, modifier = Modifier.padding(padding)) {
             composable(Screens.Library) { LibraryScreen(viewModel) }
-            composable(Screens.NowPlaying) { NowPlayingScreen() }
+            composable(Screens.NowPlaying) { NowPlayingScreen(viewModel) }
             composable(Screens.Playlists) { PlaylistScreen(viewModel) }
             composable(Screens.Equalizer) { EqualizerScreen() }
             composable(Screens.Settings) { SettingsScreen(onSleepTimerClick = { navController.navigate(Screens.SleepTimer) }) }
