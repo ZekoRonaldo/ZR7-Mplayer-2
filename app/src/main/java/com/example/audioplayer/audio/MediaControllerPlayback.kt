@@ -11,6 +11,13 @@ import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,6 +36,15 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
 
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
     override val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
+
+    private val _positionMs = MutableStateFlow(0L)
+    override val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+
+    private val _durationMs = MutableStateFlow(0L)
+    override val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
+
+    private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private var tickerJob: Job? = null
 
     @Volatile
     private var controller: MediaController? = null
@@ -60,6 +76,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
                 controller = connected
                 connected.addListener(listener)
                 publish()
+                startTicker()
             },
             MoreExecutors.directExecutor()
         )
@@ -81,16 +98,52 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         controller?.pause()
     }
 
+    override fun seekTo(positionMs: Long) {
+        controller?.seekTo(positionMs)
+        _positionMs.value = positionMs.coerceAtLeast(0L)
+    }
+
+    override fun seekToNext() {
+        controller?.seekToNextMediaItem()
+    }
+
+    override fun seekToPrevious() {
+        controller?.seekToPreviousMediaItem()
+    }
+
+    /**
+     * Publishes the position about once a second while playing.
+     *
+     * The session reports position only on player events, which arrive at seek and track changes,
+     * so the progress display would otherwise sit still for the length of a track.
+     */
+    private fun startTicker() {
+        if (tickerJob != null) return
+        tickerJob = scope.launch {
+            while (isActive) {
+                val player = controller
+                if (player != null && player.isPlaying) {
+                    _positionMs.value = player.currentPosition.coerceAtLeast(0L)
+                }
+                delay(1000L)
+            }
+        }
+    }
+
     /** Releases the controller connection; the session and its player keep running. */
     fun release() {
         val connected = controller ?: return
         connected.removeListener(listener)
         controller = null
+        tickerJob?.cancel()
+        tickerJob = null
         MediaController.releaseFuture(controllerFuture)
     }
 
     private fun publish() {
         val player = controller ?: return
+        _positionMs.value = player.currentPosition.coerceAtLeast(0L)
+        _durationMs.value = player.duration.coerceAtLeast(0L)
         val track = requestedTrack
         _playbackState.value = when (player.playbackState) {
             Player.STATE_IDLE -> PlaybackState.Idle
