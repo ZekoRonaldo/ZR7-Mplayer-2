@@ -1,5 +1,9 @@
 package com.example.audioplayer.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.VisualizerReader
@@ -48,6 +55,22 @@ fun NowPlayingScreen(track: Track? = null) {
     val context = LocalContext.current
     val exoPlayer = remember(context) { ExoPlayerWrapper.getInstance(context) }
     val visualizer = remember(exoPlayer) { VisualizerReader.getInstance(context, exoPlayer.player.audioSessionId) }
+
+    // Visualizer reads the audio session, which Android only allows with RECORD_AUDIO.
+    var hasVisualizerPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val visualizerPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted -> hasVisualizerPermission = granted }
+    LaunchedEffect(Unit) {
+        if (!hasVisualizerPermission) {
+            visualizerPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
     val lyricsRepository = remember(context) { LyricsRepository(context.applicationContext) }
 
     val playbackState by exoPlayer.playbackState.collectAsState()
@@ -70,7 +93,8 @@ fun NowPlayingScreen(track: Track? = null) {
         else lyricsRepository.clear()
     }
 
-    LaunchedEffect(visualizer) {
+    LaunchedEffect(visualizer, hasVisualizerPermission) {
+        if (!hasVisualizerPermission) return@LaunchedEffect
         try {
             visualizer.setEnabled(true)
             visualizer.startCapture()
@@ -175,3 +199,4 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
+
