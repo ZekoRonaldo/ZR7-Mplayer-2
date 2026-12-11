@@ -51,10 +51,12 @@ import com.example.audioplayer.domain.Track
 import com.example.audioplayer.lyrics.LyricsRepository
 
 @Composable
-fun NowPlayingScreen(track: Track? = null) {
+fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val context = LocalContext.current
-    val exoPlayer = remember(context) { ExoPlayerWrapper.getInstance(context) }
-    val visualizer = remember(exoPlayer) { VisualizerReader.getInstance(context, exoPlayer.player.audioSessionId) }
+    // The visualizer needs the audio session id, which a MediaController does not expose, so it
+    // keeps the in-process player the service owns. Transport and state go through the view model.
+    val player = remember(context) { ExoPlayerWrapper.getInstance(context) }
+    val visualizer = remember(player) { VisualizerReader.getInstance(context, player.player.audioSessionId) }
 
     // Visualizer reads the audio session, which Android only allows with RECORD_AUDIO.
     var hasVisualizerPermission by remember {
@@ -73,9 +75,9 @@ fun NowPlayingScreen(track: Track? = null) {
     }
     val lyricsRepository = remember(context) { LyricsRepository(context.applicationContext) }
 
-    val playbackState by exoPlayer.playbackState.collectAsState()
-    val positionMs by exoPlayer.positionMs.collectAsState()
-    val durationMs by exoPlayer.durationMs.collectAsState()
+    val playbackState by viewModel.playbackState.collectAsState()
+    val positionMs by viewModel.positionMs.collectAsState()
+    val durationMs by viewModel.durationMs.collectAsState()
     val waveform by visualizer.waveform.collectAsState()
     val lyrics by lyricsRepository.currentLyrics.collectAsState()
     val isLyricsLoading by lyricsRepository.isLoading.collectAsState()
@@ -133,7 +135,7 @@ fun NowPlayingScreen(track: Track? = null) {
 
         Slider(
             value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
-            onValueChange = { exoPlayer.seekTo(it.toLong()) },
+            onValueChange = { viewModel.seekTo(it.toLong()) },
             valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
             modifier = Modifier.fillMaxWidth()
         )
@@ -143,13 +145,13 @@ fun NowPlayingScreen(track: Track? = null) {
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            IconButton(onClick = { exoPlayer.seekToPrevious() }) { Icon(Icons.Default.SkipPrevious, "Previous") }
+            IconButton(onClick = { viewModel.seekToPrevious() }) { Icon(Icons.Default.SkipPrevious, "Previous") }
             IconButton(onClick = {
-                if (playbackState is PlaybackState.Playing) exoPlayer.pause() else exoPlayer.play()
+                viewModel.togglePlayback()
             }) {
                 Icon(if (playbackState is PlaybackState.Playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Play or pause", modifier = Modifier.size(40.dp))
             }
-            IconButton(onClick = { exoPlayer.seekToNext() }) { Icon(Icons.Default.SkipNext, "Next") }
+            IconButton(onClick = { viewModel.seekToNext() }) { Icon(Icons.Default.SkipNext, "Next") }
         }
 
         Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {

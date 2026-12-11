@@ -31,6 +31,9 @@ class MainViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    val positionMs: StateFlow<Long> = exoPlayer.positionMs
+    val durationMs: StateFlow<Long> = exoPlayer.durationMs
+
     init {
         viewModelScope.launch {
             exoPlayer.playbackState.collect { _playbackState.value = it }
@@ -76,6 +79,18 @@ class MainViewModel @Inject constructor(
 
     fun playTrack(track: Track) {
         exoPlayer.loadTrack(track, autoPlay = true)
+    }
+
+    fun seekTo(positionMs: Long) {
+        exoPlayer.seekTo(positionMs)
+    }
+
+    fun seekToNext() {
+        exoPlayer.seekToNext()
+    }
+
+    fun seekToPrevious() {
+        exoPlayer.seekToPrevious()
     }
 
     fun togglePlayback() {

@@ -42,10 +42,10 @@ class ExoPlayerWrapper private constructor(
     val currentTrack: StateFlow<Track?> = _currentTrack.asStateFlow()
 
     private val _positionMs = MutableStateFlow(0L)
-    val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+    override val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
 
     private val _durationMs = MutableStateFlow(0L)
-    val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
+    override val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
@@ -168,9 +168,9 @@ class ExoPlayerWrapper private constructor(
 
     override fun play() = player.play()
     override fun pause() = player.pause()
-    fun seekTo(positionMs: Long) = player.seekTo(positionMs)
-    fun seekToNext() = player.seekToNext()
-    fun seekToPrevious() = player.seekToPrevious()
+    override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+    override fun seekToNext() = player.seekToNext()
+    override fun seekToPrevious() = player.seekToPrevious()
 
     fun setRepeatMode(repeatMode: Int) {
         player.repeatMode = repeatMode
