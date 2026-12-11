@@ -1,9 +1,11 @@
 package com.example.audioplayer.audio
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.core.content.ContextCompat
 import android.content.Intent
@@ -119,6 +121,25 @@ class ExoPlayerWrapper private constructor(
         })
     }
 
+    /**
+     * Builds the media item with the track's own metadata.
+     *
+     * The media session publishes its notification from the media item, so the title, artist,
+     * album and artwork have to travel with it; the URI alone would leave the notification blank.
+     */
+    private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
+        .setMediaId(id.toString())
+        .setUri(filePath)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist(artist)
+                .setAlbumTitle(album)
+                .setArtworkUri(albumArtUri?.let { Uri.parse(it) })
+                .build()
+        )
+        .build()
+
     fun registerListener(listener: () -> Unit) {
         listeners.add(listener)
     }
@@ -135,7 +156,7 @@ class ExoPlayerWrapper private constructor(
         if (autoPlay) {
             ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         }
-        val mediaItem = MediaItem.fromUri(track.filePath)
+        val mediaItem = track.toMediaItem()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(mediaItem)
         player.setMediaSource(mediaSource)
@@ -152,7 +173,7 @@ class ExoPlayerWrapper private constructor(
     }
 
     fun loadPlaylist(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
-        val mediaItems = tracks.map { MediaItem.fromUri(it.filePath) }
+        val mediaItems = tracks.map { it.toMediaItem() }
         player.setMediaItems(mediaItems, startIndex, 0L)
         player.prepare()
         _currentTrack.value = tracks[startIndex]
