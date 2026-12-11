@@ -4,7 +4,6 @@ package com.example.audioplayer.audio
 import android.content.Context
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.core.content.ContextCompat
 import android.content.Intent
@@ -132,7 +131,7 @@ class ExoPlayerWrapper private constructor(
         if (autoPlay) {
             ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         }
-        val mediaItem = MediaItem.fromUri(track.filePath)
+        val mediaItem = track.toMediaItem()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(mediaItem)
         _positionMs.value = 0
@@ -156,7 +155,7 @@ class ExoPlayerWrapper private constructor(
     }
 
     fun loadPlaylist(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
-        val mediaItems = tracks.map { MediaItem.fromUri(it.filePath) }
+        val mediaItems = tracks.map { it.toMediaItem() }
         val first = tracks.getOrNull(startIndex) ?: tracks.firstOrNull()
         _positionMs.value = 0
         if (first == null) return

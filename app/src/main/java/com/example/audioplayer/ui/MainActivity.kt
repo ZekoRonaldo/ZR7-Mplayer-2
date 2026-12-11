@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
             // The settings switch writes this value; until it is set the app follows the system.
             val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(this).collectAsState(initial = null)
             AudioPlayerTheme(darkTheme = storedTheme ?: isSystemInDarkTheme()) {
+                RequestNotificationPermission()
                 if (lastCrash != null) {
                     CrashScreen(lastCrash, onDismiss = { CrashLog.clear(this) })
                 } else {
