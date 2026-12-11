@@ -69,6 +69,16 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     @Volatile
     private var connectAttempts = 0
 
+    @Volatile
+    private var usingLocalPlayer = false
+
+    @Volatile
+    private var lastAutoPlay = true
+
+    private var fallbackJob: Job? = null
+
+    private val localPlayer: ExoPlayerWrapper by lazy { ExoPlayerWrapper.getInstance(appContext) }
+
     private var lastRecordedState: String? = null
 
     private val listener = object : Player.Listener {
@@ -92,28 +102,64 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
 
     override fun loadTrack(track: Track, autoPlay: Boolean) {
         requestedTrack = track
+        lastAutoPlay = autoPlay
+        if (usingLocalPlayer) {
+            localPlayer.loadTrack(track, autoPlay)
+            PlaybackLog.record(appContext, "load applied on the in-process player for ${track.title}")
+            return
+        }
         val connected = controller
         if (connected != null) {
             applyLoad(connected, track, autoPlay)
+            verifyApplied(connected, track)
             return
         }
         pendingAction = { player -> applyLoad(player, track, autoPlay) }
         PlaybackLog.record(appContext, "load queued for ${track.title}, connecting")
         connect()
+        scheduleFallback()
     }
 
-    override fun play() = withController("play") { it.play() }
+    override fun play() {
+        if (usingLocalPlayer) {
+            localPlayer.play()
+            return
+        }
+        withController("play") { it.play() }
+    }
 
-    override fun pause() = withController("pause") { it.pause() }
+    override fun pause() {
+        if (usingLocalPlayer) {
+            localPlayer.pause()
+            return
+        }
+        withController("pause") { it.pause() }
+    }
 
     override fun seekTo(positionMs: Long) {
         _positionMs.value = positionMs.coerceAtLeast(0L)
+        if (usingLocalPlayer) {
+            localPlayer.seekTo(positionMs)
+            return
+        }
         withController("seekTo $positionMs") { it.seekTo(positionMs) }
     }
 
-    override fun seekToNext() = withController("next") { it.seekToNextMediaItem() }
+    override fun seekToNext() {
+        if (usingLocalPlayer) {
+            localPlayer.seekToNext()
+            return
+        }
+        withController("next") { it.seekToNextMediaItem() }
+    }
 
-    override fun seekToPrevious() = withController("previous") { it.seekToPreviousMediaItem() }
+    override fun seekToPrevious() {
+        if (usingLocalPlayer) {
+            localPlayer.seekToPrevious()
+            return
+        }
+        withController("previous") { it.seekToPreviousMediaItem() }
+    }
 
     /** Releases the controller connection; the session and its player keep running. */
     fun release() {
@@ -124,6 +170,52 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         controller = null
         controllerFuture?.let { future -> runCatching { MediaController.releaseFuture(future) } }
         controllerFuture = null
+    }
+
+    /**
+     * Falls back to the in-process player when the session path does not come up in time.
+     *
+     * The session is built over that same player instance, so the notification, lock screen and
+     * headset controls keep working; only the command route changes. This exists because the
+     * controller route twice left the app silent, and a silent player is worse than a route that
+     * bypasses the controller.
+     */
+    private fun scheduleFallback() {
+        if (usingLocalPlayer || fallbackJob != null) return
+        fallbackJob = scope.launch {
+            delay(1500L)
+            if (controller == null && !usingLocalPlayer) {
+                engageLocalPlayer("controller did not connect within 1.5 s")
+            }
+        }
+    }
+
+    private fun verifyApplied(player: MediaController, track: Track) {
+        scope.launch {
+            delay(700L)
+            if (!usingLocalPlayer && player.mediaItemCount == 0) {
+                engageLocalPlayer("controller connected but the player has no media item")
+                localPlayer.loadTrack(track, lastAutoPlay)
+            }
+        }
+    }
+
+    private fun engageLocalPlayer(reason: String) {
+        if (usingLocalPlayer) return
+        usingLocalPlayer = true
+        PlaybackLog.record(appContext, "using the in-process player: $reason")
+        fallbackJob?.cancel()
+        fallbackJob = null
+        controllerFuture?.let { future -> runCatching { MediaController.releaseFuture(future) } }
+        controllerFuture = null
+        val connected = controller
+        connected?.removeListener(listener)
+        controller = null
+        pendingAction = null
+        scope.launch { localPlayer.playbackState.collect { _playbackState.value = it } }
+        scope.launch { localPlayer.positionMs.collect { _positionMs.value = it } }
+        scope.launch { localPlayer.durationMs.collect { _durationMs.value = it } }
+        requestedTrack?.let { localPlayer.loadTrack(it, lastAutoPlay) }
     }
 
     private fun applyLoad(player: MediaController, track: Track, autoPlay: Boolean) {
