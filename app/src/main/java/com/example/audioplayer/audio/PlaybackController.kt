@@ -14,9 +14,21 @@ import kotlinx.coroutines.flow.StateFlow
 interface PlaybackController {
     val playbackState: StateFlow<PlaybackState>
 
+    /** Position of the current track, updated about once a second while playing. */
+    val positionMs: StateFlow<Long>
+
+    /** Duration of the current track, 0 until the player knows it. */
+    val durationMs: StateFlow<Long>
+
     fun loadTrack(track: Track, autoPlay: Boolean)
 
     fun play()
 
     fun pause()
+
+    fun seekTo(positionMs: Long)
+
+    fun seekToNext()
+
+    fun seekToPrevious()
 }
