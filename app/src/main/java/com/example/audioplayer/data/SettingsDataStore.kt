@@ -11,21 +11,43 @@ import kotlinx.coroutines.flow.map
 
 private val Context.audioPlayerDataStore by preferencesDataStore(name = "audioplayer_settings")
 
+/**
+ * Typed access to the app's preference store.
+ *
+ * These are plain functions that take the caller's [Context] instead of member extensions on
+ * [Context], so a caller does not need this object as a dispatch receiver to use them.
+ */
 object SettingsDataStore {
     private val THEME_MODE = booleanPreferencesKey("theme_mode_dark")
     private val SLEEP_TIMER_MINUTES = intPreferencesKey("sleep_timer_minutes")
     private val EQ_PRESET_INDEX = intPreferencesKey("eq_preset_index")
     private val LAST_POSITION = longPreferencesKey("last_position_ms")
 
-    fun Context.getThemeModeFlow(): Flow<Boolean> = audioPlayerDataStore.data.map { it[THEME_MODE] ?: false }
-    suspend fun Context.saveThemeMode(isDark: Boolean) { audioPlayerDataStore.edit { it[THEME_MODE] = isDark } }
+    fun getThemeModeFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[THEME_MODE] ?: false }
 
-    fun Context.getSleepTimerFlow(): Flow<Int> = audioPlayerDataStore.data.map { it[SLEEP_TIMER_MINUTES] ?: 0 }
-    suspend fun Context.saveSleepTimer(minutes: Int) { audioPlayerDataStore.edit { it[SLEEP_TIMER_MINUTES] = minutes } }
+    suspend fun saveThemeMode(context: Context, isDark: Boolean) {
+        context.audioPlayerDataStore.edit { it[THEME_MODE] = isDark }
+    }
 
-    fun Context.getEqPresetIndexFlow(): Flow<Int> = audioPlayerDataStore.data.map { it[EQ_PRESET_INDEX] ?: 0 }
-    suspend fun Context.saveEqPresetIndex(index: Int) { audioPlayerDataStore.edit { it[EQ_PRESET_INDEX] = index } }
+    fun getSleepTimerFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[SLEEP_TIMER_MINUTES] ?: 0 }
 
-    suspend fun Context.saveLastPosition(positionMs: Long) { audioPlayerDataStore.edit { it[LAST_POSITION] = positionMs } }
-    fun Context.getLastPositionFlow(): Flow<Long> = audioPlayerDataStore.data.map { it[LAST_POSITION] ?: 0L }
+    suspend fun saveSleepTimer(context: Context, minutes: Int) {
+        context.audioPlayerDataStore.edit { it[SLEEP_TIMER_MINUTES] = minutes }
+    }
+
+    fun getEqPresetIndexFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[EQ_PRESET_INDEX] ?: 0 }
+
+    suspend fun saveEqPresetIndex(context: Context, index: Int) {
+        context.audioPlayerDataStore.edit { it[EQ_PRESET_INDEX] = index }
+    }
+
+    fun getLastPositionFlow(context: Context): Flow<Long> =
+        context.audioPlayerDataStore.data.map { it[LAST_POSITION] ?: 0L }
+
+    suspend fun saveLastPosition(context: Context, positionMs: Long) {
+        context.audioPlayerDataStore.edit { it[LAST_POSITION] = positionMs }
+    }
 }
