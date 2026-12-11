@@ -1,11 +1,9 @@
 package com.example.audioplayer.audio
 
 import android.content.Context
-import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.core.content.ContextCompat
 import android.content.Intent
@@ -120,25 +118,6 @@ class ExoPlayerWrapper private constructor(
             }
         })
     }
-
-    /**
-     * Builds the media item with the track's own metadata.
-     *
-     * The media session publishes its notification from the media item, so the title, artist,
-     * album and artwork have to travel with it; the URI alone would leave the notification blank.
-     */
-    private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
-        .setMediaId(id.toString())
-        .setUri(filePath)
-        .setMediaMetadata(
-            MediaMetadata.Builder()
-                .setTitle(title)
-                .setArtist(artist)
-                .setAlbumTitle(album)
-                .setArtworkUri(albumArtUri?.let { Uri.parse(it) })
-                .build()
-        )
-        .build()
 
     fun registerListener(listener: () -> Unit) {
         listeners.add(listener)
