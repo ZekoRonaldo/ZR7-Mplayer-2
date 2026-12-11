@@ -131,7 +131,7 @@ class ExoPlayerWrapper private constructor(
         if (autoPlay) {
             ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         }
-        val mediaItem = PlaybackMedia.mediaItemFor(track)
+        val mediaItem = track.toMediaItem()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(mediaItem)
         _positionMs.value = 0
@@ -155,7 +155,7 @@ class ExoPlayerWrapper private constructor(
     }
 
     fun loadPlaylist(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
-        val mediaItems = tracks.map { PlaybackMedia.mediaItemFor(it) }
+        val mediaItems = tracks.map { it.toMediaItem() }
         val first = tracks.getOrNull(startIndex) ?: tracks.firstOrNull()
         _positionMs.value = 0
         if (first == null) return
