@@ -1,6 +1,8 @@
 package com.example.audioplayer.data
 
+
 import kotlinx.coroutines.flow.Flow
+
 
 interface PlaylistRepository {
     fun getAllPlaylists(): Flow<List<PlaylistEntity>>
@@ -12,7 +14,11 @@ interface PlaylistRepository {
     fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>>
     suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef)
     suspend fun clearPlaylistTracks(playlistId: Long)
+    suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef>
+    suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: Long)
+    suspend fun updateTrackPosition(playlistId: Long, trackId: Long, position: Int)
 }
+
 
 class PlaylistRepositoryImpl(private val playlistDao: PlaylistDao) : PlaylistRepository {
     override fun getAllPlaylists(): Flow<List<PlaylistEntity>> = playlistDao.getAllPlaylists()
@@ -24,4 +30,7 @@ class PlaylistRepositoryImpl(private val playlistDao: PlaylistDao) : PlaylistRep
     override fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>> = playlistDao.getTracksForPlaylist(playlistId)
     override suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef) = playlistDao.insertPlaylistTrack(crossRef)
     override suspend fun clearPlaylistTracks(playlistId: Long) = playlistDao.clearPlaylistTracks(playlistId)
+    override suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef> = playlistDao.getPlaylistTrackRefs(playlistId)
+    override suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: Long) = playlistDao.removeTrackFromPlaylist(playlistId, trackId)
+    override suspend fun updateTrackPosition(playlistId: Long, trackId: Long, position: Int) = playlistDao.updateTrackPosition(playlistId, trackId, position)
 }
