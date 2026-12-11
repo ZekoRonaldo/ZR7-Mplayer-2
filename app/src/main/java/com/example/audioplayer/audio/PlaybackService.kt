@@ -1,3 +1,4 @@
+
 package com.example.audioplayer.audio
 
 import androidx.media3.session.MediaSession
@@ -9,8 +10,10 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayerWrapper.getInstance(applicationContext).player
-        mediaSession = MediaSession.Builder(this, player).build()
+        val wrapper = ExoPlayerWrapper.getInstance(applicationContext)
+        mediaSession = MediaSession.Builder(this, wrapper.player).build()
+        // Pick up a sleep timer that was still running when the app last closed.
+        SleepTimerManager.getInstance(applicationContext, wrapper).restore()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -21,3 +24,4 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 }
+
