@@ -89,14 +89,14 @@ dependencies {
 
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
-    implementation(platform("androidx.media3:media3-bom:1.1.1"))
-    implementation("androidx.media3:media3-exoplayer")
-    implementation("androidx.media3:media3-datasource")
-    implementation("androidx.media3:media3-ui")
-    implementation("androidx.media3:media3-session")
-    implementation("androidx.media3:media3-exoplayer-dash")
-    implementation("androidx.media3:media3-exoplayer-hls")
-    implementation("androidx.media3:media3-exoplayer-smoothstreaming")
+    // Media3 has no BOM artifact, so every media3 dependency carries its own version.
+    implementation("androidx.media3:media3-exoplayer:1.1.1")
+    implementation("androidx.media3:media3-datasource:1.1.1")
+    implementation("androidx.media3:media3-ui:1.1.1")
+    implementation("androidx.media3:media3-session:1.1.1")
+    implementation("androidx.media3:media3-exoplayer-dash:1.1.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.1.1")
+    implementation("androidx.media3:media3-exoplayer-smoothstreaming:1.1.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("io.coil-kt:coil-compose:2.6.0")
@@ -110,3 +110,4 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
