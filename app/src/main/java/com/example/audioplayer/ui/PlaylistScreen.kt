@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
@@ -78,7 +81,7 @@ fun PlaylistScreen(viewModel: MainViewModel) {
                     },
                     leadingContent = {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Default.PlaylistPlay,
+                            imageVector = Icons.Default.PlaylistPlay,
                             contentDescription = "Playlist"
                         )
                     }
@@ -91,7 +94,7 @@ fun PlaylistScreen(viewModel: MainViewModel) {
             modifier = Modifier.align(Alignment.End).padding(16.dp)
         ) {
             Icon(
-                imageVector = androidx.compose.material.icons.Icons.Default.Add,
+                imageVector = Icons.Default.Add,
                 contentDescription = "Add"
             )
         }
