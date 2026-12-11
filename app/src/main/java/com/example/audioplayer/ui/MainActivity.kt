@@ -3,19 +3,26 @@ package com.example.audioplayer.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.crash.CrashLog
+import com.example.audioplayer.crash.PlaybackLog
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -29,7 +36,27 @@ class MainActivity : ComponentActivity() {
                 if (lastCrash != null) {
                     CrashScreen(lastCrash, onDismiss = { CrashLog.clear(this) })
                 } else {
-                    AppNavGraph()
+                    val playbackEvent by PlaybackLog.last.collectAsState()
+                    Box(Modifier.fillMaxSize()) {
+                        AppNavGraph()
+                        val warning = playbackEvent
+                        if (warning != null &&
+                            (warning.contains("FAILED") || warning.contains("error"))
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    text = "Playback: $warning",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(8.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
