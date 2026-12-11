@@ -89,6 +89,9 @@ dependencies {
 
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
+    // Material Components is what provides the DayNight window themes.
+    implementation("com.google.android.material:material:1.11.0")
+
     // Media3 has no BOM artifact, so every media3 dependency carries its own version.
     implementation("androidx.media3:media3-exoplayer:1.1.1")
     implementation("androidx.media3:media3-datasource:1.1.1")
