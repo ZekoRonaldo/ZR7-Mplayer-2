@@ -61,24 +61,22 @@ class ExoPlayerWrapper private constructor(
     init {
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
+                // A state change can arrive before a track is loaded, so the track is optional here
+                // rather than something to throw over: without one there is no Playing/Paused/
+                // Buffering state to publish, and the previous state stays until a track arrives.
+                val track = _currentTrack.value
                 when (playbackState) {
                     Player.STATE_IDLE -> _playbackState.value = PlaybackState.Idle
-                    Player.STATE_READY -> {
-                        if (player.isPlaying) {
-                            _playbackState.value = PlaybackState.Playing(
-                                _currentTrack.value ?: throw IllegalStateException("No track"),
-                                player.currentPosition
-                            )
+                    Player.STATE_READY -> if (track != null) {
+                        _playbackState.value = if (player.isPlaying) {
+                            PlaybackState.Playing(track, player.currentPosition)
                         } else {
-                            _playbackState.value = PlaybackState.Paused(
-                                _currentTrack.value ?: throw IllegalStateException("No track"),
-                                player.currentPosition
-                            )
+                            PlaybackState.Paused(track, player.currentPosition)
                         }
                     }
-                    Player.STATE_BUFFERING -> _playbackState.value = PlaybackState.Buffering(
-                        _currentTrack.value ?: throw IllegalStateException("No track")
-                    )
+                    Player.STATE_BUFFERING -> if (track != null) {
+                        _playbackState.value = PlaybackState.Buffering(track)
+                    }
                     Player.STATE_ENDED -> _playbackState.value = PlaybackState.Completed
                 }
                 notifyListeners()
@@ -99,9 +97,10 @@ class ExoPlayerWrapper private constructor(
                 val current = _playbackState.value
                 val track = _currentTrack.value
                 val pos = player.currentPosition
-                _playbackState.value = when (current) {
-                    is PlaybackState.Playing -> if (isPlaying) current else PlaybackState.Paused(track ?: throw IllegalStateException("No track"), pos)
-                    is PlaybackState.Paused -> if (isPlaying) PlaybackState.Playing(track ?: throw IllegalStateException("No track"), pos) else current
+                _playbackState.value = when {
+                    track == null -> current
+                    current is PlaybackState.Playing -> if (isPlaying) current else PlaybackState.Paused(track, pos)
+                    current is PlaybackState.Paused -> if (isPlaying) PlaybackState.Playing(track, pos) else current
                     else -> current
                 }
                 _positionMs.value = player.currentPosition
@@ -211,3 +210,4 @@ class ExoPlayerWrapper private constructor(
         }
     }
 }
+
