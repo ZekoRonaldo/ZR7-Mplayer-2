@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
@@ -14,11 +15,15 @@ import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
@@ -28,25 +33,61 @@ class MainViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository
 ) : ViewModel() {
 
+
     private val _tracks = MutableStateFlow<List<Track>>(emptyList())
     val tracks: StateFlow<List<Track>> = _tracks.asStateFlow()
+
 
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+
+    private val _favouritesOnly = MutableStateFlow(false)
+    val favouritesOnly: StateFlow<Boolean> = _favouritesOnly.asStateFlow()
+
+
+    /**
+     * What the library screen shows: the whole library, narrowed by the search text and by the
+     * favourites filter when either is on.
+     */
+    val visibleTracks: StateFlow<List<Track>> =
+        combine(_tracks, _searchQuery, _favouritesOnly) { tracks, query, favouritesOnly ->
+            val filtered = if (favouritesOnly) tracks.filter { it.isFavorite } else tracks
+            val text = query.trim()
+            if (text.isEmpty()) {
+                filtered
+            } else {
+                filtered.filter { track ->
+                    track.title.contains(text, ignoreCase = true) ||
+                        track.artist.contains(text, ignoreCase = true) ||
+                        track.album.contains(text, ignoreCase = true)
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
 
     val positionMs: StateFlow<Long> = exoPlayer.positionMs
     val durationMs: StateFlow<Long> = exoPlayer.durationMs
 
+
     private val _playlists = MutableStateFlow<List<PlaylistEntity>>(emptyList())
     val playlists: StateFlow<List<PlaylistEntity>> = _playlists.asStateFlow()
+
 
     private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
     val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
 
+
     private var playlistTracksJob: Job? = null
+
 
     init {
         viewModelScope.launch {
@@ -58,6 +99,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
+
     fun loadTracks() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -67,6 +109,7 @@ class MainViewModel @Inject constructor(
             }
         }
     }
+
 
     /** Reads the device library from MediaStore and replaces what is stored locally. */
     fun scanLibrary() {
@@ -81,21 +124,44 @@ class MainViewModel @Inject constructor(
         }
     }
 
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+
+    fun toggleFavouritesOnly() {
+        _favouritesOnly.value = !_favouritesOnly.value
+    }
+
+
+    /** Flips the favourite flag in the database, which the library then re-reads. */
+    fun toggleFavourite(track: Track) {
+        viewModelScope.launch {
+            trackRepository.setFavorite(track.id, !track.isFavorite)
+        }
+    }
+
+
     fun playTrack(track: Track) {
         exoPlayer.loadTrack(track, autoPlay = true)
     }
+
 
     fun seekTo(positionMs: Long) {
         exoPlayer.seekTo(positionMs)
     }
 
+
     fun seekToNext() {
         exoPlayer.seekToNext()
     }
 
+
     fun seekToPrevious() {
         exoPlayer.seekToPrevious()
     }
+
 
     /** Creates a playlist from the name typed in the playlists screen. */
     fun createPlaylist(name: String) {
@@ -112,6 +178,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
+
     /** Watches the tracks of one playlist, so the detail screen follows changes. */
     fun loadPlaylist(playlistId: Long) {
         playlistTracksJob?.cancel()
@@ -122,6 +189,7 @@ class MainViewModel @Inject constructor(
         }
     }
 
+
     fun addTrackToPlaylist(playlistId: Long, track: Track) {
         viewModelScope.launch {
             val position = _playlistTracks.value.size
@@ -131,9 +199,11 @@ class MainViewModel @Inject constructor(
         }
     }
 
+
     fun deletePlaylist(playlistId: Long) {
         viewModelScope.launch { playlistRepository.deletePlaylist(playlistId) }
     }
+
 
     private fun TrackEntity.toTrack(): Track = Track(
         id = id,
@@ -148,6 +218,7 @@ class MainViewModel @Inject constructor(
         isFavorite = isFavorite
     )
 
+
     fun togglePlayback() {
         when (val state = exoPlayer.playbackState.value) {
             is PlaybackState.Playing -> exoPlayer.pause()
@@ -156,4 +227,3 @@ class MainViewModel @Inject constructor(
         }
     }
 }
-
