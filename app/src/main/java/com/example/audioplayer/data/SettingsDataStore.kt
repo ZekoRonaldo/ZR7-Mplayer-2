@@ -31,6 +31,15 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[THEME_MODE] = isDark }
     }
 
+    /** The chosen theme, or null while the app should follow the system setting. */
+    fun getThemeModeOrNullFlow(context: Context): Flow<Boolean?> =
+        context.audioPlayerDataStore.data.map { it[THEME_MODE] }
+
+    /** Drops the stored choice so the app follows the system theme again. */
+    suspend fun clearThemeMode(context: Context) {
+        context.audioPlayerDataStore.edit { it.remove(THEME_MODE) }
+    }
+
     fun getSleepTimerFlow(context: Context): Flow<Int> =
         context.audioPlayerDataStore.data.map { it[SLEEP_TIMER_MINUTES] ?: 0 }
 
