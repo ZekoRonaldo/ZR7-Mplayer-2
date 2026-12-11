@@ -2,6 +2,7 @@ package com.example.audioplayer.audio
 
 import android.content.Context
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.core.content.ContextCompat
@@ -27,14 +28,14 @@ class ExoPlayerWrapper private constructor(
     val player: ExoPlayer = ExoPlayer.Builder(context)
         .setAudioAttributes(
             AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build(),
             true
         )
         .build()
 
-    private val _playbackState = MutableStateFlow(PlaybackState.Idle)
+    private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
     private val _currentTrack = MutableStateFlow<Track?>(null)
@@ -59,7 +60,7 @@ class ExoPlayerWrapper private constructor(
 
     init {
         player.addListener(object : Player.Listener {
-            override fun onPlaybackStateChanged(@Player.PlaybackState playbackState: Int) {
+            override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
                 when (playbackState) {
                     Player.STATE_IDLE -> _playbackState.value = PlaybackState.Idle
                     Player.STATE_READY -> {
@@ -153,11 +154,16 @@ class ExoPlayerWrapper private constructor(
 
     fun loadPlaylist(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
         val mediaItems = tracks.map { MediaItem.fromUri(it.filePath) }
-        player.setMediaItems(mediaItems, startIndex, autoPlay)
+        player.setMediaItems(mediaItems, startIndex, 0L)
         player.prepare()
         _currentTrack.value = tracks[startIndex]
         _positionMs.value = 0
         _durationMs.value = player.duration.coerceAtLeast(0L)
+        if (autoPlay) {
+            player.play()
+        } else {
+            player.pause()
+        }
         notifyListeners()
     }
 
@@ -167,8 +173,13 @@ class ExoPlayerWrapper private constructor(
     fun seekToNext() = player.seekToNext()
     fun seekToPrevious() = player.seekToPrevious()
 
-    fun setRepeatMode(repeatMode: Int) = player.repeatMode = repeatMode
-    fun setShuffleModeEnabled(enabled: Boolean) = player.shuffleModeEnabled = enabled
+    fun setRepeatMode(repeatMode: Int) {
+        player.repeatMode = repeatMode
+    }
+
+    fun setShuffleModeEnabled(enabled: Boolean) {
+        player.shuffleModeEnabled = enabled
+    }
 
     fun setPlaybackSpeed(speed: Float) {
         player.setPlaybackParameters(player.playbackParameters.withSpeed(speed))
