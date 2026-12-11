@@ -13,6 +13,8 @@ class WidgetActionReceiver : BroadcastReceiver() {
             ACTION_NEXT -> player.seekToNext()
             ACTION_PREVIOUS -> player.seekToPrevious()
         }
+        // Redraw straight away so the play/pause icon does not wait for the next state tick.
+        WidgetUpdater.refresh(context)
     }
 
     companion object {
