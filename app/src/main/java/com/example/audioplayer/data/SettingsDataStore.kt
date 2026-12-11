@@ -20,6 +20,7 @@ private val Context.audioPlayerDataStore by preferencesDataStore(name = "audiopl
 object SettingsDataStore {
     private val THEME_MODE = booleanPreferencesKey("theme_mode_dark")
     private val SLEEP_TIMER_MINUTES = intPreferencesKey("sleep_timer_minutes")
+    private val SLEEP_TIMER_ENDS_AT = longPreferencesKey("sleep_timer_ends_at")
     private val EQ_PRESET_INDEX = intPreferencesKey("eq_preset_index")
     private val LAST_POSITION = longPreferencesKey("last_position_ms")
 
@@ -35,6 +36,14 @@ object SettingsDataStore {
 
     suspend fun saveSleepTimer(context: Context, minutes: Int) {
         context.audioPlayerDataStore.edit { it[SLEEP_TIMER_MINUTES] = minutes }
+    }
+
+    /** Wall-clock end of the running sleep timer, or 0 when no timer is running. */
+    fun getSleepTimerEndFlow(context: Context): Flow<Long> =
+        context.audioPlayerDataStore.data.map { it[SLEEP_TIMER_ENDS_AT] ?: 0L }
+
+    suspend fun saveSleepTimerEnd(context: Context, endsAtMillis: Long) {
+        context.audioPlayerDataStore.edit { it[SLEEP_TIMER_ENDS_AT] = endsAtMillis }
     }
 
     fun getEqPresetIndexFlow(context: Context): Flow<Int> =

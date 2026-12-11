@@ -5,18 +5,34 @@ import com.example.audioplayer.data.SettingsDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.minutes
 
+/**
+ * Counts down to a wall-clock end time and pauses playback when it gets there.
+ *
+ * The end time is what gets saved, not the number of minutes, so a timer survives the app being
+ * closed: [restore] picks a running timer back up where it should be, and drops one that already
+ * ran out while the app was gone.
+ */
 class SleepTimerManager private constructor(
     private val context: Context,
     private val exoPlayer: ExoPlayerWrapper
 ) {
 
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var job: Job? = null
-    private var scope: CoroutineScope = CoroutineScope(Dispatchers.Main)
-    private var remainingMinutes: Int = 0
+
+    private val _remainingSeconds = MutableStateFlow(0L)
+    val remainingSeconds: StateFlow<Long> = _remainingSeconds.asStateFlow()
+
+    private val _running = MutableStateFlow(false)
+    val running: StateFlow<Boolean> = _running.asStateFlow()
 
     interface Listener {
         fun onTimerTick(remainingSeconds: Long)
@@ -29,40 +45,68 @@ class SleepTimerManager private constructor(
         this.listener = listener
     }
 
-    fun getRemainingSeconds(): Long {
-        return remainingMinutes.toLong() * 60
-    }
+    fun getRemainingSeconds(): Long = _remainingSeconds.value
 
-    fun isRunning(): Boolean = job?.isActive == true
+    fun isRunning(): Boolean = _running.value
 
     fun start(minutes: Int) {
-        stop()
-        this.remainingMinutes = minutes
+        if (minutes <= 0) return
+        val endsAt = System.currentTimeMillis() + minutes.toLong() * 60 * 1000
+        startUntil(endsAt)
+        scope.launch {
+            SettingsDataStore.saveSleepTimer(context, minutes)
+            SettingsDataStore.saveSleepTimerEnd(context, endsAt)
+        }
+    }
 
+    /** Resumes a timer that was still running when the app last closed. */
+    fun restore() {
+        if (job?.isActive == true) return
+        scope.launch {
+            val endsAt = runCatching { SettingsDataStore.getSleepTimerEndFlow(context).first() }.getOrNull() ?: 0L
+            when {
+                endsAt <= 0L -> Unit
+                endsAt <= System.currentTimeMillis() -> {
+                    SettingsDataStore.saveSleepTimerEnd(context, 0L)
+                    SettingsDataStore.saveSleepTimer(context, 0)
+                }
+                else -> startUntil(endsAt)
+            }
+        }
+    }
+
+    private fun startUntil(endsAt: Long) {
+        job?.cancel()
         job = scope.launch {
-            val endTime = System.currentTimeMillis() + (minutes.toLong() * 60 * 1000)
-            while (System.currentTimeMillis() < endTime) {
-                val remaining = (endTime - System.currentTimeMillis()) / 1000
-                listener?.onTimerTick(remaining.coerceAtLeast(0))
+            _running.value = true
+            while (true) {
+                val remaining = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0L)
+                _remainingSeconds.value = remaining
+                listener?.onTimerTick(remaining)
+                if (remaining <= 0L) break
                 delay(1000)
             }
-            remainingMinutes = 0
+            _running.value = false
+            SettingsDataStore.saveSleepTimerEnd(context, 0L)
+            SettingsDataStore.saveSleepTimer(context, 0)
             finishTimer()
         }
-
-        scope.launch { SettingsDataStore.saveSleepTimer(context, minutes) }
     }
 
     fun stop() {
         job?.cancel()
         job = null
-        remainingMinutes = 0
-        listener?.onTimerTick(0)
-        scope.launch { SettingsDataStore.saveSleepTimer(context, 0) }
+        _running.value = false
+        _remainingSeconds.value = 0L
+        listener?.onTimerTick(0L)
+        scope.launch {
+            SettingsDataStore.saveSleepTimer(context, 0)
+            SettingsDataStore.saveSleepTimerEnd(context, 0L)
+        }
     }
 
     private fun finishTimer() {
-        // Fade out volume over 3 seconds
+        // Fade the volume out over three seconds so the stop is not abrupt.
         scope.launch {
             val steps = 30
             val stepDelay = 100L
@@ -87,8 +131,7 @@ class SleepTimerManager private constructor(
 
         fun getInstance(context: Context, exoPlayer: ExoPlayerWrapper): SleepTimerManager {
             return INSTANCE ?: synchronized(this) {
-                INSTANCE = SleepTimerManager(context.applicationContext, exoPlayer)
-                INSTANCE!!
+                INSTANCE ?: SleepTimerManager(context.applicationContext, exoPlayer).also { INSTANCE = it }
             }
         }
     }

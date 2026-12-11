@@ -1,127 +1,134 @@
 package com.example.audioplayer.ui
 
-import androidx.compose.foundation.layout.*
-
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.SleepTimerManager
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SleepTimerScreen() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val exoPlayer = ExoPlayerWrapper.getInstance(context)
     val sleepTimer = SleepTimerManager.getInstance(context, exoPlayer)
 
-    var minutes by remember { mutableStateOf(0) }
-    var isRunning by remember { mutableStateOf(sleepTimer.isRunning()) }
-    var remainingSeconds by remember { mutableStateOf(0L) }
+    val running by sleepTimer.running.collectAsState()
+    val remainingSeconds by sleepTimer.remainingSeconds.collectAsState()
 
-    val sliderValue = remember { mutableFloatStateOf(0f) }
-    sliderValue.value = if (isRunning) remainingSeconds.toFloat() / 60f else 0f
+    var minutes by remember { mutableStateOf(0) }
+    val customMinutes = remember { mutableFloatStateOf(30f) }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
     ) {
-        TopAppBar(
-            title = { Text(text = "Sleep Timer") },
-            colors = androidx.compose.material3.TopAppBarDefaults.mediumTopAppBarColors(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent
-            )
+        Text("Sleep timer", style = MaterialTheme.typography.headlineMedium)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Playback fades out and pauses when the timer reaches zero.",
+            style = MaterialTheme.typography.bodySmall
         )
+        Spacer(Modifier.height(20.dp))
 
-        androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
-
-        // Preset duration buttons
-        Column {
-            Text(text = "Choose duration", style = MaterialTheme.typography.titleMedium)
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+        Text("Choose a duration", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        listOf(5, 10, 15, 30, 60, 120).chunked(3).forEach { rowMinutes ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf(5, 10, 15, 30, 60, 120).forEach { preset ->
+                rowMinutes.forEach { preset ->
                     Button(
-                        onClick = { minutes = preset },
-                        enabled = !isRunning
+                        onClick = {
+                            minutes = preset
+                            customMinutes.value = preset.toFloat()
+                        },
+                        enabled = !running,
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Text(text = "${preset} min")
+                        Text("$preset min")
                     }
                 }
             }
         }
 
-        androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        Text("Custom duration: ${customMinutes.value.toInt()} minutes", style = MaterialTheme.typography.titleMedium)
+        Slider(
+            value = customMinutes.value,
+            onValueChange = {
+                customMinutes.value = it
+                minutes = it.toInt()
+            },
+            valueRange = 1f..180f,
+            enabled = !running
+        )
 
-        // Custom slider
-        Column {
-            Text(text = "Custom duration (minutes)", style = MaterialTheme.typography.titleMedium)
-            Slider(
-                value = sliderValue.value,
-                onValueChange = {
-                    sliderValue.value = it
-                    minutes = it.toInt()
-                },
-                valueRange = 0f..120f,
-                enabled = !isRunning
-            )
-            Text(text = "${minutes} minute${if (minutes != 1) "s" else ""}")
-        }
-
-        androidx.compose.foundation.layout.Spacer(Modifier.height(32.dp))
-
-        // Status
-        if (isRunning) {
+        Spacer(Modifier.height(20.dp))
+        if (running) {
             Text(
-                text = "Time remaining: ${remainingSeconds / 60}:${remainingSeconds % 60}",
+                "Time remaining ${formatRemaining(remainingSeconds)}",
                 style = MaterialTheme.typography.headlineSmall
             )
+            Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { sleepTimer.stop(); isRunning = false },
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error
-                )
+                onClick = { sleepTimer.stop() },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             ) {
-                Text(text = "Cancel Timer")
+                Text("Cancel timer")
             }
         } else {
-            Text(
-                text = "No timer active",
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Text("No timer running", style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(12.dp))
             Button(
-                onClick = {
-                    if (minutes > 0) {
-                        sleepTimer.start(minutes)
-                        isRunning = true
-                        startTimerUpdates(sleepTimer)
-                    }
-                },
-                enabled = minutes > 0
+                onClick = { sleepTimer.start(if (minutes > 0) minutes else customMinutes.value.toInt()) },
+                enabled = minutes > 0 || customMinutes.value.toInt() > 0
             ) {
-                Text(text = "Start Sleep Timer")
+                Text("Start sleep timer")
             }
         }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "The timer keeps counting while the app is closed and picks up where it left off.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Color.Gray
+        )
     }
 }
 
-private fun startTimerUpdates(sleepTimer: SleepTimerManager) {
-    // Timer UI updates are handled via LaunchedEffect in a real implementation;
-    // here we expose start/stop and let the caller collect state.
+private fun formatRemaining(seconds: Long): String {
+    val safe = seconds.coerceAtLeast(0L)
+    val hours = safe / 3600
+    val minutes = (safe % 3600) / 60
+    val secs = safe % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, secs)
+    } else {
+        "%d:%02d".format(minutes, secs)
+    }
 }
