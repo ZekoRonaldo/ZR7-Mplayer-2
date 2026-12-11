@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.AudioEffectController
 import com.example.audioplayer.domain.EqualizerPreset
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EqualizerScreen() {
     val context = LocalContext.current
