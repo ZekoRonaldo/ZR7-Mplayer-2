@@ -1,6 +1,7 @@
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,7 +27,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.domain.PlaybackState
 
 @Composable
-fun MiniPlayer(viewModel: MainViewModel) {
+fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
     val playbackState by viewModel.playbackState.collectAsState()
     val track = when (val state = playbackState) {
         is PlaybackState.Playing -> state.track
@@ -37,7 +38,7 @@ fun MiniPlayer(viewModel: MainViewModel) {
 
     Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
         Card(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clickable(onClick = onOpenNowPlaying),
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -58,3 +59,4 @@ fun MiniPlayer(viewModel: MainViewModel) {
         }
     }
 }
+
