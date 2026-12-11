@@ -5,99 +5,217 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.PresetReverb
 import android.media.audiofx.Virtualizer
+import com.example.audioplayer.data.SettingsDataStore
 import com.example.audioplayer.domain.EqualizerPreset
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-/** Audio effects are optional because OEM audio-effect implementations vary by device. */
-class AudioEffectController private constructor(audioSessionId: Int) {
-    private val equalizer: Equalizer? = createEffect { Equalizer(0, audioSessionId) }
-    private val bassBoost: BassBoost? = createEffect { BassBoost(0, audioSessionId) }
-    private val virtualizer: Virtualizer? = createEffect { Virtualizer(0, audioSessionId) }
-    private val reverb: PresetReverb? = createEffect { PresetReverb(0, audioSessionId) }
-    private val bandCount: Int = try { equalizer?.numberOfBands?.toInt() ?: 5 } catch (_: RuntimeException) { 5 }
+/**
+ * Owns the audio effects that sit on the player's audio session.
+ *
+ * The session id only becomes valid once the player has an audio track, so the effects are built
+ * in [bind] rather than in the constructor. Everything the user set is kept in flows and re-applied
+ * after a rebind, so a session change does not silently reset the equaliser.
+ *
+ * Audio effects are optional because OEM audio-effect implementations vary by device.
+ */
+class AudioEffectController private constructor(private val context: Context) {
 
-    private val _enabled = MutableStateFlow(equalizer != null)
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    private var equalizer: Equalizer? = null
+    private var bassBoost: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
+    private var reverb: PresetReverb? = null
+
+    @Volatile
+    private var boundSessionId: Int = 0
+
+    private var bandCount: Int = 5
+
+    private val _supported = MutableStateFlow(false)
+    /** True when this device gave us a working equaliser. */
+    val supported: StateFlow<Boolean> = _supported.asStateFlow()
+
+    private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
-    private val _bandLevels = MutableStateFlow(IntArray(bandCount) { 0 })
+
+    private val _bandLevels = MutableStateFlow(IntArray(5) { 0 })
     val bandLevels: StateFlow<IntArray> = _bandLevels.asStateFlow()
 
-    init {
-        try { equalizer?.enabled = true } catch (_: RuntimeException) { }
-        try { bassBoost?.enabled = false } catch (_: RuntimeException) { }
-        try { virtualizer?.enabled = false } catch (_: RuntimeException) { }
-        try { reverb?.enabled = false } catch (_: RuntimeException) { }
+    private val _bassBoostEnabled = MutableStateFlow(false)
+    val bassBoostEnabled: StateFlow<Boolean> = _bassBoostEnabled.asStateFlow()
+
+    private val _bassBoostStrength = MutableStateFlow(500)
+    val bassBoostStrength: StateFlow<Int> = _bassBoostStrength.asStateFlow()
+
+    private val _virtualizerEnabled = MutableStateFlow(false)
+    val virtualizerEnabled: StateFlow<Boolean> = _virtualizerEnabled.asStateFlow()
+
+    /** Index into [EqualizerPreset.BUILT_IN], or -1 when the bands were set by hand. */
+    private val _presetIndex = MutableStateFlow(-1)
+    val presetIndex: StateFlow<Int> = _presetIndex.asStateFlow()
+
+    /**
+     * Builds the effects on [audioSessionId] and re-applies the current settings.
+     *
+     * Safe to call repeatedly: the same session is ignored, and an invalid session id (the player
+     * reports 0 before it has an audio track) is skipped instead of attaching to a global session.
+     */
+    @Synchronized
+    fun bind(audioSessionId: Int) {
+        if (audioSessionId <= 0 || audioSessionId == boundSessionId) return
+        releaseEffects()
+        boundSessionId = audioSessionId
+        equalizer = createEffect { Equalizer(0, audioSessionId) }
+        bassBoost = createEffect { BassBoost(0, audioSessionId) }
+        virtualizer = createEffect { Virtualizer(0, audioSessionId) }
+        reverb = createEffect { PresetReverb(0, audioSessionId) }
+        bandCount = try { equalizer?.numberOfBands?.toInt() ?: 5 } catch (_: RuntimeException) { 5 }
+        if (bandCount <= 0) bandCount = 5
+        if (_bandLevels.value.size != bandCount) {
+            _bandLevels.value = IntArray(bandCount) { _bandLevels.value.getOrElse(it) { 0 } }
+        }
+        _supported.value = equalizer != null
+        try { equalizer?.enabled = _enabled.value } catch (_: RuntimeException) { }
+        _bandLevels.value.forEachIndexed { index, level -> writeBand(index, level) }
+        applyBassBoost()
+        applyVirtualizer()
+        applyReverb()
+        restoreSavedPreset()
+    }
+
+    private fun restoreSavedPreset() {
+        scope.launch {
+            val saved = runCatching { SettingsDataStore.getEqPresetIndexFlow(context).first() }.getOrNull() ?: -1
+            if (saved in EqualizerPreset.BUILT_IN.indices && _presetIndex.value == -1) {
+                applyPreset(EqualizerPreset.BUILT_IN[saved], saved)
+            }
+        }
     }
 
     fun setEnabled(enabled: Boolean) {
-        try { equalizer?.enabled = enabled } catch (_: RuntimeException) { }
-        try { bassBoost?.enabled = enabled && bassBoost != null } catch (_: RuntimeException) { }
-        try { virtualizer?.enabled = enabled && virtualizer != null } catch (_: RuntimeException) { }
-        try { reverb?.enabled = enabled && reverb != null } catch (_: RuntimeException) { }
-        _enabled.value = enabled && equalizer != null
+        _enabled.value = enabled
+        try { equalizer?.enabled = enabled && equalizer != null } catch (_: RuntimeException) { }
+        applyBassBoost()
+        applyVirtualizer()
+        applyReverb()
     }
 
     fun setBandLevel(band: Int, level: Int) {
-        val effect = equalizer ?: return
         if (band !in 0 until bandCount) return
+        writeBand(band, level)
+        _presetIndex.value = -1
+    }
+
+    private fun writeBand(band: Int, level: Int) {
+        val effect = equalizer ?: return
         val range = try { effect.bandLevelRange } catch (_: RuntimeException) { shortArrayOf(-1500, 1500) }
         val safeLevel = level.coerceIn(range[0].toInt(), range[1].toInt())
         try { effect.setBandLevel(band.toShort(), safeLevel.toShort()) } catch (_: RuntimeException) { return }
         val levels = _bandLevels.value.copyOf()
+        if (band !in levels.indices) return
         levels[band] = safeLevel
         _bandLevels.value = levels
     }
 
-    fun setBassBoost(enabled: Boolean, strength: Int = 1000) {
+    fun setBassBoost(enabled: Boolean, strength: Int = _bassBoostStrength.value) {
+        _bassBoostEnabled.value = enabled
+        _bassBoostStrength.value = strength.coerceIn(0, 1000)
+        applyBassBoost()
+    }
+
+    private fun applyBassBoost() {
         val effect = bassBoost ?: return
+        val on = _bassBoostEnabled.value && _enabled.value
         try {
-            if (enabled) effect.setStrength(strength.coerceIn(0, 1000).toShort())
-            effect.enabled = enabled
+            if (on) effect.setStrength(_bassBoostStrength.value.toShort())
+            effect.enabled = on
         } catch (_: RuntimeException) { }
     }
 
     fun setVirtualizer(enabled: Boolean, strength: Int = 500) {
+        _virtualizerEnabled.value = enabled
         val effect = virtualizer ?: return
+        val on = enabled && _enabled.value
         try {
-            if (enabled) effect.setStrength(strength.coerceIn(0, 1000).toShort())
-            effect.enabled = enabled
+            if (on) effect.setStrength(strength.coerceIn(0, 1000).toShort())
+            effect.enabled = on
         } catch (_: RuntimeException) { }
+    }
+
+    private fun applyVirtualizer() {
+        val effect = virtualizer ?: return
+        val on = _virtualizerEnabled.value && _enabled.value
+        try { effect.enabled = on } catch (_: RuntimeException) { }
     }
 
     fun setReverb(enabled: Boolean, preset: Int = PresetReverb.PRESET_LARGEHALL.toInt()) {
+        reverbPresetLevel = if (enabled) preset.coerceIn(0, 6) else 0
+        applyReverb()
+    }
+
+    private var reverbPresetLevel: Int = 0
+
+    private fun applyReverb() {
         val effect = reverb ?: return
+        val on = reverbPresetLevel > 0 && _enabled.value
         try {
-            if (enabled) effect.preset = preset.coerceIn(0, 6).toShort()
-            effect.enabled = enabled
+            if (on) effect.preset = reverbPresetLevel.toShort()
+            effect.enabled = on
         } catch (_: RuntimeException) { }
     }
 
-    fun applyPreset(preset: EqualizerPreset) {
-        preset.bandLevels.forEachIndexed { index, level -> if (index < bandCount) setBandLevel(index, level) }
-        setBassBoost(preset.bassBoost > 0, preset.bassBoost)
-        setReverb(preset.reverbPreset > 0, preset.reverbPreset)
+    fun applyPreset(preset: EqualizerPreset, index: Int = -1) {
+        if (!_enabled.value && equalizer != null) setEnabled(true)
+        preset.bandLevels.forEachIndexed { position, level -> if (position < bandCount) writeBand(position, level) }
+        for (position in preset.bandLevels.size until bandCount) writeBand(position, 0)
+        _presetIndex.value = index
+        setBassBoost(preset.bassBoost > 0, if (preset.bassBoost > 0) preset.bassBoost else _bassBoostStrength.value)
+        setReverb(preset.reverbPreset > 0, if (preset.reverbPreset > 0) preset.reverbPreset else PresetReverb.PRESET_LARGEHALL.toInt())
+        if (index >= 0) {
+            scope.launch { runCatching { SettingsDataStore.saveEqPresetIndex(context, index) } }
+        }
     }
 
     fun getCurrentPreset(): EqualizerPreset = EqualizerPreset(
         name = "Custom",
         bandLevels = _bandLevels.value.toList(),
-        bassBoost = try { if (bassBoost?.enabled == true) bassBoost?.roundedStrength?.toInt() ?: 0 else 0 } catch (_: RuntimeException) { 0 },
-        reverbPreset = try { if (reverb?.enabled == true) reverb?.preset?.toInt() ?: 0 else 0 } catch (_: RuntimeException) { 0 }
+        bassBoost = if (_bassBoostEnabled.value) _bassBoostStrength.value else 0,
+        reverbPreset = reverbPresetLevel
     )
 
     fun release() {
+        releaseEffects()
+    }
+
+    @Synchronized
+    private fun releaseEffects() {
         try { equalizer?.release() } catch (_: RuntimeException) { }
         try { bassBoost?.release() } catch (_: RuntimeException) { }
         try { virtualizer?.release() } catch (_: RuntimeException) { }
         try { reverb?.release() } catch (_: RuntimeException) { }
+        equalizer = null
+        bassBoost = null
+        virtualizer = null
+        reverb = null
+        boundSessionId = 0
+        _supported.value = false
     }
 
     companion object {
-        @Volatile private var instance: AudioEffectController? = null
-        fun getInstance(context: Context, audioSessionId: Int): AudioEffectController =
+        @Volatile
+        private var instance: AudioEffectController? = null
+
+        fun getInstance(context: Context): AudioEffectController =
             instance ?: synchronized(this) {
-                instance ?: AudioEffectController(audioSessionId).also { instance = it }
+                instance ?: AudioEffectController(context.applicationContext).also { instance = it }
             }
 
         private inline fun <T> createEffect(factory: () -> T): T? = try { factory() } catch (_: RuntimeException) { null }
