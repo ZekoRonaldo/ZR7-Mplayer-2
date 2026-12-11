@@ -8,6 +8,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks ORDER BY dateAdded DESC")
     fun getAllTracks(): Flow<List<TrackEntity>>
 
+    @Query("SELECT * FROM tracks")
+    suspend fun getAllTracksOnce(): List<TrackEntity>
+
     @Query("SELECT * FROM tracks WHERE id = :id")
     suspend fun getTrackById(id: Long): TrackEntity?
 
@@ -16,6 +19,9 @@ interface TrackDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTracks(tracks: List<TrackEntity>): List<Long>
+
+    @Query("DELETE FROM tracks")
+    suspend fun clearAllTracks()
 
     @Query("DELETE FROM tracks WHERE id = :id")
     suspend fun deleteTrack(id: Long)
