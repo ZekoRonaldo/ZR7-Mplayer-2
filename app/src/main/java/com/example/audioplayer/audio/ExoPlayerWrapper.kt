@@ -67,26 +67,12 @@ class ExoPlayerWrapper private constructor(
         AudioEffectController.getInstance(context).bind(player.audioSessionId)
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
-                when (playbackState) {
-                    Player.STATE_IDLE -> _playbackState.value = PlaybackState.Idle
-                    Player.STATE_READY -> {
-                        if (player.isPlaying) {
-                            _playbackState.value = PlaybackState.Playing(
-                                _currentTrack.value ?: throw IllegalStateException("No track"),
-                                player.currentPosition
-                            )
-                        } else {
-                            _playbackState.value = PlaybackState.Paused(
-                                _currentTrack.value ?: throw IllegalStateException("No track"),
-                                player.currentPosition
-                            )
-                        }
-                    }
-                    Player.STATE_BUFFERING -> _playbackState.value = PlaybackState.Buffering(
-                        _currentTrack.value ?: throw IllegalStateException("No track")
-                    )
-                    Player.STATE_ENDED -> _playbackState.value = PlaybackState.Completed
-                }
+                _playbackState.value = PlaybackStateResolver.forPlaybackState(
+                    playbackState = playbackState,
+                    track = _currentTrack.value,
+                    isPlaying = player.isPlaying,
+                    positionMs = player.currentPosition
+                )
                 notifyListeners()
             }
 
@@ -102,14 +88,12 @@ class ExoPlayerWrapper private constructor(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 _isPlaying.value = isPlaying
-                val current = _playbackState.value
-                val track = _currentTrack.value
-                val pos = player.currentPosition
-                _playbackState.value = when (current) {
-                    is PlaybackState.Playing -> if (isPlaying) current else PlaybackState.Paused(track ?: throw IllegalStateException("No track"), pos)
-                    is PlaybackState.Paused -> if (isPlaying) PlaybackState.Playing(track ?: throw IllegalStateException("No track"), pos) else current
-                    else -> current
-                }
+                _playbackState.value = PlaybackStateResolver.forIsPlayingChanged(
+                    current = _playbackState.value,
+                    track = _currentTrack.value,
+                    isPlaying = isPlaying,
+                    positionMs = player.currentPosition
+                )
                 _positionMs.value = player.currentPosition
                 notifyListeners()
             }
@@ -151,10 +135,17 @@ class ExoPlayerWrapper private constructor(
         val mediaItem = MediaItem.fromUri(track.filePath)
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(mediaItem)
-        player.setMediaSource(mediaSource)
-        player.prepare()
-        _currentTrack.value = track
         _positionMs.value = 0
+        // The track is published before prepare: prepare reports a state change from inside the
+        // call, and that callback has to see the track it is reporting on.
+        TrackLoadOrder.run(
+            track = track,
+            publish = { _currentTrack.value = it },
+            prepare = {
+                player.setMediaSource(mediaSource)
+                player.prepare()
+            }
+        )
         _durationMs.value = player.duration.coerceAtLeast(0L)
         if (autoPlay) {
             player.play()
@@ -166,10 +157,17 @@ class ExoPlayerWrapper private constructor(
 
     fun loadPlaylist(tracks: List<Track>, startIndex: Int = 0, autoPlay: Boolean = true) {
         val mediaItems = tracks.map { MediaItem.fromUri(it.filePath) }
-        player.setMediaItems(mediaItems, startIndex, 0L)
-        player.prepare()
-        _currentTrack.value = tracks[startIndex]
+        val first = tracks.getOrNull(startIndex) ?: tracks.firstOrNull()
         _positionMs.value = 0
+        if (first == null) return
+        TrackLoadOrder.run(
+            track = first,
+            publish = { _currentTrack.value = it },
+            prepare = {
+                player.setMediaItems(mediaItems, startIndex, 0L)
+                player.prepare()
+            }
+        )
         _durationMs.value = player.duration.coerceAtLeast(0L)
         if (autoPlay) {
             player.play()
