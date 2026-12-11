@@ -2,7 +2,7 @@ package com.example.audioplayer.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.audioplayer.audio.ExoPlayerWrapper
+import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
@@ -18,7 +18,7 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
-    private val exoPlayer: ExoPlayerWrapper,
+    private val exoPlayer: PlaybackController,
     private val mediaStoreScanner: MediaStoreScanner
 ) : ViewModel() {
 
@@ -86,3 +86,4 @@ class MainViewModel @Inject constructor(
         }
     }
 }
+

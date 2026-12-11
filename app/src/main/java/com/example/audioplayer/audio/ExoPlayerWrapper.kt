@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class ExoPlayerWrapper private constructor(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory
-) {
+) : PlaybackController {
 
     val player: ExoPlayer = ExoPlayer.Builder(context)
         .setAudioAttributes(
@@ -36,7 +36,7 @@ class ExoPlayerWrapper private constructor(
         .build()
 
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
-    val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
+    override val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
     private val _currentTrack = MutableStateFlow<Track?>(null)
     val currentTrack: StateFlow<Track?> = _currentTrack.asStateFlow()
@@ -131,7 +131,7 @@ class ExoPlayerWrapper private constructor(
         listeners.forEach { it() }
     }
 
-    fun loadTrack(track: Track, autoPlay: Boolean = true) {
+    override fun loadTrack(track: Track, autoPlay: Boolean) {
         if (autoPlay) {
             ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         }
@@ -166,8 +166,8 @@ class ExoPlayerWrapper private constructor(
         notifyListeners()
     }
 
-    fun play() = player.play()
-    fun pause() = player.pause()
+    override fun play() = player.play()
+    override fun pause() = player.pause()
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
     fun seekToNext() = player.seekToNext()
     fun seekToPrevious() = player.seekToPrevious()

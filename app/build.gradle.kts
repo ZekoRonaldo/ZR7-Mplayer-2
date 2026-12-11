@@ -56,6 +56,15 @@ android {
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.8" }
 
+    // Unit tests run on the JVM without the Android framework, so the framework stubs must return
+    // defaults instead of throwing. The view model test builds a mock of the player wrapper, and
+    // loading that class touches framework and media3 types.
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+        }
+    }
+
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
@@ -113,4 +122,5 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
 

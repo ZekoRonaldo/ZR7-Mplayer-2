@@ -63,7 +63,7 @@ class MediaStoreScanner @Inject constructor(
                     album = cursor.getString(albumColumn) ?: "Unknown album",
                     durationMs = cursor.getLong(durationColumn),
                     filePath = contentUri.toString(),
-                    albumArtUri = ContentUris.withAppendedId(ALBUM_ART_BASE_URI, albumId).toString(),
+                    albumArtUri = ContentUris.withAppendedId(Uri.parse(ALBUM_ART_BASE), albumId).toString(),
                     genre = null,
                     dateAdded = cursor.getLong(dateAddedColumn) * 1000L,
                     isFavorite = false
@@ -74,6 +74,9 @@ class MediaStoreScanner @Inject constructor(
     }
 
     private companion object {
-        val ALBUM_ART_BASE_URI: Uri = Uri.parse("content://media/external/audio/albumart")
+        // Kept as a plain string so loading this class does not need the Android framework: the
+        // URI is parsed where it is used, which keeps the class usable in a JVM unit test.
+        const val ALBUM_ART_BASE = "content://media/external/audio/albumart"
     }
 }
+

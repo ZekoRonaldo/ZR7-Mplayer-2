@@ -3,6 +3,7 @@ package com.example.audioplayer.di
 import android.content.Context
 import com.example.audioplayer.audio.AudioEffectController
 import com.example.audioplayer.audio.ExoPlayerWrapper
+import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.VisualizerReader
 import dagger.Module
 import dagger.Provides
@@ -23,6 +24,12 @@ object AudioModule {
 
     @Provides
     @Singleton
+    fun providePlaybackController(exoPlayer: ExoPlayerWrapper): PlaybackController {
+        return exoPlayer
+    }
+
+    @Provides
+    @Singleton
     fun provideAudioEffectController(@ApplicationContext context: Context, exoPlayer: ExoPlayerWrapper): AudioEffectController {
         val sessionId = exoPlayer.player.audioSessionId
         return AudioEffectController.getInstance(context, sessionId)
@@ -35,3 +42,4 @@ object AudioModule {
         return VisualizerReader.getInstance(context, sessionId)
     }
 }
+
