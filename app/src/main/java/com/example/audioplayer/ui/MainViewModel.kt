@@ -3,6 +3,7 @@ package com.example.audioplayer.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.ExoPlayerWrapper
+import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.data.TrackRepository
@@ -17,7 +18,8 @@ import javax.inject.Inject
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
-    private val exoPlayer: ExoPlayerWrapper
+    private val exoPlayer: ExoPlayerWrapper,
+    private val mediaStoreScanner: MediaStoreScanner
 ) : ViewModel() {
 
     private val _tracks = MutableStateFlow<List<Track>>(emptyList())
@@ -54,6 +56,19 @@ class MainViewModel @Inject constructor(
                         isFavorite = e.isFavorite
                     )
                 }
+                _isLoading.value = false
+            }
+        }
+    }
+
+    /** Reads the device library from MediaStore and replaces what is stored locally. */
+    fun scanLibrary() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val scanned = mediaStoreScanner.scan()
+                trackRepository.replaceAllTracks(scanned)
+            } finally {
                 _isLoading.value = false
             }
         }
