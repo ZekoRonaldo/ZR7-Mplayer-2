@@ -200,6 +200,54 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /** Renames a playlist, keeping the cover art it already has. */
+    fun renamePlaylist(playlistId: Long, newName: String) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            val existing = playlistRepository.getPlaylistById(playlistId)
+            playlistRepository.updatePlaylist(playlistId, trimmed, existing?.coverArtUri)
+        }
+    }
+
+
+    /** Takes one track out of a playlist and renumbers the rest so positions stay contiguous. */
+    fun removeTrackFromPlaylist(playlistId: Long, track: Track) {
+        viewModelScope.launch {
+            playlistRepository.removeTrackFromPlaylist(playlistId, track.id)
+            resequencePlaylist(playlistId)
+        }
+    }
+
+
+    /** Moves a track one place up (offset -1) or down (offset +1) inside the playlist. */
+    fun moveTrackInPlaylist(playlistId: Long, track: Track, offset: Int) {
+        if (offset == 0) return
+        viewModelScope.launch {
+            val refs = playlistRepository.getPlaylistTrackRefs(playlistId).sortedBy { it.position }
+            val from = refs.indexOfFirst { it.trackId == track.id }
+            if (from == -1) return@launch
+            val to = (from + offset).coerceIn(0, refs.size - 1)
+            if (to == from) return@launch
+            val reordered = refs.toMutableList()
+            val moving = reordered.removeAt(from)
+            reordered.add(to, moving)
+            reordered.forEachIndexed { position, ref ->
+                playlistRepository.updateTrackPosition(playlistId, ref.trackId, position)
+            }
+        }
+    }
+
+
+    private suspend fun resequencePlaylist(playlistId: Long) {
+        playlistRepository.getPlaylistTrackRefs(playlistId)
+            .sortedBy { it.position }
+            .forEachIndexed { position, ref ->
+                playlistRepository.updateTrackPosition(playlistId, ref.trackId, position)
+            }
+    }
+
+
     fun deletePlaylist(playlistId: Long) {
         viewModelScope.launch { playlistRepository.deletePlaylist(playlistId) }
     }
