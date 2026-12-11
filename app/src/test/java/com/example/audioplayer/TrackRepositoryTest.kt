@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.thenReturn
 import org.mockito.kotlin.whenever
 import kotlin.test.assertEquals
 
@@ -27,7 +26,7 @@ class TrackRepositoryTest {
                 dateAdded = 2000, isFavorite = true)
         )
 
-        whenever(dao.getAllTracks()) thenReturn flowOf(expected)
+        whenever(dao.getAllTracks()).thenReturn(flowOf(expected))
 
         val repository = TrackRepositoryImpl(dao)
         val result = repository.getAllTracks().first()
@@ -46,7 +45,7 @@ class TrackRepositoryTest {
                 dateAdded = 1000, isFavorite = false)
         )
 
-        whenever(dao.searchTracks("summer")) thenReturn flowOf(expected)
+        whenever(dao.searchTracks("summer")).thenReturn(flowOf(expected))
 
         val repository = TrackRepositoryImpl(dao)
         val result = repository.searchTracks("summer").first()
