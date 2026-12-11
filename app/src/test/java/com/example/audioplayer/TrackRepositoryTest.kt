@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.thenReturn
 import org.mockito.kotlin.whenever
 import kotlin.test.assertEquals
 
@@ -54,3 +55,4 @@ class TrackRepositoryTest {
         assertEquals("Summer Vibes", result[0].title)
     }
 }
+
