@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
@@ -72,11 +74,18 @@ fun AppNavGraph() {
         NavHost(navController = navController, startDestination = Screens.Library, modifier = Modifier.padding(padding)) {
             composable(Screens.Library) { LibraryScreen(viewModel) }
             composable(Screens.NowPlaying) { NowPlayingScreen(viewModel) }
-            composable(Screens.Playlists) { PlaylistScreen(viewModel) }
+            composable(Screens.Playlists) {
+                PlaylistScreen(viewModel, onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") })
+            }
             composable(Screens.Equalizer) { EqualizerScreen() }
             composable(Screens.Settings) { SettingsScreen(onSleepTimerClick = { navController.navigate(Screens.SleepTimer) }) }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
-            composable(Screens.PlaylistDetail) { PlaylistDetailScreen(0L, viewModel) }
+            composable(
+                route = "${Screens.PlaylistDetail}/{playlistId}",
+                arguments = listOf(navArgument("playlistId") { type = NavType.LongType })
+            ) { entry ->
+                PlaylistDetailScreen(entry.arguments?.getLong("playlistId") ?: 0L, viewModel)
+            }
         }
     }
 }

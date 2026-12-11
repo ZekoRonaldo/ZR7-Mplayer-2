@@ -2,6 +2,7 @@ package com.example.audioplayer
 
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.PlaylistRepository
 import com.example.audioplayer.data.TrackRepository
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
@@ -36,7 +37,9 @@ class MainViewModelTest {
             val player = mock<PlaybackController>()
             whenever(player.playbackState).thenReturn(MutableStateFlow(PlaybackState.Idle))
             val scanner = mock<MediaStoreScanner>()
-            val viewModel = MainViewModel(repository, player, scanner)
+            val playlists = mock<PlaylistRepository>()
+            whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
+            val viewModel = MainViewModel(repository, player, scanner, playlists)
             val track = createTrack(1)
             viewModel.playTrack(track)
             verify(player).loadTrack(track, autoPlay = true)
@@ -52,7 +55,9 @@ class MainViewModelTest {
             val player = mock<PlaybackController>()
             whenever(player.playbackState).thenReturn(MutableStateFlow(PlaybackState.Idle))
             val scanner = mock<MediaStoreScanner>()
-            val viewModel = MainViewModel(repository, player, scanner)
+            val playlists = mock<PlaylistRepository>()
+            whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
+            val viewModel = MainViewModel(repository, player, scanner, playlists)
             assertEquals(PlaybackState.Idle, viewModel.playbackState.value)
         } finally { Dispatchers.resetMain() }
     }

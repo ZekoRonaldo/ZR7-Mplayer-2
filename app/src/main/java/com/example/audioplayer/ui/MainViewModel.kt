@@ -4,10 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.PlaylistEntity
+import com.example.audioplayer.data.PlaylistRepository
+import com.example.audioplayer.data.PlaylistTrackCrossRef
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +24,8 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
     private val exoPlayer: PlaybackController,
-    private val mediaStoreScanner: MediaStoreScanner
+    private val mediaStoreScanner: MediaStoreScanner,
+    private val playlistRepository: PlaylistRepository
 ) : ViewModel() {
 
     private val _tracks = MutableStateFlow<List<Track>>(emptyList())
@@ -34,31 +40,29 @@ class MainViewModel @Inject constructor(
     val positionMs: StateFlow<Long> = exoPlayer.positionMs
     val durationMs: StateFlow<Long> = exoPlayer.durationMs
 
+    private val _playlists = MutableStateFlow<List<PlaylistEntity>>(emptyList())
+    val playlists: StateFlow<List<PlaylistEntity>> = _playlists.asStateFlow()
+
+    private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
+    val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
+
+    private var playlistTracksJob: Job? = null
+
     init {
         viewModelScope.launch {
             exoPlayer.playbackState.collect { _playbackState.value = it }
         }
         loadTracks()
+        viewModelScope.launch {
+            playlistRepository.getAllPlaylists().collect { _playlists.value = it }
+        }
     }
 
     fun loadTracks() {
         viewModelScope.launch {
             _isLoading.value = true
             trackRepository.getAllTracks().collect { entities ->
-                _tracks.value = entities.map { e ->
-                    Track(
-                        id = e.id,
-                        title = e.title,
-                        artist = e.artist,
-                        album = e.album,
-                        durationMs = e.durationMs,
-                        filePath = e.filePath,
-                        albumArtUri = e.albumArtUri,
-                        genre = e.genre,
-                        dateAdded = e.dateAdded,
-                        isFavorite = e.isFavorite
-                    )
-                }
+                _tracks.value = entities.map { it.toTrack() }
                 _isLoading.value = false
             }
         }
@@ -92,6 +96,57 @@ class MainViewModel @Inject constructor(
     fun seekToPrevious() {
         exoPlayer.seekToPrevious()
     }
+
+    /** Creates a playlist from the name typed in the playlists screen. */
+    fun createPlaylist(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            playlistRepository.insertPlaylist(
+                PlaylistEntity(
+                    name = trimmed,
+                    coverArtUri = null,
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        }
+    }
+
+    /** Watches the tracks of one playlist, so the detail screen follows changes. */
+    fun loadPlaylist(playlistId: Long) {
+        playlistTracksJob?.cancel()
+        playlistTracksJob = viewModelScope.launch {
+            playlistRepository.getTracksForPlaylist(playlistId).collect { entities ->
+                _playlistTracks.value = entities.map { it.toTrack() }
+            }
+        }
+    }
+
+    fun addTrackToPlaylist(playlistId: Long, track: Track) {
+        viewModelScope.launch {
+            val position = _playlistTracks.value.size
+            playlistRepository.insertPlaylistTrack(
+                PlaylistTrackCrossRef(playlistId = playlistId, trackId = track.id, position = position)
+            )
+        }
+    }
+
+    fun deletePlaylist(playlistId: Long) {
+        viewModelScope.launch { playlistRepository.deletePlaylist(playlistId) }
+    }
+
+    private fun TrackEntity.toTrack(): Track = Track(
+        id = id,
+        title = title,
+        artist = artist,
+        album = album,
+        durationMs = durationMs,
+        filePath = filePath,
+        albumArtUri = albumArtUri,
+        genre = genre,
+        dateAdded = dateAdded,
+        isFavorite = isFavorite
+    )
 
     fun togglePlayback() {
         when (val state = exoPlayer.playbackState.value) {
