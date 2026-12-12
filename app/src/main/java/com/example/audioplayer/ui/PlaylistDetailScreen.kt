@@ -1,24 +1,24 @@
 package com.example.audioplayer.ui
 
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,9 +31,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.rememberAsyncImagePainter
+import com.example.audioplayer.domain.Track
 
 
+/**
+ * One playlist: its name, the rename field, the tracks in order and the library to add from.
+ *
+ * Every control is the one that was here before - the rename field and its button, the add and hide
+ * button, the up, down and remove buttons on each track, and the empty state - restyled into the
+ * same rows and cards the rest of the app now uses.
+ */
 @Composable
 fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     val tracks by viewModel.playlistTracks.collectAsState()
@@ -58,100 +71,217 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp)
+        modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp)
     ) {
         Text(
             text = playlistName ?: "Playlist #$playlistId",
-            style = MaterialTheme.typography.headlineMedium
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Text(
+            if (tracks.isEmpty()) "No tracks yet" else "${tracks.size} tracks",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
 
-        androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-
-        Row(
+        Spacer(Modifier.height(14.dp))
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = nameDraft,
-                onValueChange = { nameDraft = it },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                label = { Text("Playlist name") }
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
             )
-            Button(
-                onClick = { viewModel.renamePlaylist(playlistId, nameDraft) },
-                enabled = nameDraft.isNotBlank() && nameDraft.trim() != playlistName
-            ) {
-                Text("Rename")
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = nameDraft,
+                        onValueChange = { nameDraft = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        label = { Text("Playlist name") }
+                    )
+                    Button(
+                        onClick = { viewModel.renamePlaylist(playlistId, nameDraft) },
+                        enabled = nameDraft.isNotBlank() && nameDraft.trim() != playlistName
+                    ) {
+                        Text("Rename")
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = { showLibrary = !showLibrary }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (showLibrary) "Hide library" else "Add tracks from library")
+                }
             }
         }
 
-        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
-
-        Button(onClick = { showLibrary = !showLibrary }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (showLibrary) "Hide library" else "Add tracks from library")
-        }
-
-        androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
+        SectionLabel(if (tracks.isEmpty()) "TRACKS" else "TRACKS · ${tracks.size}")
 
         if (tracks.isEmpty() && !showLibrary) {
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "This playlist is empty. Add tracks from your library.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
             )
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             items(tracks, key = { "playlist-${it.id}" }) { track ->
                 val position = tracks.indexOf(track)
-                ListItem(
-                    modifier = Modifier.fillMaxWidth().clickable { viewModel.playTrack(track, tracks) },
-                    headlineContent = {
-                        Text(text = track.title, style = MaterialTheme.typography.titleMedium)
-                    },
-                    supportingContent = {
-                        Text(text = track.artist, style = MaterialTheme.typography.bodyMedium)
-                    },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { viewModel.moveTrackInPlaylist(playlistId, track, -1) },
-                                enabled = position > 0
-                            ) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up")
-                            }
-                            IconButton(
-                                onClick = { viewModel.moveTrackInPlaylist(playlistId, track, 1) },
-                                enabled = position in 0 until tracks.lastIndex
-                            ) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down")
-                            }
-                            IconButton(onClick = { viewModel.removeTrackFromPlaylist(playlistId, track) }) {
-                                Icon(Icons.Default.Close, contentDescription = "Remove from playlist")
-                            }
-                        }
-                    }
+                PlaylistTrackRow(
+                    track = track,
+                    canMoveUp = position > 0,
+                    canMoveDown = position in 0 until tracks.lastIndex,
+                    onClick = { viewModel.playTrack(track, tracks) },
+                    onMoveUp = { viewModel.moveTrackInPlaylist(playlistId, track, -1) },
+                    onMoveDown = { viewModel.moveTrackInPlaylist(playlistId, track, 1) },
+                    onRemove = { viewModel.removeTrackFromPlaylist(playlistId, track) }
                 )
             }
             if (showLibrary) {
+                item { SectionLabel("FROM YOUR LIBRARY") }
                 items(libraryTracks, key = { "library-${it.id}" }) { track ->
-                    ListItem(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            viewModel.addTrackToPlaylist(playlistId, track)
-                        },
-                        headlineContent = {
-                            Text(text = track.title, style = MaterialTheme.typography.bodyMedium)
-                        },
-                        supportingContent = {
-                            Text(text = "Add to playlist", style = MaterialTheme.typography.labelSmall)
-                        }
-                    )
+                    LibraryTrackRow(track = track, onAdd = {
+                        viewModel.addTrackToPlaylist(playlistId, track)
+                    })
                 }
+            }
+        }
+    }
+}
+
+/** A track inside the playlist: artwork, title over artist, and the three controls it always had. */
+@Composable
+private fun PlaylistTrackRow(
+    track: Track,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onClick: () -> Unit,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ArtworkThumb(track)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                track.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                track.artist,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+            Icon(
+                Icons.Default.KeyboardArrowUp,
+                contentDescription = "Move up",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+            Icon(
+                Icons.Default.KeyboardArrowDown,
+                contentDescription = "Move down",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onRemove) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = "Remove from playlist",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** A library track offered for adding: the same thumb and title, with one add action. */
+@Composable
+private fun LibraryTrackRow(track: Track, onAdd: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onAdd)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ArtworkThumb(track)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                track.title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "Add to playlist",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            Icons.Default.Add,
+            contentDescription = "Add to playlist",
+            tint = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+/** The 56dp rounded artwork both rows use, with the themed placeholder when a track has none. */
+@Composable
+private fun ArtworkThumb(track: Track) {
+    Box(
+        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (track.albumArtUri != null) {
+            Image(
+                painter = rememberAsyncImagePainter(track.albumArtUri),
+                contentDescription = "Album artwork",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Box(
+                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Album,
+                    contentDescription = "Album artwork",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
