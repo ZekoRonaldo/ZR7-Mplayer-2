@@ -277,9 +277,9 @@ private fun ArtworkThumb(track: Track) {
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.linearGradient(
-                        trackGradient(
+                        artworkColors(
                             track.filePath.ifEmpty { track.title + track.artist },
-                            ZR7Theme.isDark
+                            ZR7Theme.design
                         )
                     )
                 ),
