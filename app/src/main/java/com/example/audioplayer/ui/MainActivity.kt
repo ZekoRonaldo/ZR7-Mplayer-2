@@ -4,6 +4,7 @@ package com.example.audioplayer.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the status and gesture bars; the Scaffold in AppNavGraph pads the content
+        // back inside them, so nothing slides under a system bar.
+        enableEdgeToEdge()
         val lastCrash = CrashLog.read(this)
         setContent {
             // The settings switch writes this value; until it is set the app follows the system.
@@ -94,3 +98,4 @@ private fun CrashScreen(crash: String, onDismiss: () -> Unit) {
         }
     }
 }
+

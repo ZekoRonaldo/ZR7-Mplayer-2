@@ -1,5 +1,9 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -40,6 +44,7 @@ fun AppNavGraph() {
     val viewModel: MainViewModel = hiltViewModel()
     val currentRoute by navController.currentBackStackEntryAsState()
     Scaffold(
+        containerColor = ZR7Theme.tokens.page,
         bottomBar = {
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
@@ -76,7 +81,23 @@ fun AppNavGraph() {
             }
         }
     ) { padding ->
-        NavHost(navController = navController, startDestination = Screens.Library, modifier = Modifier.padding(padding)) {
+        NavHost(
+            navController = navController,
+            startDestination = Screens.Library,
+            modifier = Modifier.padding(padding),
+            // Short and quiet: a fade with a few pixels of lift, so moving between screens reads as
+            // one app rather than a page swap.
+            enterTransition = {
+                fadeIn(animationSpec = tween(220)) +
+                    slideInVertically(animationSpec = tween(220)) { it / 28 }
+            },
+            exitTransition = { fadeOut(animationSpec = tween(140)) },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220)) +
+                    slideInVertically(animationSpec = tween(220)) { -it / 28 }
+            },
+            popExitTransition = { fadeOut(animationSpec = tween(140)) }
+        ) {
             composable(Screens.Library) { LibraryScreen(viewModel) }
             composable(Screens.NowPlaying) { NowPlayingScreen(viewModel) }
             composable(Screens.Playlists) {
@@ -99,4 +120,5 @@ fun AppNavGraph() {
 private fun androidx.navigation.NavController.navigateTo(route: String) {
     navigate(route) { launchSingleTop = true }
 }
+
 

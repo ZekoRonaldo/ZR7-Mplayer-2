@@ -4,6 +4,11 @@ package com.example.audioplayer.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -137,7 +142,7 @@ fun LibraryScreen(viewModel: MainViewModel) {
 
 
                 when {
-                    isLoading -> CenteredLoading()
+                    isLoading -> SkeletonRows()
                     tracks.isEmpty() -> EmptyState(hasAudioPermission)
                     visibleTracks.isEmpty() -> NoMatchesState(favouritesOnly, searchQuery)
                     else -> LazyColumn(
@@ -290,10 +295,44 @@ private fun TrackRow(
 }
 
 
+/**
+ * The library's loading state: rows in the shape of the real ones, breathing gently, so the screen
+ * holds its layout instead of flashing a spinner in the middle of nothing.
+ */
 @Composable
-private fun CenteredLoading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        androidx.compose.material3.CircularProgressIndicator()
+private fun SkeletonRows() {
+    val transition = rememberInfiniteTransition(label = "skeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.62f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 900), RepeatMode.Reverse),
+        label = "skeletonAlpha"
+    )
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Spacer(Modifier.height(6.dp))
+        repeat(9) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
+                        .background(ZR7Theme.tokens.elevated.copy(alpha = alpha))
+                )
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(
+                        Modifier.fillMaxWidth(0.62f).height(14.dp).clip(RoundedCornerShape(7.dp))
+                            .background(ZR7Theme.tokens.elevated.copy(alpha = alpha))
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier.fillMaxWidth(0.38f).height(10.dp).clip(RoundedCornerShape(5.dp))
+                            .background(ZR7Theme.tokens.elevated.copy(alpha = alpha * 0.8f))
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -327,3 +366,4 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
         )
     }
 }
+
