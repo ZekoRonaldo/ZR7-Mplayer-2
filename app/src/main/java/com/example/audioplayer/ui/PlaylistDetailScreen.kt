@@ -94,7 +94,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.card
+                containerColor = groupSurface()
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -294,6 +294,7 @@ private fun ArtworkThumb(track: Track) {
         }
     }
 }
+
 
 
 
