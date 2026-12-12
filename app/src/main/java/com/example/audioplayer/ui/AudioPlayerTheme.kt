@@ -309,77 +309,6 @@ val IndustrialLight = ZR7Design(
 )
 
 
-/**
- * A group of related controls.
- *
- * The container is the theme's decision, not the screen's: a filled card, a hard block, or - for a
- * theme that groups with rules - no container at all, just the content with a hairline underneath,
- * so the page carries the grouping and the type carries the hierarchy.
- */
-@Composable
-fun GroupContainer(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val design = ZR7Theme.design
-    val tokens = design.palette
-    when (design.containerStyle) {
-        ContainerStyle.CARD -> Card(
-            modifier = modifier.fillMaxWidth().then(
-                if (design.shape.showCardBorder) {
-                    Modifier.border(
-                        width = design.shape.border,
-                        color = tokens.border,
-                        shape = RoundedCornerShape(design.shape.card)
-                    )
-                } else {
-                    Modifier
-                }
-            ),
-            shape = RoundedCornerShape(design.shape.card),
-            colors = CardDefaults.cardColors(containerColor = tokens.card)
-        ) {
-            Column(Modifier.padding(16.dp), content = content)
-        }
-
-        ContainerStyle.BLOCK -> Column(
-            modifier = modifier.fillMaxWidth()
-                .background(tokens.card)
-                .border(design.shape.border, tokens.border)
-                .padding(14.dp),
-            content = content
-        )
-
-        ContainerStyle.RULE -> Column(
-            modifier = modifier.fillMaxWidth()
-                .padding(top = 16.dp, bottom = 14.dp)
-                .drawBehind {
-                    val y = size.height - 0.5f
-                    drawLine(
-                        color = tokens.border,
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 1f
-                    )
-                },
-            content = content
-        )
-    }
-}
-
-
-/**
- * The surface a group of controls sits on.
- *
- * Transparent for a theme that groups with rules: the page shows through and the hairline does the
- * separating, which is the difference between a card theme and a ruled one.
- */
-@Composable
-fun groupSurface(): Color {
-    val design = ZR7Theme.design
-    return if (design.containerStyle == ContainerStyle.RULE) Color.Transparent else design.palette.card
-}
-
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
@@ -498,4 +427,5 @@ fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): Li
         Color.hsl(hue2, saturation * 0.9f, lightness2)
     )
 }
+
 
