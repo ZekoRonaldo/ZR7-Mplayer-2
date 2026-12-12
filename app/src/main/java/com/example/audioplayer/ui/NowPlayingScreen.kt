@@ -55,6 +55,10 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -213,26 +217,10 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Spacer(Modifier.height(12.dp))
                 // The handle appears only while a finger is on the bar; at rest the bar alone shows
                 // the position.
-                val scrubSource = remember { MutableInteractionSource() }
-                val scrubbing by scrubSource.collectIsDraggedAsState()
-                Slider(
-                    value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
-                    onValueChange = { viewModel.seekTo(it.toLong()) },
-                    valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
-                    interactionSource = scrubSource,
-                    // No thumb at all at rest: a transparent default thumb still paints its own
-                    // shape on some Material versions, which is the dot he saw on the bar.
-                    thumb = {
-                        if (scrubbing) {
-                            Box(
-                                Modifier
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(ZR7Theme.tokens.accent)
-                            )
-                        }
-                    },
-                    colors = SliderDefaults.colors(thumbColor = Color.Transparent),
+                ScrubBar(
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    onSeek = { viewModel.seekTo(it) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -515,3 +503,62 @@ private fun formatMs(ms: Long): String {
 }
 
 
+/**
+ * The scrub bar, drawn by hand.
+ *
+ * Material's slider always paints a thumb and a halo, and a transparent thumb colour still leaves a
+ * shape on some versions - that is the dot he saw at rest. This draws a line, and adds a dot only
+ * while a finger is on it, so at rest the bar is the only thing visible.
+ */
+@Composable
+private fun ScrubBar(
+    positionMs: Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val total = durationMs.coerceAtLeast(1L).toFloat()
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableStateOf(0f) }
+    val shown = if (dragging) dragValue else positionMs.coerceIn(0L, total.toLong()).toFloat()
+    val accent = ZR7Theme.tokens.accent
+    val rail = ZR7Theme.tokens.textMuted.copy(alpha = 0.35f)
+
+    Canvas(
+        modifier
+            .height(30.dp)
+            .pointerInput(total) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        dragging = true
+                        dragValue = (offset.x / size.width.toFloat() * total).coerceIn(0f, total)
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        onSeek(dragValue.toLong())
+                    },
+                    onDragCancel = { dragging = false },
+                    onHorizontalDrag = { change, delta ->
+                        change.consume()
+                        dragValue = (dragValue + delta / size.width.toFloat() * total).coerceIn(0f, total)
+                    }
+                )
+            }
+            .pointerInput(total) {
+                detectTapGestures { offset ->
+                    onSeek((offset.x / size.width.toFloat() * total).toLong())
+                }
+            }
+    ) {
+        val y = size.height / 2f
+        val fraction = (shown / total).coerceIn(0f, 1f)
+        val stroke = 3.dp.toPx()
+        drawLine(rail, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke, cap = StrokeCap.Round)
+        if (fraction > 0f) {
+            drawLine(accent, Offset(0f, y), Offset(size.width * fraction, y), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
+        if (dragging) {
+            drawCircle(accent, radius = 8.dp.toPx(), center = Offset(size.width * fraction, y))
+        }
+    }
+}
