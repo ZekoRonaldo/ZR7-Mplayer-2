@@ -1,12 +1,14 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -17,11 +19,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.AudioEffectController
 import com.example.audioplayer.domain.EqualizerPreset
 
+/**
+ * The equalizer, built around the shape of the curve it is making.
+ *
+ * The same controls as before - the enable switch, the preset chips, one slider per band, the bass
+ * boost switch and its strength - with the band gains drawn as a response curve above them, so the
+ * screen shows what it is doing instead of only listing numbers.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EqualizerScreen() {
@@ -38,30 +54,59 @@ fun EqualizerScreen() {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
-        Text("Equalizer", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(8.dp))
+        Text(
+            "Equalizer",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+
         if (!supported) {
+            Spacer(Modifier.height(6.dp))
             Text(
                 "This device does not expose an audio equalizer, so the controls below will not change the sound.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 4.dp)
             )
-            Spacer(Modifier.height(8.dp))
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Enable equalizer", style = MaterialTheme.typography.titleMedium)
-            Switch(checked = enabled, onCheckedChange = effects::setEnabled)
         }
 
-        Spacer(Modifier.height(12.dp))
-        Text("Presets", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(16.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+            )
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                EqualizerCurve(levels = bandLevels, enabled = enabled && supported)
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Enable equalizer",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Switch(checked = enabled, onCheckedChange = effects::setEnabled)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "Presets",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Spacer(Modifier.height(6.dp))
         Row(
             Modifier
                 .fillMaxWidth()
@@ -78,16 +123,25 @@ fun EqualizerScreen() {
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-        Text("Bands", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "Bands",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp)
+        )
         bandLevels.forEachIndexed { index, level ->
             Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("Band ${index + 1}", style = MaterialTheme.typography.labelMedium)
-                    Text(formatDecibels(level), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        formatDecibels(level),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Slider(
                     value = level.toFloat(),
@@ -98,10 +152,13 @@ fun EqualizerScreen() {
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         Card(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+            )
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(
@@ -109,7 +166,11 @@ fun EqualizerScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Bass boost", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Bass boost",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Switch(
                         checked = bassBoostEnabled,
                         onCheckedChange = { effects.setBassBoost(it, bassBoostStrength) },
@@ -118,7 +179,8 @@ fun EqualizerScreen() {
                 }
                 Text(
                     "Strength ${bassBoostStrength / 10}%",
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Slider(
                     value = bassBoostStrength.toFloat(),
@@ -128,10 +190,65 @@ fun EqualizerScreen() {
                 )
                 Text(
                     "Bass enhancement is available when supported by the device audio effects.",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
+    }
+}
+
+/**
+ * The band gains drawn as a response curve: zero in the middle, +/-15 dB at the edges.
+ *
+ * The line is flat when the equalizer is off or unsupported, so the curve never claims a shape the
+ * player is not actually applying.
+ */
+@Composable
+private fun EqualizerCurve(levels: List<Int>, enabled: Boolean) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
+    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+        val midY = size.height / 2f
+        drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.dp.toPx())
+        if (levels.isEmpty()) return@Canvas
+        val shown = if (enabled) levels else levels.map { 0 }
+        val stepX = size.width / (shown.size - 1).coerceAtLeast(1)
+        val amplitude = (size.height / 2f) * 0.85f
+        val points = shown.mapIndexed { index, level ->
+            Offset(
+                x = index * stepX,
+                y = midY - (level / 1500f).coerceIn(-1f, 1f) * amplitude
+            )
+        }
+        val line = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            for (index in 1 until points.size) {
+                val previous = points[index - 1]
+                val current = points[index]
+                val midX = (previous.x + current.x) / 2f
+                cubicTo(midX, previous.y, midX, current.y, current.x, current.y)
+            }
+        }
+        val fill = Path().apply {
+            addPath(line)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        drawPath(
+            path = fill,
+            brush = Brush.verticalGradient(
+                listOf(lineColor.copy(alpha = 0.30f), Color.Transparent),
+                startY = 0f,
+                endY = size.height
+            )
+        )
+        drawPath(
+            path = line,
+            color = lineColor,
+            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+        )
     }
 }
 
