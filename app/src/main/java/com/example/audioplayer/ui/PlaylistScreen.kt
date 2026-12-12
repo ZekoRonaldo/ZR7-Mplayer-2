@@ -53,7 +53,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
         Text(
             if (playlists.isEmpty()) "Nothing saved yet" else "${playlists.size} saved",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ZR7Theme.tokens.textMuted,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
 
@@ -62,7 +62,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                containerColor = ZR7Theme.tokens.card
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -95,7 +95,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
             Text(
                 "No playlists yet. Name one above and create it.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp)
             )
         } else {
@@ -134,13 +134,13 @@ private fun PlaylistCard(
     ) {
         Box(
             modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                .background(ZR7Theme.tokens.accentSoft),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.PlaylistPlay,
                 contentDescription = "Playlist",
-                tint = MaterialTheme.colorScheme.primary
+                tint = ZR7Theme.tokens.accent
             )
         }
         Spacer(Modifier.width(14.dp))
@@ -155,7 +155,7 @@ private fun PlaylistCard(
             Text(
                 created,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 maxLines = 1
             )
         }
@@ -163,7 +163,7 @@ private fun PlaylistCard(
             Icon(
                 Icons.Default.Delete,
                 contentDescription = "Delete playlist",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = ZR7Theme.tokens.textMuted
             )
         }
     }
@@ -176,7 +176,8 @@ internal fun SectionLabel(text: String) {
         text = text,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Medium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = ZR7Theme.tokens.textMuted,
         modifier = Modifier.padding(start = 4.dp)
     )
 }
+
