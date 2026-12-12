@@ -327,34 +327,53 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         connect()
     }
 
+    /** Names the step and the real reason, so the banner says why instead of only that it failed. */
+    private fun recordBuildFailure(step: String, error: Throwable) {
+        PlaybackLog.record(
+            appContext,
+            "controller build FAILED at $step: ${error.javaClass.simpleName}: ${error.message}"
+        )
+    }
+
     private fun connect() {
         if (controllerFuture != null) return
         connectAttempts += 1
-        runCatching {
+        try {
             ContextCompat.startForegroundService(
                 appContext,
                 Intent(appContext, PlaybackService::class.java)
             )
-        }.onFailure {
-            PlaybackLog.record(appContext, "service start failed: ${it.javaClass.simpleName} ${it.message}")
+        } catch (error: RuntimeException) {
+            recordBuildFailure("service start", error)
         }
-        val future = runCatching {
-            MediaController.Builder(
-                appContext,
-                SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
-            ).buildAsync()
-        }.getOrNull()
-        if (future == null) {
-            PlaybackLog.record(appContext, "controller build FAILED")
+        // Each step keeps its own reason. The session token is resolved here, in its constructor,
+        // and it throws when the manifest does not declare the session action for the service.
+        val token = try {
+            SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+        } catch (error: RuntimeException) {
+            recordBuildFailure("SessionToken", error)
+            return
+        }
+        val future = try {
+            MediaController.Builder(appContext, token).buildAsync()
+        } catch (error: RuntimeException) {
+            recordBuildFailure("buildAsync", error)
             return
         }
         controllerFuture = future
         PlaybackLog.record(appContext, "controller connecting (attempt $connectAttempts)")
         future.addListener(
             {
-                val connected = runCatching { future.get() }.getOrNull()
+                val outcome = runCatching { future.get() }
+                val connected = outcome.getOrNull()
                 if (connected == null) {
-                    PlaybackLog.record(appContext, "controller connect FAILED (attempt $connectAttempts)")
+                    val error = outcome.exceptionOrNull()
+                    PlaybackLog.record(
+                        appContext,
+                        "controller connect FAILED at get(): " +
+                            "${error?.javaClass?.simpleName}: ${error?.message} " +
+                            "(attempt $connectAttempts)"
+                    )
                     controllerFuture = null
                     if (connectAttempts < 2) connect()
                     return@addListener
@@ -433,3 +452,4 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         else -> "UNKNOWN($state)"
     }
 }
+
