@@ -152,9 +152,9 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0.00f to MaterialTheme.colorScheme.background.copy(alpha = 0.42f),
-                    0.30f to MaterialTheme.colorScheme.background.copy(alpha = 0.62f),
-                    1.00f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
+                    0.00f to ZR7Theme.tokens.page.copy(alpha = 0.42f),
+                    0.30f to ZR7Theme.tokens.page.copy(alpha = 0.62f),
+                    1.00f to ZR7Theme.tokens.page.copy(alpha = 0.94f)
                 )
             )
         )
@@ -167,7 +167,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             Text(
                 "Now Playing",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
             )
 
@@ -192,7 +192,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Text(
                     text = currentTrack?.artist ?: "Choose music from your library",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ZR7Theme.tokens.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
@@ -225,7 +225,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                         onClick = { viewModel.togglePlayback() },
                         modifier = Modifier.size(72.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
+                            containerColor = ZR7Theme.tokens.accent,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
@@ -257,7 +257,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                        containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
                     )
                 ) {
                     Column(Modifier.padding(16.dp)) {
@@ -273,7 +273,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                         "rate=${visualizer.captureRate} en=${visualizerStatusName(visualizer.enableStatus)} " +
                         "cb=$captureCallbacks frames=$captureFrames",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ZR7Theme.tokens.textMuted,
                     modifier = Modifier.padding(top = 10.dp, bottom = 24.dp)
                 )
             }
@@ -292,9 +292,9 @@ private fun ArtworkBackdrop(uri: String?) {
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
                     listOf(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f),
-                        MaterialTheme.colorScheme.surfaceVariant
+                        ZR7Theme.tokens.accent.copy(alpha = 0.35f),
+                        ZR7Theme.tokens.washEnd.copy(alpha = 0.18f),
+                        ZR7Theme.tokens.elevated
                     )
                 )
             )
@@ -329,9 +329,9 @@ private fun ArtworkPanel(uri: String?) {
                     Modifier.background(
                         Brush.linearGradient(
                             listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
+                                ZR7Theme.tokens.accent.copy(alpha = 0.32f),
+                                ZR7Theme.tokens.washEnd.copy(alpha = 0.16f),
+                                ZR7Theme.tokens.elevated.copy(alpha = 0.9f)
                             )
                         )
                     )
@@ -355,13 +355,13 @@ private fun ArtworkPanel(uri: String?) {
                     Icons.Default.Album,
                     contentDescription = "Album artwork",
                     modifier = Modifier.size(96.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                    tint = ZR7Theme.tokens.accent.copy(alpha = 0.85f)
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "No artwork",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ZR7Theme.tokens.textMuted
                 )
             }
         }
@@ -394,7 +394,7 @@ private fun LyricsSection(
                 Text(
                     " · $source",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = ZR7Theme.tokens.washEnd
                 )
             }
         }
@@ -404,7 +404,7 @@ private fun LyricsSection(
             lyrics.isEmpty() -> Text(
                 "No lyrics available for this track.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ZR7Theme.tokens.textMuted
             )
             !isSynced -> Column(
                 Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())
@@ -434,7 +434,7 @@ private fun LyricsWindow(lyrics: List<LyricsLine>, positionMs: Long) {
         Text(
             text = previous?.text.orEmpty(),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            color = ZR7Theme.tokens.textMuted.copy(alpha = 0.55f),
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -444,7 +444,7 @@ private fun LyricsWindow(lyrics: List<LyricsLine>, positionMs: Long) {
             text = current?.text.orEmpty(),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = ZR7Theme.tokens.accent,
             textAlign = TextAlign.Center,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -453,7 +453,7 @@ private fun LyricsWindow(lyrics: List<LyricsLine>, positionMs: Long) {
         Text(
             text = next?.text.orEmpty(),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            color = ZR7Theme.tokens.textMuted.copy(alpha = 0.55f),
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -487,5 +487,6 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
+
 
 
