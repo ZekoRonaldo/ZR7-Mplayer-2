@@ -76,7 +76,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     ) {
         Text(
             text = playlistName ?: "Playlist #$playlistId",
-            style = MaterialTheme.typography.headlineMedium,
+            style = ZR7Theme.type.headline,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -294,4 +294,5 @@ private fun ArtworkThumb(track: Track) {
         }
     }
 }
+
 
