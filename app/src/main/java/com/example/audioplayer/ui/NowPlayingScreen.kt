@@ -64,6 +64,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.VisualizerReader
 import com.example.audioplayer.audio.waveformAmplitudes
+import com.example.audioplayer.audio.visualizerStatusName
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.lyrics.LyricsLine
@@ -109,6 +110,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val isLyricsSynced by lyricsRepository.isSynced.collectAsState()
     val diagnostics by viewModel.diagnostics.collectAsState()
     val captureFrames by visualizer.frames.collectAsState()
+    val captureCallbacks by visualizer.callbacks.collectAsState()
 
 
     val currentTrack = when (val state = playbackState) {
@@ -267,7 +269,9 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
 
                 Text(
                     text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
-                        "vis=${visualizer.attachedSessionId} frames=$captureFrames",
+                        "sess=$audioSessionId vis=${visualizer.attachedSessionId} " +
+                        "rate=${visualizer.captureRate} en=${visualizerStatusName(visualizer.enableStatus)} " +
+                        "cb=$captureCallbacks frames=$captureFrames",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 10.dp, bottom = 24.dp)
@@ -448,3 +452,4 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
+
