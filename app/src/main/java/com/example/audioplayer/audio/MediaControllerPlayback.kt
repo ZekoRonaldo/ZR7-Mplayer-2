@@ -51,6 +51,14 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     private val _durationMs = MutableStateFlow(0L)
     override val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
+
+    private val _diagnostics = MutableStateFlow("path=none")
+    override val diagnostics: StateFlow<String> = _diagnostics.asStateFlow()
+
+
+    @Volatile
+    private var queueStartIndex = 0
+
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
     private var tickerJob: Job? = null
 
@@ -109,6 +117,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     override fun loadTrack(track: Track, autoPlay: Boolean) {
         requestedTrack = track
         queuedTracks = listOf(track)
+        queueStartIndex = 0
         lastAutoPlay = autoPlay
         if (usingLocalPlayer) {
             localPlayer.loadTrack(track, autoPlay)
@@ -134,6 +143,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     override fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean) {
         if (tracks.isEmpty()) return
         val index = startIndex.coerceIn(0, tracks.lastIndex)
+        queueStartIndex = index
         queuedTracks = tracks
         requestedTrack = tracks[index]
         lastAutoPlay = autoPlay
@@ -182,18 +192,36 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
 
     override fun seekToNext() {
         if (usingLocalPlayer) {
+            recordMove("next", localPlayer.player)
             localPlayer.seekToNext()
             return
         }
-        withController("next") { it.seekToNextMediaItem() }
+        withController("next") { player ->
+            recordMove("next", player)
+            player.seekToNextMediaItem()
+        }
+    }
+
+
+    /** Records where a skip started and where the player ended up, for the device report. */
+    private fun recordMove(label: String, player: Player) {
+        PlaybackLog.record(
+            appContext,
+            "$label: items=${player.mediaItemCount} at=${player.currentMediaItemIndex} " +
+                "path=${if (usingLocalPlayer) "in-process" else "session"}"
+        )
     }
 
     override fun seekToPrevious() {
         if (usingLocalPlayer) {
+            recordMove("previous", localPlayer.player)
             localPlayer.seekToPrevious()
             return
         }
-        withController("previous") { it.seekToPreviousMediaItem() }
+        withController("previous") { player ->
+            recordMove("previous", player)
+            player.seekToPreviousMediaItem()
+        }
     }
 
     /** Releases the controller connection; the session and its player keep running. */
@@ -247,6 +275,13 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         connected?.removeListener(listener)
         controller = null
         pendingAction = null
+        _diagnostics.value = diagnosticsLine(
+            path = "in-process",
+            queueSize = queuedTracks.size,
+            startIndex = queueStartIndex,
+            itemCount = localPlayer.player.mediaItemCount,
+            currentIndex = localPlayer.player.currentMediaItemIndex
+        )
         scope.launch { localPlayer.playbackState.collect { _playbackState.value = it } }
         scope.launch { localPlayer.positionMs.collect { _positionMs.value = it } }
         scope.launch { localPlayer.durationMs.collect { _durationMs.value = it } }
@@ -358,6 +393,13 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
 
     private fun publish() {
         val player = controller ?: return
+        _diagnostics.value = diagnosticsLine(
+            path = "session",
+            queueSize = queuedTracks.size,
+            startIndex = queueStartIndex,
+            itemCount = player.mediaItemCount,
+            currentIndex = player.currentMediaItemIndex
+        )
         _positionMs.value = player.currentPosition.coerceAtLeast(0L)
         _durationMs.value = player.duration.coerceAtLeast(0L)
         val track = requestedTrack

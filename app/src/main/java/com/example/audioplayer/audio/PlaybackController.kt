@@ -25,6 +25,15 @@ interface PlaybackController {
     val durationMs: StateFlow<Long>
 
 
+    /**
+     * One line naming the live playback route and what that route holds.
+     *
+     * The device is the only place this seam can be judged and a phone has no logcat, so the
+     * Now Playing screen shows this instead of us guessing which path ran.
+     */
+    val diagnostics: StateFlow<String>
+
+
     fun loadTrack(track: Track, autoPlay: Boolean)
 
 

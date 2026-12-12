@@ -93,6 +93,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val isLyricsLoading by lyricsRepository.isLoading.collectAsState()
     val lyricsSource by lyricsRepository.lyricsSource.collectAsState()
     val isLyricsSynced by lyricsRepository.isSynced.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
+    val captureFrames by visualizer.frames.collectAsState()
 
 
     val currentTrack = when (val state = playbackState) {
@@ -187,6 +189,15 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 VisualizerCanvas(waveform)
             }
         }
+
+
+        Text(
+            text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
+                "vis=${visualizer.attachedSessionId} frames=$captureFrames",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp)
+        )
 
 
         Card(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {

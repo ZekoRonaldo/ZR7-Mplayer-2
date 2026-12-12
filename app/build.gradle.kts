@@ -17,6 +17,9 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
+        // Which build is on the phone, so a report can name it without guessing. CI sets GITHUB_SHA.
+        buildConfigField("String", "GIT_COMMIT", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
+        buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -60,7 +63,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.8" }
 
 

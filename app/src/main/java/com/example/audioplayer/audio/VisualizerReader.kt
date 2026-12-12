@@ -30,6 +30,14 @@ class VisualizerReader private constructor() {
     private var boundSessionId: Int = 0
     private var enabled = false
 
+    private val _frames = MutableStateFlow(0)
+
+    /** How many captures have arrived, so the screen can show that data is really flowing. */
+    val frames: StateFlow<Int> = _frames.asStateFlow()
+
+    /** The session the effect is attached to, 0 when it is not attached. */
+    val attachedSessionId: Int get() = boundSessionId
+
 
     /** True when a capture-capable visualizer is attached to a real session. */
     val isBound: Boolean get() = visualizer != null
@@ -83,7 +91,10 @@ class VisualizerReader private constructor() {
                     waveform: ByteArray,
                     samplingRate: Int
                 ) {
-                    if (enabled) _waveform.value = waveform.copyOf()
+                    if (enabled) {
+                        _waveform.value = waveform.copyOf()
+                        _frames.value = _frames.value + 1
+                    }
                 }
 
 
@@ -116,6 +127,7 @@ class VisualizerReader private constructor() {
         visualizer = null
         boundSessionId = 0
         enabled = false
+        _frames.value = 0
         _waveform.value = ByteArray(0)
         _fft.value = ByteArray(0)
     }

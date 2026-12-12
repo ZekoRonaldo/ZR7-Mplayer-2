@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.audioplayer.BuildConfig
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -76,5 +77,18 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
         Spacer(Modifier.height(24.dp))
         Text("About", style = MaterialTheme.typography.titleMedium)
         Text("Modern Audio Player v1.0.0", style = MaterialTheme.typography.bodyMedium)
+        // The build stamp: which commit and when, so a phone report can name the build it ran.
+        Text(
+            "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
+            style = MaterialTheme.typography.bodySmall
+        )
     }
+}
+
+
+/** The build time as a date, so the stamp reads as a build rather than as a number. */
+private fun formatBuildTime(epochMillis: String): String {
+    val millis = epochMillis.toLongOrNull() ?: return epochMillis
+    val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+    return format.format(java.util.Date(millis))
 }
