@@ -55,7 +55,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
     ) {
         Text(
             "Settings",
-            style = MaterialTheme.typography.headlineMedium,
+            style = ZR7Theme.type.headline,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -153,3 +153,4 @@ private fun formatBuildTime(epochMillis: String): String {
     val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
     return format.format(java.util.Date(millis))
 }
+
