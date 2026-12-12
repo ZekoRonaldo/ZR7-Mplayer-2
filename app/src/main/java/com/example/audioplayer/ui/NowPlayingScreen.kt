@@ -287,7 +287,18 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
 @Composable
 private fun ArtworkBackdrop(uri: String?) {
     if (uri == null) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+        // No artwork is a state, not a hole: the accent colour carries the screen instead.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        MaterialTheme.colorScheme.secondary.copy(alpha = 0.18f),
+                        MaterialTheme.colorScheme.surfaceVariant
+                    )
+                )
+            )
+        )
         return
     }
     Image(
@@ -312,7 +323,22 @@ private fun ArtworkBackdrop(uri: String?) {
 private fun ArtworkPanel(uri: String?) {
     Box(
         modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)),
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+            .then(
+                if (uri == null) {
+                    Modifier.background(
+                        Brush.linearGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.16f),
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
+                            )
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
@@ -323,12 +349,21 @@ private fun ArtworkPanel(uri: String?) {
                 contentScale = ContentScale.Crop
             )
         } else {
-            Icon(
-                Icons.Default.Album,
-                contentDescription = "Album artwork",
-                modifier = Modifier.size(160.dp),
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-            )
+            // A ringtone, a WhatsApp voice note and a scan without embedded art all land here.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    Icons.Default.Album,
+                    contentDescription = "Album artwork",
+                    modifier = Modifier.size(96.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "No artwork",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -452,4 +487,5 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
+
 
