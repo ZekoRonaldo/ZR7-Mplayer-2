@@ -93,7 +93,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             }
             Spacer(Modifier.height(12.dp))
             Text("Theme", style = ZR7Theme.type.rowTitle)
-            listOf("concept" to "Concept").forEach { (id, label) ->
+            listOf("concept" to "Concept", "editorial" to "Editorial", "instrument" to "Instrument").forEach { (id, label) ->
                 val selected = ZR7Theme.design.id == id
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
