@@ -4,6 +4,7 @@ package com.example.audioplayer.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
+import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.PlaylistEntity
 import com.example.audioplayer.data.PlaylistRepository
@@ -143,8 +144,19 @@ class MainViewModel @Inject constructor(
     }
 
 
-    fun playTrack(track: Track) {
-        exoPlayer.loadTrack(track, autoPlay = true)
+    /**
+     * Plays a track inside the list it was tapped in.
+     *
+     * The queue is what gives next and previous somewhere to go; a single loaded track has no
+     * neighbours. Screens that show their own list pass it in so the queue matches what was tapped.
+     */
+    fun playTrack(track: Track, queue: List<Track> = visibleTracks.value) {
+        val index = startIndexFor(queue, track)
+        if (queue.size <= 1) {
+            exoPlayer.loadTrack(track, autoPlay = true)
+            return
+        }
+        exoPlayer.loadQueue(queue, index, autoPlay = true)
     }
 
 
