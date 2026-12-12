@@ -50,7 +50,13 @@ jobs:
         run: |
           {
             echo "## Build errors"
-            grep -E '^e: |error:' build.log | head -40
+            echo '```'
+            grep -E '^e: |error:|FAILURE|What went wrong' build.log | head -40
+            echo '```'
+            echo "## Last lines"
+            echo '```'
+            tail -40 build.log
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           # Also surface the first few as annotations, which the checks page shows inline.
           grep -E '^e: ' build.log | head -3 | while IFS= read -r line; do
