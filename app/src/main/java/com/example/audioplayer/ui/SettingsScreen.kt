@@ -1,6 +1,7 @@
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,7 +62,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
         Text(
             "Appearance, playback and this build",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ZR7Theme.tokens.textMuted,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
 
@@ -79,7 +80,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
                     Text(
                         if (storedTheme == null) "Following the system setting" else "Set here",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ZR7Theme.tokens.textMuted
                     )
                 }
                 Switch(
@@ -106,7 +107,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             Text(
                 "Stop playback after a set time.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ZR7Theme.tokens.textMuted
             )
             Spacer(Modifier.height(12.dp))
             Button(onClick = onSleepTimerClick, modifier = Modifier.fillMaxWidth()) {
@@ -123,7 +124,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             Text(
                 "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
@@ -133,12 +134,13 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
 /** One group of settings, on the same surface and corner radius the rest of the app uses. */
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
+    val tokens = ZR7Theme.tokens
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, tokens.border, RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-        )
+        colors = CardDefaults.cardColors(containerColor = tokens.card)
     ) {
         Column(Modifier.padding(16.dp)) { content() }
     }

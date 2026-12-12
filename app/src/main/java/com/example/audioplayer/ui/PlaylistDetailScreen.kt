@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,7 +85,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
         Text(
             if (tracks.isEmpty()) "No tracks yet" else "${tracks.size} tracks",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ZR7Theme.tokens.textMuted,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
 
@@ -93,7 +94,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                containerColor = ZR7Theme.tokens.card
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -132,7 +133,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             Text(
                 text = "This playlist is empty. Add tracks from your library.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp)
             )
         }
@@ -196,7 +197,7 @@ private fun PlaylistTrackRow(
             Text(
                 track.artist,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -205,21 +206,21 @@ private fun PlaylistTrackRow(
             Icon(
                 Icons.Default.KeyboardArrowUp,
                 contentDescription = "Move up",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = ZR7Theme.tokens.textMuted
             )
         }
         IconButton(onClick = onMoveDown, enabled = canMoveDown) {
             Icon(
                 Icons.Default.KeyboardArrowDown,
                 contentDescription = "Move down",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = ZR7Theme.tokens.textMuted
             )
         }
         IconButton(onClick = onRemove) {
             Icon(
                 Icons.Default.Close,
                 contentDescription = "Remove from playlist",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = ZR7Theme.tokens.textMuted
             )
         }
     }
@@ -247,13 +248,13 @@ private fun LibraryTrackRow(track: Track, onAdd: () -> Unit) {
             Text(
                 "Add to playlist",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ZR7Theme.tokens.textMuted
             )
         }
         Icon(
             Icons.Default.Add,
             contentDescription = "Add to playlist",
-            tint = MaterialTheme.colorScheme.primary
+            tint = ZR7Theme.tokens.accent
         )
     }
 }
@@ -274,15 +275,23 @@ private fun ArtworkThumb(track: Track) {
             )
         } else {
             Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                Modifier.fillMaxSize().background(
+                    Brush.linearGradient(
+                        trackGradient(
+                            track.filePath.ifEmpty { track.title + track.artist },
+                            ZR7Theme.isDark
+                        )
+                    )
+                ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.Album,
                     contentDescription = "Album artwork",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = ZR7Theme.tokens.textMuted
                 )
             }
         }
     }
 }
+

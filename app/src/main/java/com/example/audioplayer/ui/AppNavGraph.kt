@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -42,7 +43,11 @@ fun AppNavGraph() {
         bottomBar = {
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
-                NavigationBar {
+                NavigationBar(
+                    containerColor = ZR7Theme.tokens.card,
+                    contentColor = ZR7Theme.tokens.textMuted,
+                    tonalElevation = 0.dp
+                ) {
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Library,
                         onClick = { navController.navigateTo(Screens.Library) },
@@ -94,3 +99,4 @@ fun AppNavGraph() {
 private fun androidx.navigation.NavController.navigateTo(route: String) {
     navigate(route) { launchSingleTop = true }
 }
+
