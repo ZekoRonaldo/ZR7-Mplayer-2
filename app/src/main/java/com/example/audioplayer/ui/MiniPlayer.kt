@@ -62,9 +62,9 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .editorialRule()
+                        .editorialRule().playingMark(playbackState is PlaybackState.Playing)
                         .clip(RoundedCornerShape(editorialRadius(20.dp)))
-                        .background(if (ZR7Theme.design.accentRole == AccentRole.RULE) Color.Transparent else ZR7Theme.tokens.accentSoft)
+                        .background(if (ZR7Theme.design.accentRole == AccentRole.HIGHLIGHT) ZR7Theme.tokens.accentSoft else Color.Transparent)
                         .clickable(onClick = onOpenNowPlaying)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -115,7 +115,7 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                                 Icons.Default.PlayArrow
                             },
                             contentDescription = "Play or pause",
-                            tint = ZR7Theme.tokens.accent
+                            tint = controlTint(playbackState is PlaybackState.Playing)
                         )
                     }
                 }
