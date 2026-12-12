@@ -63,8 +63,10 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                         .editorialRule().playingMark(playbackState is PlaybackState.Playing)
-                        .clip(RoundedCornerShape(editorialRadius(20.dp)))
-                        .background(if (ZR7Theme.design.accentRole == AccentRole.HIGHLIGHT) ZR7Theme.tokens.accentSoft else Color.Transparent)
+                        .clip(RoundedCornerShape(editorialRadius(14.dp)))
+                        // The same surface as the cards on the screen above it, rather than a
+                        // tinted slab of its own.
+                        .background(ZR7Theme.tokens.card)
                         .clickable(onClick = onOpenNowPlaying)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically

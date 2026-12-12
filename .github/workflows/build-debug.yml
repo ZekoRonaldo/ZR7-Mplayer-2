@@ -42,7 +42,16 @@ jobs:
           echo "build-tools:"; ls "$ANDROID_HOME/build-tools" || true
 
       - name: Build debug APK
-        run: gradle --no-daemon --stacktrace assembleDebug
+        run: gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
+
+      # Kotlin's errors scroll past in the log viewer. Put the tail of the build on the summary.
+      - name: Summarise build errors
+        if: failure()
+        run: |
+          echo "## Build log tail" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -60 build.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run unit tests
         run: gradle --no-daemon --stacktrace testDebugUnitTest

@@ -66,7 +66,9 @@ fun AppNavGraph() {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
                 NavigationBar(
                     modifier = Modifier.instrumentFrame(),
-                    containerColor = ZR7Theme.tokens.card,
+                    // The page's own colour, so the bar reads as part of the screen above it
+                    // instead of a separate slab.
+                    containerColor = ZR7Theme.tokens.page,
                     contentColor = ZR7Theme.tokens.textMuted,
                     tonalElevation = 0.dp
                 ) {
