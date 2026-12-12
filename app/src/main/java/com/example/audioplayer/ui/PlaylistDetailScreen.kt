@@ -2,7 +2,6 @@ package com.example.audioplayer.ui
 
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,7 +15,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,16 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
@@ -77,7 +71,6 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
         Text(
             text = playlistName ?: "Playlist #$playlistId",
             style = ZR7Theme.type.headline,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 4.dp)
@@ -90,38 +83,30 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
         )
 
         Spacer(Modifier.height(14.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.card
-            )
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.card) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { nameDraft = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(editorialRadius(16.dp)),
+                    label = { Text("Playlist name") }
+                )
+                Button(
+                    onClick = { viewModel.renamePlaylist(playlistId, nameDraft) },
+                    enabled = nameDraft.isNotBlank() && nameDraft.trim() != playlistName
                 ) {
-                    OutlinedTextField(
-                        value = nameDraft,
-                        onValueChange = { nameDraft = it },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        label = { Text("Playlist name") }
-                    )
-                    Button(
-                        onClick = { viewModel.renamePlaylist(playlistId, nameDraft) },
-                        enabled = nameDraft.isNotBlank() && nameDraft.trim() != playlistName
-                    ) {
-                        Text("Rename")
-                    }
+                    Text("Rename")
                 }
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { showLibrary = !showLibrary }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (showLibrary) "Hide library" else "Add tracks from library")
-                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = { showLibrary = !showLibrary }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (showLibrary) "Hide library" else "Add tracks from library")
             }
         }
 
@@ -180,7 +165,8 @@ private fun PlaylistTrackRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .editorialRule()
+            .clip(RoundedCornerShape(editorialRadius(16.dp)))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -231,7 +217,8 @@ private fun PlaylistTrackRow(
 private fun LibraryTrackRow(track: Track, onAdd: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .editorialRule()
+            .clip(RoundedCornerShape(editorialRadius(16.dp)))
             .clickable(onClick = onAdd)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -263,7 +250,7 @@ private fun LibraryTrackRow(track: Track, onAdd: () -> Unit) {
 @Composable
 private fun ArtworkThumb(track: Track) {
     Box(
-        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
+        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true))),
         contentAlignment = Alignment.Center
     ) {
         if (track.albumArtUri != null) {
@@ -274,17 +261,7 @@ private fun ArtworkThumb(track: Track) {
                 contentScale = ContentScale.Crop
             )
         } else {
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.linearGradient(
-                        artworkColors(
-                            track.filePath.ifEmpty { track.title + track.artist },
-                            ZR7Theme.design
-                        )
-                    )
-                ),
-                contentAlignment = Alignment.Center
-            ) {
+            ArtworkPlaceholder(track.filePath.ifEmpty { track.title + track.artist }, Modifier.fillMaxSize()) {
                 Icon(
                     Icons.Default.Album,
                     contentDescription = "Album artwork",
@@ -294,7 +271,6 @@ private fun ArtworkThumb(track: Track) {
         }
     }
 }
-
 
 
 
