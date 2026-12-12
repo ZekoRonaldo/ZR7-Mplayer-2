@@ -261,11 +261,14 @@ fun artworkColors(seed: String, design: ZR7Design): List<Color> = when (design.a
 fun trackGradient(seed: String, dark: Boolean): List<Color> = trackGradient(seed, dark, 268f, 178f)
 
 fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): List<Color> {
-    val hash = seed.fold(7L) { acc, c -> acc * 31L + c.code }
-    // The track picks a point inside the theme's window: it keeps a colour of its own, and it
-    // cannot leave the palette the theme declares.
+    // FNV-1a: neighbouring track ids land far apart, so a list does not come out one flat colour.
+    var hash = -2128831035
+    for (character in seed) {
+        hash = hash xor character.code
+        hash *= 16777619
+    }
     val span = hueTo - hueFrom
-    val offset = (((hash % 1000L) + 1000L) % 1000L) / 1000f
+    val offset = ((hash.toLong() and 0xFFFFFFFFL) % 1000L) / 1000f
     val hue = hueFrom + span * offset
     val hue2 = hue + (if (span >= 0f) 14f else -14f)
     val saturation = if (dark) 0.44f else 0.54f
