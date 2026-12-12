@@ -58,7 +58,7 @@ fun EqualizerScreen() {
     ) {
         Text(
             "Equalizer",
-            style = MaterialTheme.typography.headlineMedium,
+            style = ZR7Theme.type.headline,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -258,3 +258,4 @@ private fun formatDecibels(millibels: Int): String {
     val prefix = if (rounded > 0) "+" else ""
     return "$prefix$rounded dB"
 }
+

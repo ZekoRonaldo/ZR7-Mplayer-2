@@ -192,7 +192,7 @@ private fun LibraryHeader(
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
         Text(
             "Library",
-            style = MaterialTheme.typography.headlineMedium,
+            style = ZR7Theme.type.headline,
             fontWeight = FontWeight.SemiBold
         )
         if (countLabel.isNotEmpty()) {
@@ -366,4 +366,5 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
         )
     }
 }
+
 
