@@ -138,7 +138,7 @@ class MediaStoreScanner @Inject constructor(
     }
 
     private companion object {
-        const val IS_MUSIC_ONLY = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+        private val IS_MUSIC_ONLY = MediaStore.Audio.Media.IS_MUSIC + " != 0"
 
         // Kept as a plain string so loading this class does not need the Android framework: the
         // URI is parsed where it is used, which keeps the class usable in a JVM unit test.
