@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +40,7 @@ import kotlinx.coroutines.launch
  * Same controls as before - the dark mode switch, the "use the system theme again" button, the
  * sleep timer button, the version line and the build stamp. Nothing was added and nothing removed.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
     val context = LocalContext.current
