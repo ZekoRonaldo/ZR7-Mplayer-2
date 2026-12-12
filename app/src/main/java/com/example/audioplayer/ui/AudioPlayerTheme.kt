@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -95,6 +96,9 @@ data class ZR7Design(
     val type: ZR7Type,
     val accentRole: AccentRole,
     val artworkStyle: ArtworkStyle,
+    /** The hue window artwork may use, in degrees, so a track varies but never leaves the theme. */
+    val artHueFrom: Float,
+    val artHueTo: Float,
     /** True when cards are translucent over the wash, so they read as glass. */
     val glassCards: Boolean
 )
@@ -128,6 +132,8 @@ val ConceptDark = ZR7Design(
     type = ConceptType,
     accentRole = AccentRole.HIGHLIGHT,
     artworkStyle = ArtworkStyle.GRADIENT,
+    artHueFrom = 268f,
+    artHueTo = 178f,
     glassCards = true
 )
 
@@ -152,6 +158,8 @@ val ConceptLight = ZR7Design(
     type = ConceptType,
     accentRole = AccentRole.HIGHLIGHT,
     artworkStyle = ArtworkStyle.GRADIENT,
+    artHueFrom = 268f,
+    artHueTo = 178f,
     glassCards = true
 )
 
@@ -239,15 +247,32 @@ fun designFor(designId: String, darkTheme: Boolean): ZR7Design = when (designId)
  * and on every screen. It is not a stand-in for real artwork: it is what the app shows when a
  * track has none.
  */
-fun trackGradient(seed: String, dark: Boolean): List<Color> {
+/** The artwork colours a theme wants for a track: a gradient in its own hue window, or a flat block. */
+fun artworkColors(seed: String, design: ZR7Design): List<Color> = when (design.artworkStyle) {
+    ArtworkStyle.GRADIENT -> trackGradient(
+        seed = seed,
+        dark = design.palette.page.luminance() < 0.4f,
+        hueFrom = design.artHueFrom,
+        hueTo = design.artHueTo
+    )
+    ArtworkStyle.FLAT -> listOf(design.palette.elevated, design.palette.elevated)
+}
+
+fun trackGradient(seed: String, dark: Boolean): List<Color> = trackGradient(seed, dark, 268f, 178f)
+
+fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): List<Color> {
     val hash = seed.fold(7L) { acc, c -> acc * 31L + c.code }
-    val hue = ((hash % 360L) + 360L) % 360L
-    val hue2 = (hue + 34L) % 360L
-    val saturation = if (dark) 0.42f else 0.58f
-    val lightness = if (dark) 0.34f else 0.62f
-    val lightness2 = if (dark) 0.18f else 0.44f
+    // The track picks a point inside the theme's window: it keeps a colour of its own, and it
+    // cannot leave the palette the theme declares.
+    val span = hueTo - hueFrom
+    val offset = (((hash % 1000L) + 1000L) % 1000L) / 1000f
+    val hue = hueFrom + span * offset
+    val hue2 = hue + (if (span >= 0f) 14f else -14f)
+    val saturation = if (dark) 0.44f else 0.54f
+    val lightness = if (dark) 0.33f else 0.60f
+    val lightness2 = if (dark) 0.19f else 0.46f
     return listOf(
-        Color.hsl(hue.toFloat(), saturation, lightness),
-        Color.hsl(hue2.toFloat(), saturation * 0.9f, lightness2)
+        Color.hsl(hue, saturation, lightness),
+        Color.hsl(hue2, saturation * 0.9f, lightness2)
     )
 }
