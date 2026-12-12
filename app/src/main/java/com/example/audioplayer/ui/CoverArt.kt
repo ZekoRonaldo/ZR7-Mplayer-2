@@ -2,7 +2,7 @@ package com.example.audioplayer.ui
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -12,29 +12,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.core.graphics.drawable.toBitmap
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 /**
  * A cover drawn to fill its box, with any flat bars in the picture itself taken out.
  *
  * Album art is often a video still padded to a square, so the file carries black bands above and
- * below the picture. Cropping the draw to a square cannot remove those bands: they are pixels in the
- * file. This measures the picture inside the file first, then fills the box with that part, so a
- * padded cover fills the panel and a normal square cover is unaffected.
+ * below the picture. Scaling cannot remove those bands: they are pixels in the file. This measures
+ * the picture inside the file, crops to it, then fills the box with what is left, so a padded cover
+ * fills the panel and an ordinary square cover comes through untouched.
  */
 @Composable
 internal fun CoverArt(
@@ -44,62 +38,65 @@ internal fun CoverArt(
     fallback: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
-    var frame by remember(model) { mutableStateOf<CoverFrame?>(null) }
+    var picture by remember(model) { mutableStateOf<ImageBitmap?>(null) }
     var failed by remember(model) { mutableStateOf(false) }
+
     LaunchedEffect(model) {
-        val loaded = withContext(Dispatchers.IO) { loadCover(context, model) }
-        frame = loaded
+        val loaded = withContext(Dispatchers.IO) { loadPicture(context, model) }
+        picture = loaded
         failed = loaded == null
     }
-    val loaded = frame
-    if (loaded == null) {
-        if (failed) fallback() else Box(modifier.background(ZR7Theme.tokens.elevated))
-        return
-    }
-    Canvas(modifier) {
-        val picture = loaded.picture
-        val scale = max(size.width / picture.width, size.height / picture.height)
-        val drawnWidth = picture.width * scale
-        val drawnHeight = picture.height * scale
-        drawImage(
-            image = loaded.image,
-            srcOffset = IntOffset(picture.left.toInt(), picture.top.toInt()),
-            srcSize = IntSize(picture.width.toInt(), picture.height.toInt()),
-            dstOffset = IntOffset(
-                ((size.width - drawnWidth) / 2f).roundToInt(),
-                ((size.height - drawnHeight) / 2f).roundToInt()
-            ),
-            dstSize = IntSize(drawnWidth.roundToInt(), drawnHeight.roundToInt()),
-            filterQuality = FilterQuality.Medium
+
+    val shown = picture
+    when {
+        shown != null -> Image(
+            bitmap = shown,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = modifier
         )
+        failed -> fallback()
+        else -> Box(modifier.background(ZR7Theme.tokens.elevated))
     }
 }
 
-private class CoverFrame(val image: ImageBitmap, val picture: Rect)
-
-private suspend fun loadCover(context: Context, model: Any?): CoverFrame? {
+private suspend fun loadPicture(context: Context, model: Any?): ImageBitmap? {
     if (model == null) return null
     val request = ImageRequest.Builder(context)
         .data(model)
-        // The pixels are read to find the bars, so the bitmap cannot stay on the GPU.
+        // The pixels are read to find the bars, so the bitmap cannot live only on the GPU.
         .allowHardware(false)
         .size(1200)
         .build()
     val result = context.imageLoader.execute(request)
-    val bitmap = (result as? SuccessResult)?.drawable?.toBitmap() ?: return null
-    return CoverFrame(bitmap.asImageBitmap(), pictureRectOf(bitmap))
+    val drawable = (result as? SuccessResult)?.drawable ?: return null
+    val source = drawable.toBitmapOrNull() ?: return null
+    val cropped = cropToPicture(source)
+    return cropped.asImageBitmap()
+}
+
+/** Drawable to bitmap, without pulling in an extension the module may not have. */
+private fun android.graphics.drawable.Drawable.toBitmapOrNull(): Bitmap? {
+    val width = intrinsicWidth
+    val height = intrinsicHeight
+    if (width <= 0 || height <= 0) return null
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    setBounds(0, 0, canvas.width, canvas.height)
+    draw(canvas)
+    return bitmap
 }
 
 /**
- * The part of [bitmap] that is picture rather than a flat bar.
+ * The picture inside [source], with flat bars trimmed off.
  *
  * A band counts as a bar when nearly every pixel sampled along it is close to black. The search
- * stops a third of the way in from each edge, and a result that would keep less than 40% of the
- * image is thrown away, so a genuinely dark photograph is left alone.
+ * stops a third of the way in from each edge, and a crop that would keep under 40% of the image is
+ * thrown away, so a genuinely dark photograph is left alone.
  */
-internal fun pictureRectOf(bitmap: Bitmap): Rect {
-    val width = bitmap.width
-    val height = bitmap.height
+internal fun cropToPicture(source: Bitmap): Bitmap {
+    val width = source.width
+    val height = source.height
     val columnStep = (width / 32).coerceAtLeast(1)
     val rowStep = (height / 32).coerceAtLeast(1)
 
@@ -108,7 +105,7 @@ internal fun pictureRectOf(bitmap: Bitmap): Rect {
         var seen = 0
         var x = 0
         while (x < width) {
-            if (luma(bitmap.getPixel(x, y)) < 26) dark++
+            if (luma(source.getPixel(x, y)) < 26) dark++
             seen++
             x += columnStep
         }
@@ -120,7 +117,7 @@ internal fun pictureRectOf(bitmap: Bitmap): Rect {
         var seen = 0
         var y = 0
         while (y < height) {
-            if (luma(bitmap.getPixel(x, y)) < 26) dark++
+            if (luma(source.getPixel(x, y)) < 26) dark++
             seen++
             y += rowStep
         }
@@ -138,10 +135,9 @@ internal fun pictureRectOf(bitmap: Bitmap): Rect {
 
     val keptWidth = right - left + 1
     val keptHeight = bottom - top + 1
-    if (keptWidth < width * 0.4f || keptHeight < height * 0.4f) {
-        return Rect(0f, 0f, width.toFloat(), height.toFloat())
-    }
-    return Rect(left.toFloat(), top.toFloat(), (right + 1).toFloat(), (bottom + 1).toFloat())
+    if (keptWidth < width * 0.4f || keptHeight < height * 0.4f) return source
+    if (keptWidth == width && keptHeight == height) return source
+    return Bitmap.createBitmap(source, left, top, keptWidth, keptHeight)
 }
 
 private fun luma(color: Int): Int {
