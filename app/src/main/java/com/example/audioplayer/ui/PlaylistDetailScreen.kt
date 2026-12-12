@@ -110,7 +110,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             items(tracks, key = { "playlist-${it.id}" }) { track ->
                 val position = tracks.indexOf(track)
                 ListItem(
-                    modifier = Modifier.fillMaxWidth().clickable { viewModel.playTrack(track) },
+                    modifier = Modifier.fillMaxWidth().clickable { viewModel.playTrack(track, tracks) },
                     headlineContent = {
                         Text(text = track.title, style = MaterialTheme.typography.titleMedium)
                     },

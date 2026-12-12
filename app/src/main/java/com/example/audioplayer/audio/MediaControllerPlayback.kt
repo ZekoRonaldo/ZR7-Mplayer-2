@@ -63,6 +63,10 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     @Volatile
     private var requestedTrack: Track? = null
 
+
+    @Volatile
+    private var queuedTracks: List<Track> = emptyList()
+
     @Volatile
     private var pendingAction: ((MediaController) -> Unit)? = null
 
@@ -87,6 +91,8 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // The queue moved: the track the UI shows has to move with it.
+            trackForMediaId(queuedTracks, mediaItem?.mediaId)?.let { requestedTrack = it }
             PlaybackLog.record(
                 appContext,
                 "session media item -> ${mediaItem?.mediaId ?: "none"} (reason $reason)"
@@ -102,6 +108,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
 
     override fun loadTrack(track: Track, autoPlay: Boolean) {
         requestedTrack = track
+        queuedTracks = listOf(track)
         lastAutoPlay = autoPlay
         if (usingLocalPlayer) {
             localPlayer.loadTrack(track, autoPlay)
@@ -119,6 +126,34 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         connect()
         scheduleFallback()
     }
+
+    /**
+     * Loads the list the track was tapped in, so next and previous move through the library
+     * instead of having nothing to move to.
+     */
+    override fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean) {
+        if (tracks.isEmpty()) return
+        val index = startIndex.coerceIn(0, tracks.lastIndex)
+        queuedTracks = tracks
+        requestedTrack = tracks[index]
+        lastAutoPlay = autoPlay
+        if (usingLocalPlayer) {
+            localPlayer.loadPlaylist(tracks, index, autoPlay)
+            PlaybackLog.record(appContext, "queue applied on the in-process player at $index")
+            return
+        }
+        val connected = controller
+        if (connected != null) {
+            applyQueue(connected, tracks, index, autoPlay)
+            verifyApplied(connected, tracks[index])
+            return
+        }
+        pendingAction = { player -> applyQueue(player, tracks, index, autoPlay) }
+        PlaybackLog.record(appContext, "queue of ${tracks.size} queued at $index, connecting")
+        connect()
+        scheduleFallback()
+    }
+
 
     override fun play() {
         if (usingLocalPlayer) {
@@ -228,6 +263,23 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
                 "items=${player.mediaItemCount}"
         )
     }
+
+    private fun applyQueue(
+        player: MediaController,
+        tracks: List<Track>,
+        startIndex: Int,
+        autoPlay: Boolean
+    ) {
+        player.setMediaItems(tracks.map { it.toMediaItem() }, startIndex, 0L)
+        player.prepare()
+        if (autoPlay) player.play() else player.pause()
+        PlaybackLog.record(
+            appContext,
+            "queue applied at $startIndex of ${tracks.size}, state=${stateName(player.playbackState)}, " +
+                "items=${player.mediaItemCount}"
+        )
+    }
+
 
     private fun withController(label: String, action: (MediaController) -> Unit) {
         val connected = controller

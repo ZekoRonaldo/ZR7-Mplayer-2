@@ -1,8 +1,10 @@
 package com.example.audioplayer.audio
 
+
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import kotlinx.coroutines.flow.StateFlow
+
 
 /**
  * The part of the player the view model drives: what is playing now, starting a track, and
@@ -14,21 +16,38 @@ import kotlinx.coroutines.flow.StateFlow
 interface PlaybackController {
     val playbackState: StateFlow<PlaybackState>
 
+
     /** Position of the current track, updated about once a second while playing. */
     val positionMs: StateFlow<Long>
+
 
     /** Duration of the current track, 0 until the player knows it. */
     val durationMs: StateFlow<Long>
 
+
     fun loadTrack(track: Track, autoPlay: Boolean)
+
+
+    /**
+     * Loads a queue and starts at [startIndex], so next and previous have somewhere to go.
+     *
+     * A player holding one media item has no neighbours: next has nothing to move to and previous
+     * can only start the same track again.
+     */
+    fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean)
+
 
     fun play()
 
+
     fun pause()
+
 
     fun seekTo(positionMs: Long)
 
+
     fun seekToNext()
+
 
     fun seekToPrevious()
 }
