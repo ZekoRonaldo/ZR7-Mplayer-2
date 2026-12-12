@@ -10,6 +10,15 @@ interface TrackRepository {
     suspend fun insertTrack(track: TrackEntity): Long
     suspend fun insertTracks(tracks: List<TrackEntity>): List<Long>
     suspend fun replaceAllTracks(tracks: List<TrackEntity>)
+
+    /**
+     * Applies a scan to the stored library.
+     *
+     * With [prune] false nothing is ever removed: tracks the scan did not see stay exactly where
+     * they were. With [prune] true the missing tracks are removed, but only if the scan passes the
+     * size guard in [LibraryMergePolicy].
+     */
+    suspend fun mergeTracks(scanned: List<TrackEntity>, prune: Boolean): MergePlan
     suspend fun deleteTrack(id: Long)
     suspend fun setFavorite(id: Long, favorite: Boolean)
     fun getFavoriteTracks(): Flow<List<TrackEntity>>
@@ -31,6 +40,15 @@ class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
         val favourites = trackDao.getAllTracksOnce().filter { it.isFavorite }.map { it.filePath }.toSet()
         trackDao.clearAllTracks()
         trackDao.insertTracks(tracks.map { if (it.filePath in favourites) it.copy(isFavorite = true) else it })
+    }
+
+    override suspend fun mergeTracks(scanned: List<TrackEntity>, prune: Boolean): MergePlan {
+        val existing = trackDao.getAllTracksOnce()
+        val plan = LibraryMergePolicy.plan(existing, scanned, prune)
+        if (plan.refused) return plan
+        if (plan.toInsert.isNotEmpty()) trackDao.insertTracks(plan.toInsert)
+        plan.idsToDelete.forEach { trackDao.deleteTrack(it) }
+        return plan
     }
 
     override suspend fun deleteTrack(id: Long) = trackDao.deleteTrack(id)

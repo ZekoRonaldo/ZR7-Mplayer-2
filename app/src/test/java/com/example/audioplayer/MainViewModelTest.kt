@@ -6,6 +6,7 @@ import com.example.audioplayer.data.PlaylistRepository
 import com.example.audioplayer.data.TrackRepository
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import android.content.Context
 import com.example.audioplayer.ui.MainViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +40,10 @@ class MainViewModelTest {
             val scanner = mock<MediaStoreScanner>()
             val playlists = mock<PlaylistRepository>()
             whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
-            val viewModel = MainViewModel(repository, player, scanner, playlists)
+            // The view model reads the chosen folders through the application context, so the
+            // test needs a context object even though this path never touches it.
+            val context = mock<Context>()
+            val viewModel = MainViewModel(repository, player, scanner, playlists, context)
             val track = createTrack(1)
             viewModel.playTrack(track)
             verify(player).loadTrack(track, autoPlay = true)
@@ -57,7 +61,10 @@ class MainViewModelTest {
             val scanner = mock<MediaStoreScanner>()
             val playlists = mock<PlaylistRepository>()
             whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
-            val viewModel = MainViewModel(repository, player, scanner, playlists)
+            // The view model reads the chosen folders through the application context, so the
+            // test needs a context object even though this path never touches it.
+            val context = mock<Context>()
+            val viewModel = MainViewModel(repository, player, scanner, playlists, context)
             assertEquals(PlaybackState.Idle, viewModel.playbackState.value)
         } finally { Dispatchers.resetMain() }
     }
