@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +78,18 @@ enum class AccentRole {
     RULE
 }
 
+/** How a theme groups things: filled cards, or rows separated by a rule. */
+enum class ContainerStyle {
+    /** Filled, bordered cards on the page. */
+    CARD,
+
+    /** No cards: content sits on the page and a hairline rule separates one block from the next. */
+    RULE,
+
+    /** Chunky blocks with thick dividers and hard corners. */
+    BLOCK
+}
+
 /** How a theme draws artwork a track does not have. */
 enum class ArtworkStyle {
     /** Two-stop gradient derived from the track. */
@@ -95,6 +108,7 @@ data class ZR7Design(
     val type: ZR7Type,
     val accentRole: AccentRole,
     val artworkStyle: ArtworkStyle,
+    val containerStyle: ContainerStyle,
     /** True when cards are translucent over the wash, so they read as glass. */
     val glassCards: Boolean
 )
@@ -128,6 +142,7 @@ val ConceptDark = ZR7Design(
     type = ConceptType,
     accentRole = AccentRole.HIGHLIGHT,
     artworkStyle = ArtworkStyle.GRADIENT,
+    containerStyle = ContainerStyle.CARD,
     glassCards = true
 )
 
@@ -152,7 +167,117 @@ val ConceptLight = ZR7Design(
     type = ConceptType,
     accentRole = AccentRole.HIGHLIGHT,
     artworkStyle = ArtworkStyle.GRADIENT,
+    containerStyle = ContainerStyle.CARD,
     glassCards = true
+)
+
+
+private val EditorialType = ZR7Type(
+    headline = TextStyle(fontFamily = FontFamily.Serif, fontSize = 30.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.6).sp),
+    sectionLabel = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.0.sp),
+    rowTitle = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Normal),
+    rowSubtitle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.2.sp),
+    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
+)
+
+private val IndustrialType = ZR7Type(
+    headline = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp),
+    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp),
+    rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp),
+    rowSubtitle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp),
+    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+)
+
+/** Theme two, light: paper, rules instead of cards, no gradients, one accent bar. */
+val EditorialLight = ZR7Design(
+    id = "editorial",
+    name = "Editorial",
+    palette = ZR7Palette(
+        page = Color(0xFFFAF6EE),
+        card = Color(0xFFFAF6EE),
+        elevated = Color(0xFFFFFDF8),
+        border = Color(0xFFD8D0C0),
+        accent = Color(0xFF9B3B2E),
+        onAccent = Color(0xFFFFFDF8),
+        accentSoft = Color(0x1A9B3B2E),
+        textPrimary = Color(0xFF1A1714),
+        textMuted = Color(0xFF5E564B)
+    ),
+    shape = ZR7Shape(card = 4.dp, artwork = 2.dp, chip = 4.dp, border = 1.dp, showCardBorder = false),
+    type = EditorialType,
+    accentRole = AccentRole.RULE,
+    artworkStyle = ArtworkStyle.FLAT,
+    containerStyle = ContainerStyle.RULE,
+    glassCards = false
+)
+
+/** Theme two, dark: the same page after dark, still ruled rather than boxed. */
+val EditorialDark = ZR7Design(
+    id = "editorial",
+    name = "Editorial",
+    palette = ZR7Palette(
+        page = Color(0xFF14120F),
+        card = Color(0xFF14120F),
+        elevated = Color(0xFF1D1A16),
+        border = Color(0xFF3A342B),
+        accent = Color(0xFFE0715C),
+        onAccent = Color(0xFF14120F),
+        accentSoft = Color(0x1FE0715C),
+        textPrimary = Color(0xFFF5EFE4),
+        textMuted = Color(0xFFB3A896)
+    ),
+    shape = ZR7Shape(card = 4.dp, artwork = 2.dp, chip = 4.dp, border = 1.dp, showCardBorder = false),
+    type = EditorialType,
+    accentRole = AccentRole.RULE,
+    artworkStyle = ArtworkStyle.FLAT,
+    containerStyle = ContainerStyle.RULE,
+    glassCards = false
+)
+
+/** Theme three, dark: an instrument panel. Pure black, hard corners, one loud accent. */
+val IndustrialDark = ZR7Design(
+    id = "industrial",
+    name = "Instrument",
+    palette = ZR7Palette(
+        page = Color(0xFF000000),
+        card = Color(0xFF0A0A0A),
+        elevated = Color(0xFF141414),
+        border = Color(0xFFFFFFFF),
+        accent = Color(0xFFFF3B00),
+        onAccent = Color(0xFF000000),
+        accentSoft = Color(0x26FF3B00),
+        textPrimary = Color(0xFFFFFFFF),
+        textMuted = Color(0xFFB8B8B8)
+    ),
+    shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
+    type = IndustrialType,
+    accentRole = AccentRole.ACTIVE_ONLY,
+    artworkStyle = ArtworkStyle.FLAT,
+    containerStyle = ContainerStyle.BLOCK,
+    glassCards = false
+)
+
+/** Theme three, light: the same panel in daylight. */
+val IndustrialLight = ZR7Design(
+    id = "industrial",
+    name = "Instrument",
+    palette = ZR7Palette(
+        page = Color(0xFFFFFFFF),
+        card = Color(0xFFF2F2F2),
+        elevated = Color(0xFFE6E6E6),
+        border = Color(0xFF000000),
+        accent = Color(0xFFD42A00),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x1FD42A00),
+        textPrimary = Color(0xFF000000),
+        textMuted = Color(0xFF4A4A4A)
+    ),
+    shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
+    type = IndustrialType,
+    accentRole = AccentRole.ACTIVE_ONLY,
+    artworkStyle = ArtworkStyle.FLAT,
+    containerStyle = ContainerStyle.BLOCK,
+    glassCards = false
 )
 
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
@@ -229,6 +354,8 @@ fun AudioPlayerTheme(
 
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
 fun designFor(designId: String, darkTheme: Boolean): ZR7Design = when (designId) {
+    "editorial" -> if (darkTheme) EditorialDark else EditorialLight
+    "industrial" -> if (darkTheme) IndustrialDark else IndustrialLight
     else -> if (darkTheme) ConceptDark else ConceptLight
 }
 
@@ -239,6 +366,11 @@ fun designFor(designId: String, darkTheme: Boolean): ZR7Design = when (designId)
  * and on every screen. It is not a stand-in for real artwork: it is what the app shows when a
  * track has none.
  */
+fun artworkColors(seed: String, design: ZR7Design): List<Color> = when (design.artworkStyle) {
+    ArtworkStyle.GRADIENT -> trackGradient(seed, design.palette.page.luminance() < 0.4f)
+    ArtworkStyle.FLAT -> listOf(design.palette.elevated, design.palette.elevated)
+}
+
 fun trackGradient(seed: String, dark: Boolean): List<Color> {
     val hash = seed.fold(7L) { acc, c -> acc * 31L + c.code }
     val hue = ((hash % 360L) + 360L) % 360L
