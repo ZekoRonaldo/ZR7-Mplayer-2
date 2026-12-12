@@ -62,6 +62,9 @@ class ExoPlayerWrapper private constructor(
 
     private val listeners = ConcurrentLinkedQueue<() -> Unit>()
 
+    /** The tracks currently loaded, so a transition can be mapped back to one of them. */
+    private var loadedTracks: List<Track> = emptyList()
+
     init {
         AudioEffectController.getInstance(context).bind(player.audioSessionId)
         player.addListener(object : Player.Listener {
@@ -93,6 +96,15 @@ class ExoPlayerWrapper private constructor(
                     isPlaying = isPlaying,
                     positionMs = player.currentPosition
                 )
+                _positionMs.value = player.currentPosition
+                notifyListeners()
+            }
+
+            override fun onMediaItemTransition(
+                mediaItem: androidx.media3.common.MediaItem?,
+                reason: Int
+            ) {
+                trackForMediaId(loadedTracks, mediaItem?.mediaId)?.let { _currentTrack.value = it }
                 _positionMs.value = player.currentPosition
                 notifyListeners()
             }
@@ -135,6 +147,7 @@ class ExoPlayerWrapper private constructor(
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
             .createMediaSource(mediaItem)
         _positionMs.value = 0
+        loadedTracks = listOf(track)
         // The track is published before prepare: prepare reports a state change from inside the
         // call, and that callback has to see the track it is reporting on.
         TrackLoadOrder.run(
@@ -158,6 +171,7 @@ class ExoPlayerWrapper private constructor(
         val mediaItems = tracks.map { it.toMediaItem() }
         val first = tracks.getOrNull(startIndex) ?: tracks.firstOrNull()
         _positionMs.value = 0
+        loadedTracks = tracks
         if (first == null) return
         TrackLoadOrder.run(
             track = first,
@@ -179,8 +193,8 @@ class ExoPlayerWrapper private constructor(
     fun play() = player.play()
     fun pause() = player.pause()
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
-    fun seekToNext() = player.seekToNext()
-    fun seekToPrevious() = player.seekToPrevious()
+    fun seekToNext() = player.seekToNextMediaItem()
+    fun seekToPrevious() = player.seekToPreviousMediaItem()
 
     fun setRepeatMode(repeatMode: Int) {
         player.repeatMode = repeatMode
