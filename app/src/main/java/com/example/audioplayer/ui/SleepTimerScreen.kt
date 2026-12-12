@@ -46,7 +46,7 @@ fun SleepTimerScreen() {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text("Sleep timer", style = ZR7Theme.type.headline)
+        Text(panelHeading("Sleep timer"), style = ZR7Theme.type.headline)
         Spacer(Modifier.height(8.dp))
         Text(
             "Playback fades out and pauses when the timer reaches zero.",
