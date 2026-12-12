@@ -1,10 +1,15 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.Shapes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -200,14 +205,6 @@ private val EditorialType = ZR7Type(
     body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
 )
 
-private val IndustrialType = ZR7Type(
-    headline = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp),
-    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.8.sp),
-    rowTitle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp),
-    rowSubtitle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
-    body = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)
-)
-
 /** Theme two, light: paper, rules instead of cards, serif hierarchy, one brick accent mark. */
 val EditorialLight = ZR7Design(
     id = "editorial",
@@ -258,57 +255,6 @@ val EditorialDark = ZR7Design(
     glassCards = false
 )
 
-/** Theme three, dark: an instrument panel. Pure black, hard corners, one loud accent. */
-val IndustrialDark = ZR7Design(
-    id = "industrial",
-    name = "Instrument",
-    palette = ZR7Palette(
-        page = Color(0xFF000000),
-        card = Color(0xFF0A0A0A),
-        elevated = Color(0xFF161616),
-        border = Color(0xFFFFFFFF),
-        accent = Color(0xFFFF3B00),
-        onAccent = Color(0xFF000000),
-        accentSoft = Color(0x26FF3B00),
-        textPrimary = Color(0xFFFFFFFF),
-        textMuted = Color(0xFFB8B8B8)
-    ),
-    shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
-    type = IndustrialType,
-    accentRole = AccentRole.ACTIVE_ONLY,
-    artworkStyle = ArtworkStyle.FLAT,
-    artHueFrom = 8f,
-    artHueTo = 18f,
-    containerStyle = ContainerStyle.BLOCK,
-    glassCards = false
-)
-
-/** Theme three, light: the same panel in daylight. */
-val IndustrialLight = ZR7Design(
-    id = "industrial",
-    name = "Instrument",
-    palette = ZR7Palette(
-        page = Color(0xFFFFFFFF),
-        card = Color(0xFFF1F1F1),
-        elevated = Color(0xFFE4E4E4),
-        border = Color(0xFF000000),
-        accent = Color(0xFFD42A00),
-        onAccent = Color(0xFFFFFFFF),
-        accentSoft = Color(0x1FD42A00),
-        textPrimary = Color(0xFF000000),
-        textMuted = Color(0xFF474747)
-    ),
-    shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
-    type = IndustrialType,
-    accentRole = AccentRole.ACTIVE_ONLY,
-    artworkStyle = ArtworkStyle.FLAT,
-    artHueFrom = 8f,
-    artHueTo = 18f,
-    containerStyle = ContainerStyle.BLOCK,
-    glassCards = false
-)
-
-
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
@@ -331,8 +277,9 @@ object ZR7Theme {
 }
 
 private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
-    primary = design.palette.accent,
-    onPrimary = design.palette.onAccent,
+    primary = if (design.accentRole == AccentRole.RULE) design.palette.textPrimary else design.palette.accent,
+    onPrimary = if (design.accentRole == AccentRole.RULE) design.palette.page else design.palette.onAccent,
+
     secondary = design.palette.washEnd ?: design.palette.accent,
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
@@ -345,8 +292,9 @@ private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
 )
 
 private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
-    primary = design.palette.accent,
-    onPrimary = design.palette.onAccent,
+    primary = if (design.accentRole == AccentRole.RULE) design.palette.textPrimary else design.palette.accent,
+    onPrimary = if (design.accentRole == AccentRole.RULE) design.palette.page else design.palette.onAccent,
+
     secondary = design.palette.washEnd ?: design.palette.accent,
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
@@ -376,6 +324,10 @@ fun AudioPlayerTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography(),
+            shapes = if (design.containerStyle == ContainerStyle.RULE) {
+                val corners = RoundedCornerShape(design.shape.card)
+                Shapes(extraSmall = corners, small = corners, medium = corners, large = corners, extraLarge = corners)
+            } else Shapes(),
             content = content
         )
     }
@@ -384,7 +336,6 @@ fun AudioPlayerTheme(
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
 fun designFor(designId: String, darkTheme: Boolean): ZR7Design = when (designId) {
     "editorial" -> if (darkTheme) EditorialDark else EditorialLight
-    "industrial" -> if (darkTheme) IndustrialDark else IndustrialLight
     else -> if (darkTheme) ConceptDark else ConceptLight
 }
 
@@ -429,3 +380,60 @@ fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): Li
 }
 
 
+
+
+@Composable
+internal fun editorialRadius(existing: Dp, artwork: Boolean = false): Dp =
+    if (ZR7Theme.design.containerStyle == ContainerStyle.RULE) {
+        if (artwork) ZR7Theme.shape.artwork else ZR7Theme.shape.card
+    } else existing
+
+@Composable
+internal fun Modifier.editorialRule(): Modifier {
+    if (ZR7Theme.design.containerStyle != ContainerStyle.RULE) return this
+    val ink = ZR7Theme.tokens.border
+    return drawBehind {
+        val y = size.height - 0.5f
+        drawLine(ink, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+    }
+}
+
+@Composable
+internal fun DesignGroup(
+    modifier: Modifier = Modifier,
+    containerColor: Color = ZR7Theme.tokens.card,
+    border: BorderStroke? = null,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(20.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (ZR7Theme.design.containerStyle == ContainerStyle.RULE) {
+        Column(modifier.editorialRule().padding(vertical = 18.dp), content = content)
+    } else {
+        Card(modifier = modifier, shape = shape, border = border,
+            colors = CardDefaults.cardColors(containerColor = containerColor)) {
+            Column(Modifier.padding(16.dp), content = content)
+        }
+    }
+}
+
+@Composable
+internal fun ArtworkPlaceholder(
+    seed: String,
+    modifier: Modifier = Modifier,
+    conceptBrush: Brush? = null,
+    content: @Composable () -> Unit
+) {
+    val design = ZR7Theme.design
+    val flat = design.artworkStyle == ArtworkStyle.FLAT
+    Box(
+        modifier = modifier.then(
+            if (flat) Modifier.background(design.palette.elevated)
+            else Modifier.background(conceptBrush ?: Brush.linearGradient(artworkColors(seed, design)))
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (flat) Box(Modifier.align(Alignment.CenterStart).fillMaxHeight().width(4.dp)
+            .background(design.palette.accent))
+        content()
+    }
+}
