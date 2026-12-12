@@ -35,7 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -200,10 +204,18 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
 
 
                 Spacer(Modifier.height(12.dp))
+                // The handle appears only while a finger is on the bar; at rest the bar alone shows
+                // the position.
+                val scrubSource = remember { MutableInteractionSource() }
+                val scrubbing by scrubSource.collectIsDraggedAsState()
                 Slider(
                     value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
                     onValueChange = { viewModel.seekTo(it.toLong()) },
                     valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
+                    interactionSource = scrubSource,
+                    colors = SliderDefaults.colors(
+                        thumbColor = if (scrubbing) ZR7Theme.tokens.accent else Color.Transparent
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -318,12 +330,17 @@ private fun ArtworkBackdrop(uri: String?) {
 }
 
 
-/** Edge-to-edge artwork under the transport, so the art is the screen and not a thumbnail. */
+/**
+ * The artwork, sized from the screen rather than a fixed box: a square that keeps a margin on the
+ * narrowest phones, rounded on all four corners and lifted off the blurred backdrop by a shadow.
+ */
 @Composable
 private fun ArtworkPanel(uri: String?) {
+    val artworkShape = RoundedCornerShape(24.dp)
     Box(
-        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp).aspectRatio(1f)
+            .shadow(elevation = 26.dp, shape = artworkShape, clip = false)
+            .clip(artworkShape)
             .then(
                 if (uri == null) {
                     Modifier.background(
@@ -487,6 +504,7 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
+
 
 
 
