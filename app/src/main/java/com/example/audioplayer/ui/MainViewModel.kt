@@ -8,7 +8,7 @@ import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.ScanReport
-import com.example.audioplayer.data.SettingsDataStore
+import com.example.audioplayer.data.MusicFolderStore
 import com.example.audioplayer.data.PlaylistEntity
 import com.example.audioplayer.data.PlaylistRepository
 import com.example.audioplayer.data.PlaylistTrackCrossRef
@@ -139,7 +139,7 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val folders = SettingsDataStore.getMusicFoldersOnce(context)
+                val folders = MusicFolderStore.getFoldersOnce(context)
                 val result = if (folders.isEmpty()) {
                     mediaStoreScanner.scan()
                 } else {
