@@ -32,10 +32,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Media3 resolves the session component from this action before it can bind. Without
+             the filter the SessionToken constructor throws, no controller is ever built, and the
+             app silently falls back to the in-process player: no notification, no lock screen,
+             no next/previous through the session. -->
         <service
             android:name=".audio.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
-            android:exported="false" />
+            android:exported="false">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <receiver android:name=".audio.MediaButtonReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MEDIA_BUTTON" /></intent-filter>
@@ -55,3 +63,4 @@
         </receiver>
     </application>
 </manifest>
+
