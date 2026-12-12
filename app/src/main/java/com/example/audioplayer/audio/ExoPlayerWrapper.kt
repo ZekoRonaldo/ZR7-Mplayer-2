@@ -8,6 +8,7 @@ import androidx.media3.common.Player
 import androidx.core.content.ContextCompat
 import android.content.Intent
 import androidx.media3.common.PlaybackException
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.datasource.DataSource
@@ -25,7 +26,13 @@ class ExoPlayerWrapper private constructor(
     private val dataSourceFactory: DataSource.Factory
 ) {
 
-    val player: ExoPlayer = ExoPlayer.Builder(context)
+    val player: ExoPlayer = ExoPlayer.Builder(
+        context,
+        // Audio offload hands decoding to the hardware and the mix never reaches this process, so a
+        // Visualizer on the session reads silence while the user hears sound. Off, so the
+        // visualiser has real data to draw.
+        DefaultRenderersFactory(context).setEnableAudioOffload(false)
+    )
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
