@@ -343,7 +343,6 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         // standing by to make.
         try {
             appContext.startService(
-                appContext,
                 Intent(appContext, PlaybackService::class.java)
             )
         } catch (error: RuntimeException) {
@@ -455,5 +454,4 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         else -> "UNKNOWN($state)"
     }
 }
-
 
