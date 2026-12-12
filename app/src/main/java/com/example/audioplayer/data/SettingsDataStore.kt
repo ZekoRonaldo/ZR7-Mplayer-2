@@ -6,10 +6,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.audioPlayerDataStore by preferencesDataStore(name = "audioplayer_settings")
@@ -80,36 +78,5 @@ object SettingsDataStore {
 
     suspend fun saveLastPosition(context: Context, positionMs: Long) {
         context.audioPlayerDataStore.edit { it[LAST_POSITION] = positionMs }
-    }
-
-    /**
-     * The tree URIs of the folders the user chose to scan, kept as strings.
-     *
-     * An empty set means "no folders chosen", which the scanner reads as the whole device, so the
-     * app behaves exactly as it did before folders existed until the user picks one.
-     */
-    private val MUSIC_FOLDERS = stringSetPreferencesKey("music_folders")
-
-    /** The folders the user chose, sorted so the list does not jump around. */
-    fun getMusicFoldersFlow(context: Context): Flow<List<String>> =
-        context.audioPlayerDataStore.data.map { it[MUSIC_FOLDERS]?.sorted() ?: emptyList() }
-
-    suspend fun getMusicFoldersOnce(context: Context): List<String> = getMusicFoldersFlow(context).first()
-
-    suspend fun addMusicFolder(context: Context, folder: String) {
-        context.audioPlayerDataStore.edit { preferences ->
-            preferences[MUSIC_FOLDERS] = (preferences[MUSIC_FOLDERS] ?: emptySet()) + folder
-        }
-    }
-
-    suspend fun removeMusicFolder(context: Context, folder: String) {
-        context.audioPlayerDataStore.edit { preferences ->
-            preferences[MUSIC_FOLDERS] = (preferences[MUSIC_FOLDERS] ?: emptySet()) - folder
-        }
-    }
-
-    /** Back to scanning the whole device. */
-    suspend fun clearMusicFolders(context: Context) {
-        context.audioPlayerDataStore.edit { it.remove(MUSIC_FOLDERS) }
     }
 }
