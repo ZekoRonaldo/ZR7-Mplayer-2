@@ -87,7 +87,7 @@ fun LibraryScreen(viewModel: MainViewModel) {
     }
 
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
                 LibraryHeader(
@@ -193,7 +193,7 @@ private fun LibraryHeader(
             Text(
                 countLabel,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
@@ -218,7 +218,7 @@ private fun TrackRow(
         modifier = Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(
-                if (isPlaying) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
+                if (isPlaying) ZR7Theme.tokens.accentSoft else Color.Transparent
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -237,13 +237,13 @@ private fun TrackRow(
                 )
             } else {
                 Box(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                    Modifier.fillMaxSize().background(ZR7Theme.tokens.elevated),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.Album,
                         contentDescription = "Album artwork",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = ZR7Theme.tokens.textMuted
                     )
                 }
             }
@@ -254,14 +254,14 @@ private fun TrackRow(
                 track.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = if (isPlaying) ZR7Theme.tokens.accent else ZR7Theme.tokens.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 "${track.artist} · ${track.album}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
@@ -272,9 +272,9 @@ private fun TrackRow(
                 imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 contentDescription = if (track.isFavorite) "Remove from favourites" else "Add to favourites",
                 tint = if (track.isFavorite) {
-                    MaterialTheme.colorScheme.primary
+                    ZR7Theme.tokens.accent
                 } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
+                    ZR7Theme.tokens.textMuted
                 }
             )
         }
