@@ -5,9 +5,11 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+
 android {
     namespace = "com.example.audioplayer"
     compileSdk = 34
+
 
     defaultConfig {
         applicationId = "com.example.audioplayer"
@@ -15,8 +17,12 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
+        // Which build is on the phone, so a report can name it without guessing. CI sets GITHUB_SHA.
+        buildConfigField("String", "GIT_COMMIT", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
+        buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
 
     signingConfigs {
         create("releaseEnv") {
@@ -29,6 +35,7 @@ android {
             }
         }
     }
+
 
     buildTypes {
         debug {
@@ -46,15 +53,22 @@ android {
         }
     }
 
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+
     kotlinOptions { jvmTarget = "17" }
 
-    buildFeatures { compose = true }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.8" }
+
 
     // Unit tests run on the JVM without the Android framework, so the framework stubs must return
     // defaults instead of throwing. The view model test builds a mock of the player wrapper, and
@@ -65,18 +79,22 @@ android {
         }
     }
 
+
     packaging {
         resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     }
 }
 
+
 kapt { correctErrorTypes = true }
+
 
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.6.2")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.6.2")
     implementation("androidx.activity:activity-compose:1.8.2")
+
 
     implementation(platform("androidx.compose:compose-bom:2023.10.01"))
     implementation("androidx.compose.ui:ui")
@@ -86,20 +104,26 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
+
     implementation("androidx.navigation:navigation-compose:2.7.6")
     implementation("androidx.hilt:hilt-navigation-compose:1.1.0")
 
+
     implementation("com.google.dagger:hilt-android:2.50")
     kapt("com.google.dagger:hilt-android-compiler:2.50")
+
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     kapt("androidx.room:room-compiler:2.6.1")
 
+
     implementation("androidx.datastore:datastore-preferences:1.0.0")
+
 
     // Material Components is what provides the DayNight window themes.
     implementation("com.google.android.material:material:1.11.0")
+
 
     // Media3 has no BOM artifact, so every media3 dependency carries its own version.
     implementation("androidx.media3:media3-exoplayer:1.1.1")
@@ -110,11 +134,16 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.1.1")
     implementation("androidx.media3:media3-exoplayer-smoothstreaming:1.1.1")
 
+
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("io.coil-kt:coil-compose:2.6.0")
 
+
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
+    // Robolectric supplies the real framework classes where a test needs them, such as Uri for the
+    // media item mapping; the rest of the suite still runs against the stubs configured above.
+    testImplementation("org.robolectric:robolectric:4.11.1")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
@@ -122,5 +151,3 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
-
-
