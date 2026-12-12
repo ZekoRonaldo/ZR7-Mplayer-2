@@ -127,7 +127,9 @@ class MainViewModel @Inject constructor(
 
     /** The folders the user chose to scan. An empty list means the whole device. */
     val musicFolders: StateFlow<List<String>> = MusicFolderStore.getFoldersFlow(context)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        // WhileSubscribed, not Eagerly: this flow opens the folder preferences file, and nothing
+        // should touch that until a screen is actually watching the list.
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Adds a folder the user picked, then scans so the choice has an effect right away. */
     fun addMusicFolder(treeUri: String) {
