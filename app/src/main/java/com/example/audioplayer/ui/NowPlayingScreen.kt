@@ -6,20 +6,22 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Pause
@@ -27,8 +29,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -36,16 +41,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import coil.compose.rememberAsyncImagePainter
@@ -54,9 +66,11 @@ import com.example.audioplayer.audio.VisualizerReader
 import com.example.audioplayer.audio.waveformAmplitudes
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.lyrics.LyricsLine
 import com.example.audioplayer.lyrics.LyricsRepository
 
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val context = LocalContext.current
@@ -129,98 +143,283 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     }
 
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text("Now Playing", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(20.dp))
-
-
+    // The artwork fills the screen behind everything, blurred and darkened, so the screen keeps
+    // one colour story whatever the track looks like.
+    Box(Modifier.fillMaxSize()) {
+        ArtworkBackdrop(currentTrack?.albumArtUri)
         Box(
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-            contentAlignment = Alignment.Center
-        ) {
-            if (currentTrack?.albumArtUri != null) {
-                Image(
-                    painter = rememberAsyncImagePainter(currentTrack.albumArtUri),
-                    contentDescription = "Album artwork",
-                    modifier = Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(24.dp)),
-                    contentScale = ContentScale.Crop
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0.00f to MaterialTheme.colorScheme.background.copy(alpha = 0.42f),
+                    0.30f to MaterialTheme.colorScheme.background.copy(alpha = 0.62f),
+                    1.00f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
                 )
-            } else {
-                Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(220.dp), tint = MaterialTheme.colorScheme.primary)
-            }
-        }
-
-
-        Spacer(Modifier.height(20.dp))
-        Text(currentTrack?.title ?: "No track selected", style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-        Text(currentTrack?.artist ?: "Choose music from your library", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-
-
-        Slider(
-            value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
-            onValueChange = { viewModel.seekTo(it.toLong()) },
-            valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
-            modifier = Modifier.fillMaxWidth()
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatMs(positionMs), style = MaterialTheme.typography.labelSmall)
-            Text(formatMs(durationMs), style = MaterialTheme.typography.labelSmall)
-        }
-
-
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            IconButton(onClick = { viewModel.seekToPrevious() }) { Icon(Icons.Default.SkipPrevious, "Previous") }
-            IconButton(onClick = {
-                viewModel.togglePlayback()
-            }) {
-                Icon(if (playbackState is PlaybackState.Playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Play or pause", modifier = Modifier.size(40.dp))
-            }
-            IconButton(onClick = { viewModel.seekToNext() }) { Icon(Icons.Default.SkipNext, "Next") }
-        }
-
-
-        Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Visualizer", style = MaterialTheme.typography.titleMedium)
-                VisualizerCanvas(waveform)
-            }
-        }
-
-
-        Text(
-            text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
-                "vis=${visualizer.attachedSessionId} frames=$captureFrames",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 12.dp)
+            )
         )
 
 
-        Card(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Lyrics", style = MaterialTheme.typography.titleMedium)
-                lyricsSource?.let { Text("Source: $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary) }
-                when {
-                    isLyricsLoading -> Text("Loading lyrics…")
-                    lyrics.isEmpty() -> Text("No lyrics available for this track.")
-                    !isLyricsSynced -> Column(
-                        Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())
-                    ) {
-                        lyrics.forEach { lyric ->
-                            Text(lyric.text, style = MaterialTheme.typography.bodyMedium)
-                        }
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                "Now Playing",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
+            )
+
+
+            ArtworkPanel(currentTrack?.albumArtUri)
+
+
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = currentTrack?.title ?: "No track selected",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = currentTrack?.artist ?: "Choose music from your library",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+
+
+                Spacer(Modifier.height(12.dp))
+                Slider(
+                    value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
+                    onValueChange = { viewModel.seekTo(it.toLong()) },
+                    valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatMs(positionMs), style = MaterialTheme.typography.labelSmall)
+                    Text(formatMs(durationMs), style = MaterialTheme.typography.labelSmall)
+                }
+
+
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
+                ) {
+                    IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp)) {
+                        Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
                     }
-                    else -> {
-                        val line = lyrics.lastOrNull { it.timeMs <= positionMs }
-                        Text(line?.text ?: lyrics.first().text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                    FilledIconButton(
+                        onClick = { viewModel.togglePlayback() },
+                        modifier = Modifier.size(72.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = if (playbackState is PlaybackState.Playing) {
+                                Icons.Default.Pause
+                            } else {
+                                Icons.Default.PlayArrow
+                            },
+                            contentDescription = "Play or pause",
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                    IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp)) {
+                        Icon(Icons.Default.SkipNext, "Next", modifier = Modifier.size(34.dp))
                     }
                 }
+
+
+                LyricsSection(
+                    lyrics = lyrics,
+                    positionMs = positionMs,
+                    isLoading = isLyricsLoading,
+                    source = lyricsSource,
+                    isSynced = isLyricsSynced
+                )
+
+
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                    )
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Visualizer", style = MaterialTheme.typography.titleMedium)
+                        VisualizerCanvas(waveform)
+                    }
+                }
+
+
+                Text(
+                    text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
+                        "vis=${visualizer.attachedSessionId} frames=$captureFrames",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 24.dp)
+                )
             }
         }
+    }
+}
+
+
+/** The track's own artwork, blown up and softened, sitting behind the whole screen. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun ArtworkBackdrop(uri: String?) {
+    if (uri == null) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+        return
+    }
+    Image(
+        painter = rememberAsyncImagePainter(uri),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier
+            .fillMaxSize()
+            // Scaled past the edges first: a blurred layer fades out at its own bounds, and the
+            // fade would otherwise show as a frame around the screen.
+            .graphicsLayer {
+                scaleX = 1.25f
+                scaleY = 1.25f
+            }
+            .blur(72.dp)
+    )
+}
+
+
+/** Edge-to-edge artwork under the transport, so the art is the screen and not a thumbnail. */
+@Composable
+private fun ArtworkPanel(uri: String?) {
+    Box(
+        modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (uri != null) {
+            Image(
+                painter = rememberAsyncImagePainter(uri),
+                contentDescription = "Album artwork",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Icon(
+                Icons.Default.Album,
+                contentDescription = "Album artwork",
+                modifier = Modifier.size(160.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+            )
+        }
+    }
+}
+
+
+/**
+ * The lyric area under the transport.
+ *
+ * Synced lyrics show a three-line window with the line being sung held large in the middle, so the
+ * next line is visible before it arrives. Plain lyrics keep their scrollable full text, and the
+ * loading and no-lyrics states are unchanged.
+ */
+@Composable
+private fun LyricsSection(
+    lyrics: List<LyricsLine>,
+    positionMs: Long,
+    isLoading: Boolean,
+    source: String?,
+    isSynced: Boolean
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Lyrics", style = MaterialTheme.typography.labelLarge)
+            if (source != null) {
+                Text(
+                    " · $source",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        when {
+            isLoading -> Text("Loading lyrics…", style = MaterialTheme.typography.bodyMedium)
+            lyrics.isEmpty() -> Text(
+                "No lyrics available for this track.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            !isSynced -> Column(
+                Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())
+            ) {
+                lyrics.forEach { lyric ->
+                    Text(lyric.text, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            else -> LyricsWindow(lyrics = lyrics, positionMs = positionMs)
+        }
+    }
+}
+
+
+/** Previous, current and next lyric line; the current one is the large line in the middle. */
+@Composable
+private fun LyricsWindow(lyrics: List<LyricsLine>, positionMs: Long) {
+    val index = lyrics.indexOfLast { it.timeMs <= positionMs }.coerceAtLeast(0)
+    val previous = lyrics.getOrNull(index - 1)
+    val current = lyrics.getOrNull(index)
+    val next = lyrics.getOrNull(index + 1)
+    Column(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = previous?.text.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = current?.text.orEmpty(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+        )
+        Text(
+            text = next?.text.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
