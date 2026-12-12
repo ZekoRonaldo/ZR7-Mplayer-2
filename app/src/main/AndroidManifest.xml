@@ -37,7 +37,7 @@
              app silently falls back to the in-process player: no notification, no lock screen,
              no next/previous through the session. -->
         <service
-            android:name=".audio.PlaybackService"
+            android:name=".audio.SessionPlaybackService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="false">
             <intent-filter>
@@ -63,4 +63,5 @@
         </receiver>
     </application>
 </manifest>
+
 
