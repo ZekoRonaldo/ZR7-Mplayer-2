@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import com.example.audioplayer.BuildConfig
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,11 +25,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.audioplayer.BuildConfig
 import com.example.audioplayer.data.SettingsDataStore
 import kotlinx.coroutines.launch
 
+/**
+ * Settings, in the app's language: a title, then one card per group.
+ *
+ * Same controls as before - the dark mode switch, the "use the system theme again" button, the
+ * sleep timer button, the version line and the build stamp. Nothing was added and nothing removed.
+ */
 @Composable
 fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
     val context = LocalContext.current
@@ -40,48 +50,97 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column {
-                Text("Dark mode", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (storedTheme == null) "Following the system setting" else "Set here",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Switch(
-                checked = darkMode,
-                onCheckedChange = { dark ->
-                    scope.launch { SettingsDataStore.saveThemeMode(context, dark) }
-                }
-            )
-        }
-        if (storedTheme != null) {
-            TextButton(onClick = { scope.launch { SettingsDataStore.clearThemeMode(context) } }) {
-                Text("Use the system theme again")
-            }
-        }
+        Text(
+            "Settings",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Text(
+            "Appearance, playback and this build",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+        )
 
         Spacer(Modifier.height(20.dp))
-        Text("Sleep timer", style = MaterialTheme.typography.titleMedium)
-        Button(onClick = onSleepTimerClick) { Text("Open sleep timer") }
+        SettingsCard {
+            Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Dark mode", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        if (storedTheme == null) "Following the system setting" else "Set here",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = darkMode,
+                    onCheckedChange = { dark ->
+                        scope.launch { SettingsDataStore.saveThemeMode(context, dark) }
+                    }
+                )
+            }
+            if (storedTheme != null) {
+                TextButton(
+                    onClick = { scope.launch { SettingsDataStore.clearThemeMode(context) } },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+                ) {
+                    Text("Use the system theme again")
+                }
+            }
+        }
 
-        Spacer(Modifier.height(24.dp))
-        Text("About", style = MaterialTheme.typography.titleMedium)
-        Text("Modern Audio Player v1.0.0", style = MaterialTheme.typography.bodyMedium)
-        // The build stamp: which commit and when, so a phone report can name the build it ran.
-        Text(
-            "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
-            style = MaterialTheme.typography.bodySmall
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Playback", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Stop playback after a set time.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onSleepTimerClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Open sleep timer")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text("Modern Audio Player v1.0.0", style = MaterialTheme.typography.bodyMedium)
+            // The build stamp: which commit and when, so a phone report can name the build it ran.
+            Text(
+                "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+}
+
+/** One group of settings, on the same surface and corner radius the rest of the app uses. */
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
         )
+    ) {
+        Column(Modifier.padding(16.dp)) { content() }
     }
 }
 
