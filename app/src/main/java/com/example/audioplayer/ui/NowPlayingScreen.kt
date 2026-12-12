@@ -293,7 +293,7 @@ private fun ArtworkBackdrop(uri: String?) {
                 Brush.verticalGradient(
                     listOf(
                         ZR7Theme.tokens.accent.copy(alpha = 0.35f),
-                        ZR7Theme.tokens.washEnd.copy(alpha = 0.18f),
+                        ZR7Theme.tokens.washEndColor.copy(alpha = 0.18f),
                         ZR7Theme.tokens.elevated
                     )
                 )
@@ -330,7 +330,7 @@ private fun ArtworkPanel(uri: String?) {
                         Brush.linearGradient(
                             listOf(
                                 ZR7Theme.tokens.accent.copy(alpha = 0.32f),
-                                ZR7Theme.tokens.washEnd.copy(alpha = 0.16f),
+                                ZR7Theme.tokens.washEndColor.copy(alpha = 0.16f),
                                 ZR7Theme.tokens.elevated.copy(alpha = 0.9f)
                             )
                         )
@@ -394,7 +394,7 @@ private fun LyricsSection(
                 Text(
                     " · $source",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ZR7Theme.tokens.washEnd
+                    color = ZR7Theme.tokens.washEndColor
                 )
             }
         }
