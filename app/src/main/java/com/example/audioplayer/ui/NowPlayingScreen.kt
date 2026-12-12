@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -158,9 +159,12 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.42f),
-                        0.30f to ZR7Theme.tokens.page.copy(alpha = 0.62f),
-                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.94f)
+                        // Light at the top so the artwork reads, heavier towards the bottom where
+                        // the transport, lyrics and mini player sit.
+                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.10f),
+                        0.35f to ZR7Theme.tokens.page.copy(alpha = 0.34f),
+                        0.75f to ZR7Theme.tokens.page.copy(alpha = 0.70f),
+                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.88f)
                     )
                 )
             )
@@ -189,9 +193,9 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = panelHeading(currentTrack?.title ?: "No track selected"),
-                    style = if (flatDesign) ZR7Theme.type.headline else MaterialTheme.typography.headlineSmall,
-                    fontWeight = if (flatDesign) ZR7Theme.type.headline.fontWeight else FontWeight.SemiBold,
-                    maxLines = 1,
+                    style = ZR7Theme.type.headline,
+                    fontWeight = ZR7Theme.type.headline.fontWeight,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
@@ -216,9 +220,19 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     onValueChange = { viewModel.seekTo(it.toLong()) },
                     valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
                     interactionSource = scrubSource,
-                    colors = SliderDefaults.colors(
-                        thumbColor = if (scrubbing) ZR7Theme.tokens.accent else Color.Transparent
-                    ),
+                    // No thumb at all at rest: a transparent default thumb still paints its own
+                    // shape on some Material versions, which is the dot he saw on the bar.
+                    thumb = {
+                        if (scrubbing) {
+                            Box(
+                                Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(ZR7Theme.tokens.accent)
+                            )
+                        }
+                    },
+                    colors = SliderDefaults.colors(thumbColor = Color.Transparent),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -231,7 +245,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
+                    horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally)
                 ) {
                     IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
                         Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
@@ -277,7 +291,16 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
                 ) {
                     Text("Visualizer", style = ZR7Theme.type.rowTitle)
-                    VisualizerCanvas(waveform)
+                    if (waveform.isEmpty()) {
+                        Text(
+                            "Nothing to draw yet: the visualiser needs a track playing.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    } else {
+                        VisualizerCanvas(waveform)
+                    }
                 }
 
 
@@ -315,19 +338,19 @@ private fun ArtworkBackdrop(uri: String?) {
         )
         return
     }
-    Image(
-        painter = rememberAsyncImagePainter(uri),
+    CoverArt(
+        model = uri,
         contentDescription = null,
-        contentScale = ContentScale.Crop,
         modifier = Modifier
             .fillMaxSize()
             // Scaled past the edges first: a blurred layer fades out at its own bounds, and the
             // fade would otherwise show as a frame around the screen.
             .graphicsLayer {
-                scaleX = 1.25f
-                scaleY = 1.25f
+                scaleX = 1.35f
+                scaleY = 1.35f
+                alpha = 0.85f
             }
-            .blur(72.dp)
+            .blur(64.dp)
     )
 }
 
@@ -341,18 +364,18 @@ private fun ArtworkPanel(uri: String?, seed: String) {
     val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
     val artworkShape = RoundedCornerShape(editorialRadius(24.dp, artwork = true))
     Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp).aspectRatio(1f)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).aspectRatio(1f)
             .then(if (flatDesign) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
             .clip(artworkShape).instrumentFrame(),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
-            val painter = rememberAsyncImagePainter(uri)
-            Image(painter = painter, contentDescription = "Album artwork",
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            if (flatDesign && painter.state is AsyncImagePainter.State.Error) {
-                FullArtworkPlaceholder(seed)
-            }
+            CoverArt(
+                model = uri,
+                contentDescription = "Album artwork",
+                modifier = Modifier.fillMaxSize(),
+                fallback = { FullArtworkPlaceholder(seed) }
+            )
         } else {
             FullArtworkPlaceholder(seed)
         }
