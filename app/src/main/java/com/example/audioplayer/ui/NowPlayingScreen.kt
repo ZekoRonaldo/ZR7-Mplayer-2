@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,10 +43,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -152,17 +149,20 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     // The artwork fills the screen behind everything, blurred and darkened, so the screen keeps
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
-        ArtworkBackdrop(currentTrack?.albumArtUri)
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0.00f to ZR7Theme.tokens.page.copy(alpha = 0.42f),
-                    0.30f to ZR7Theme.tokens.page.copy(alpha = 0.62f),
-                    1.00f to ZR7Theme.tokens.page.copy(alpha = 0.94f)
+        val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
+        if (editorial) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
+            ArtworkBackdrop(currentTrack?.albumArtUri)
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.42f),
+                        0.30f to ZR7Theme.tokens.page.copy(alpha = 0.62f),
+                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.94f)
+                    )
                 )
             )
-        )
 
+        }
 
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -176,7 +176,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             )
 
 
-            ArtworkPanel(currentTrack?.albumArtUri)
+            ArtworkPanel(currentTrack?.albumArtUri, currentTrack?.filePath.orEmpty())
 
 
             Column(
@@ -186,8 +186,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = currentTrack?.title ?: "No track selected",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    style = if (editorial) ZR7Theme.type.headline else MaterialTheme.typography.headlineSmall,
+                    fontWeight = if (editorial) FontWeight.Normal else FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
@@ -237,7 +237,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                         onClick = { viewModel.togglePlayback() },
                         modifier = Modifier.size(72.dp),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = ZR7Theme.tokens.accent,
+                            containerColor = if (editorial) ZR7Theme.tokens.textPrimary else ZR7Theme.tokens.accent,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
@@ -266,16 +266,12 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 )
 
 
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
-                    )
+                DesignGroup(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Visualizer", style = ZR7Theme.type.rowTitle)
-                        VisualizerCanvas(waveform)
-                    }
+                    Text("Visualizer", style = ZR7Theme.type.rowTitle)
+                    VisualizerCanvas(waveform)
                 }
 
 
@@ -335,51 +331,24 @@ private fun ArtworkBackdrop(uri: String?) {
  * narrowest phones, rounded on all four corners and lifted off the blurred backdrop by a shadow.
  */
 @Composable
-private fun ArtworkPanel(uri: String?) {
-    val artworkShape = RoundedCornerShape(24.dp)
+private fun ArtworkPanel(uri: String?, seed: String) {
+    val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
+    val artworkShape = RoundedCornerShape(editorialRadius(24.dp, artwork = true))
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp).aspectRatio(1f)
-            .shadow(elevation = 26.dp, shape = artworkShape, clip = false)
-            .clip(artworkShape)
-            .then(
-                if (uri == null) {
-                    Modifier.background(
-                        Brush.linearGradient(
-                            listOf(
-                                ZR7Theme.tokens.accent.copy(alpha = 0.32f),
-                                ZR7Theme.tokens.washEndColor.copy(alpha = 0.16f),
-                                ZR7Theme.tokens.elevated.copy(alpha = 0.9f)
-                            )
-                        )
-                    )
-                } else {
-                    Modifier
-                }
-            ),
+            .then(if (editorial) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
+            .clip(artworkShape),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
-            Image(
-                painter = rememberAsyncImagePainter(uri),
-                contentDescription = "Album artwork",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            // A ringtone, a WhatsApp voice note and a scan without embedded art all land here.
+            Image(painter = rememberAsyncImagePainter(uri), contentDescription = "Album artwork",
+                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else ArtworkPlaceholder(seed, Modifier.fillMaxSize()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(
-                    Icons.Default.Album,
-                    contentDescription = "Album artwork",
-                    modifier = Modifier.size(96.dp),
-                    tint = ZR7Theme.tokens.accent.copy(alpha = 0.85f)
-                )
+                Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
+                    tint = ZR7Theme.tokens.textMuted)
                 Spacer(Modifier.height(10.dp))
-                Text(
-                    "No artwork",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ZR7Theme.tokens.textMuted
-                )
+                Text("No artwork", style = MaterialTheme.typography.labelMedium, color = ZR7Theme.tokens.textMuted)
             }
         }
     }
@@ -504,7 +473,6 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
-
 
 
 
