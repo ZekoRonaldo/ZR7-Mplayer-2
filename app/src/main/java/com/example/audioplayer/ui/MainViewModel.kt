@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -126,10 +128,11 @@ class MainViewModel @Inject constructor(
     val scanReport: StateFlow<ScanReport?> = _scanReport.asStateFlow()
 
     /** The folders the user chose to scan. An empty list means the whole device. */
-    val musicFolders: StateFlow<List<String>> = MusicFolderStore.getFoldersFlow(context)
-        // WhileSubscribed, not Eagerly: this flow opens the folder preferences file, and nothing
-        // should touch that until a screen is actually watching the list.
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val musicFolders: StateFlow<List<String>> = flow {
+        // Reading the folder preferences opens a file, so it happens when a screen starts watching
+        // the list, not when the view model is built.
+        emitAll(MusicFolderStore.getFoldersFlow(context))
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Adds a folder the user picked, then scans so the choice has an effect right away. */
     fun addMusicFolder(treeUri: String) {
