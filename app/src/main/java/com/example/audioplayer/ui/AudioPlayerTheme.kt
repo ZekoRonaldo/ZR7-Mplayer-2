@@ -1,5 +1,17 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -78,6 +90,18 @@ enum class AccentRole {
     RULE
 }
 
+/** How a theme groups things: filled cards, or rows separated by a rule, or hard blocks. */
+enum class ContainerStyle {
+    /** Filled, bordered cards on the page. */
+    CARD,
+
+    /** No cards: content sits on the page and a hairline rule separates one block from the next. */
+    RULE,
+
+    /** Chunky blocks with thick dividers and hard corners. */
+    BLOCK
+}
+
 /** How a theme draws artwork a track does not have. */
 enum class ArtworkStyle {
     /** Two-stop gradient derived from the track. */
@@ -99,6 +123,8 @@ data class ZR7Design(
     /** The hue window artwork may use, in degrees, so a track varies but never leaves the theme. */
     val artHueFrom: Float,
     val artHueTo: Float,
+    /** How this theme groups things. Screens read it instead of assuming cards. */
+    val containerStyle: ContainerStyle,
     /** True when cards are translucent over the wash, so they read as glass. */
     val glassCards: Boolean
 )
@@ -134,6 +160,7 @@ val ConceptDark = ZR7Design(
     artworkStyle = ArtworkStyle.GRADIENT,
     artHueFrom = 268f,
     artHueTo = 178f,
+    containerStyle = ContainerStyle.CARD,
     glassCards = true
 )
 
@@ -160,8 +187,185 @@ val ConceptLight = ZR7Design(
     artworkStyle = ArtworkStyle.GRADIENT,
     artHueFrom = 268f,
     artHueTo = 178f,
+    containerStyle = ContainerStyle.CARD,
     glassCards = true
 )
+
+
+private val EditorialType = ZR7Type(
+    headline = TextStyle(fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.8).sp),
+    sectionLabel = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.2.sp),
+    rowTitle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp),
+    rowSubtitle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.3.sp),
+    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
+)
+
+private val IndustrialType = ZR7Type(
+    headline = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 0.6.sp),
+    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.8.sp),
+    rowTitle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp),
+    rowSubtitle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
+    body = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)
+)
+
+/** Theme two, light: paper, rules instead of cards, serif hierarchy, one brick accent mark. */
+val EditorialLight = ZR7Design(
+    id = "editorial",
+    name = "Editorial",
+    palette = ZR7Palette(
+        page = Color(0xFFFAF6EE),
+        card = Color(0xFFFAF6EE),
+        elevated = Color(0xFFFFFDF8),
+        border = Color(0xFFCFC6B4),
+        accent = Color(0xFF9B3B2E),
+        onAccent = Color(0xFFFFFDF8),
+        accentSoft = Color(0x149B3B2E),
+        textPrimary = Color(0xFF17140F),
+        textMuted = Color(0xFF5B5347)
+    ),
+    shape = ZR7Shape(card = 4.dp, artwork = 2.dp, chip = 4.dp, border = 1.dp, showCardBorder = false),
+    type = EditorialType,
+    accentRole = AccentRole.RULE,
+    artworkStyle = ArtworkStyle.FLAT,
+    artHueFrom = 12f,
+    artHueTo = 34f,
+    containerStyle = ContainerStyle.RULE,
+    glassCards = false
+)
+
+/** Theme two, dark: the same page after dark, still ruled rather than boxed. */
+val EditorialDark = ZR7Design(
+    id = "editorial",
+    name = "Editorial",
+    palette = ZR7Palette(
+        page = Color(0xFF14120F),
+        card = Color(0xFF14120F),
+        elevated = Color(0xFF1E1A15),
+        border = Color(0xFF3B352C),
+        accent = Color(0xFFE0715C),
+        onAccent = Color(0xFF14120F),
+        accentSoft = Color(0x1FE0715C),
+        textPrimary = Color(0xFFF6F0E5),
+        textMuted = Color(0xFFB5AA97)
+    ),
+    shape = ZR7Shape(card = 4.dp, artwork = 2.dp, chip = 4.dp, border = 1.dp, showCardBorder = false),
+    type = EditorialType,
+    accentRole = AccentRole.RULE,
+    artworkStyle = ArtworkStyle.FLAT,
+    artHueFrom = 12f,
+    artHueTo = 34f,
+    containerStyle = ContainerStyle.RULE,
+    glassCards = false
+)
+
+/** Theme three, dark: an instrument panel. Pure black, hard corners, one loud accent. */
+val IndustrialDark = ZR7Design(
+    id = "industrial",
+    name = "Instrument",
+    palette = ZR7Palette(
+        page = Color(0xFF000000),
+        card = Color(0xFF0A0A0A),
+        elevated = Color(0xFF161616),
+        border = Color(0xFFFFFFFF),
+        accent = Color(0xFFFF3B00),
+        onAccent = Color(0xFF000000),
+        accentSoft = Color(0x26FF3B00),
+        textPrimary = Color(0xFFFFFFFF),
+        textMuted = Color(0xFFB8B8B8)
+    ),
+    shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
+    type = IndustrialType,
+    accentRole = AccentRole.ACTIVE_ONLY,
+    artworkStyle = ArtworkStyle.FLAT,
+    artHueFrom = 8f,
+    artHueTo = 18f,
+    containerStyle = ContainerStyle.BLOCK,
+    glassCards = false
+)
+
+/** Theme three, light: the same panel in daylight. */
+val IndustrialLight = ZR7Design(
+    id = "industrial",
+    name = "Instrument",
+    palette = ZR7Palette(
+        page = Color(0xFFFFFFFF),
+        card = Color(0xFFF1F1F1),
+        elevated = Color(0xFFE4E4E4),
+        border = Color(0xFF000000),
+        accent = Color(0xFFD42A00),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x1FD42A00),
+        textPrimary = Color(0xFF000000),
+        textMuted = Color(0xFF474747)
+    ),
+    shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
+    type = IndustrialType,
+    accentRole = AccentRole.ACTIVE_ONLY,
+    artworkStyle = ArtworkStyle.FLAT,
+    artHueFrom = 8f,
+    artHueTo = 18f,
+    containerStyle = ContainerStyle.BLOCK,
+    glassCards = false
+)
+
+
+/**
+ * A group of related controls.
+ *
+ * The container is the theme's decision, not the screen's: a filled card, a hard block, or - for a
+ * theme that groups with rules - no container at all, just the content with a hairline underneath,
+ * so the page carries the grouping and the type carries the hierarchy.
+ */
+@Composable
+fun GroupContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val design = ZR7Theme.design
+    val tokens = design.palette
+    when (design.containerStyle) {
+        ContainerStyle.CARD -> Card(
+            modifier = modifier.fillMaxWidth().then(
+                if (design.shape.showCardBorder) {
+                    Modifier.border(
+                        width = design.shape.border,
+                        color = tokens.border,
+                        shape = RoundedCornerShape(design.shape.card)
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+            shape = RoundedCornerShape(design.shape.card),
+            colors = CardDefaults.cardColors(containerColor = tokens.card)
+        ) {
+            Column(Modifier.padding(16.dp), content = content)
+        }
+
+        ContainerStyle.BLOCK -> Column(
+            modifier = modifier.fillMaxWidth()
+                .background(tokens.card)
+                .border(design.shape.border, tokens.border)
+                .padding(14.dp),
+            content = content
+        )
+
+        ContainerStyle.RULE -> Column(
+            modifier = modifier.fillMaxWidth()
+                .padding(top = 16.dp, bottom = 14.dp)
+                .drawBehind {
+                    val y = size.height - 0.5f
+                    drawLine(
+                        color = tokens.border,
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1f
+                    )
+                },
+            content = content
+        )
+    }
+}
 
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
@@ -237,6 +441,8 @@ fun AudioPlayerTheme(
 
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
 fun designFor(designId: String, darkTheme: Boolean): ZR7Design = when (designId) {
+    "editorial" -> if (darkTheme) EditorialDark else EditorialLight
+    "industrial" -> if (darkTheme) IndustrialDark else IndustrialLight
     else -> if (darkTheme) ConceptDark else ConceptLight
 }
 
@@ -279,3 +485,4 @@ fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): Li
         Color.hsl(hue2, saturation * 0.9f, lightness2)
     )
 }
+
