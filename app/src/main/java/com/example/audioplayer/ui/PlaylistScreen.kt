@@ -1,6 +1,5 @@
 package com.example.audioplayer.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +10,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -19,10 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +43,6 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
         Text(
             "Playlists",
             style = ZR7Theme.type.headline,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp)
         )
         Text(
@@ -58,32 +53,24 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
         )
 
         Spacer(Modifier.height(16.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.card
+        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.card) {
+            TextField(
+                value = playlistName,
+                onValueChange = { playlistName = it },
+                label = { Text("New playlist name") },
+                shape = RoundedCornerShape(editorialRadius(16.dp)),
+                modifier = Modifier.fillMaxWidth()
             )
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                TextField(
-                    value = playlistName,
-                    onValueChange = { playlistName = it },
-                    label = { Text("New playlist name") },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = {
-                        viewModel.createPlaylist(playlistName)
-                        playlistName = ""
-                    },
-                    enabled = playlistName.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Create Playlist")
-                }
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = {
+                    viewModel.createPlaylist(playlistName)
+                    playlistName = ""
+                },
+                enabled = playlistName.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Create Playlist")
             }
         }
 
@@ -127,15 +114,16 @@ private fun PlaylistCard(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .editorialRule()
+            .clip(RoundedCornerShape(editorialRadius(18.dp)))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
-                .background(ZR7Theme.tokens.accentSoft),
-            contentAlignment = Alignment.Center
+        ArtworkPlaceholder(
+            seed = name,
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true))),
+            conceptBrush = androidx.compose.ui.graphics.SolidColor(ZR7Theme.tokens.accentSoft)
         ) {
             Icon(
                 imageVector = Icons.Default.PlaylistPlay,
@@ -180,7 +168,6 @@ internal fun SectionLabel(text: String) {
         modifier = Modifier.padding(start = 4.dp)
     )
 }
-
 
 
 
