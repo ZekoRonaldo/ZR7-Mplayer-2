@@ -78,7 +78,7 @@ fun EqualizerScreen() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.elevated
+                containerColor = groupSurface()
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -157,7 +157,7 @@ fun EqualizerScreen() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.elevated
+                containerColor = groupSurface()
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -258,4 +258,5 @@ private fun formatDecibels(millibels: Int): String {
     val prefix = if (rounded > 0) "+" else ""
     return "$prefix$rounded dB"
 }
+
 
