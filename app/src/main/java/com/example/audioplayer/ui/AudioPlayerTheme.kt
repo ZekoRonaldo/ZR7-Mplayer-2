@@ -173,6 +173,7 @@ object ZR7Theme {
 private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
     primary = design.palette.accent,
     onPrimary = design.palette.onAccent,
+    secondary = design.palette.washEnd ?: design.palette.accent,
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
     surface = design.palette.card,
@@ -186,6 +187,7 @@ private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
 private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
     primary = design.palette.accent,
     onPrimary = design.palette.onAccent,
+    secondary = design.palette.washEnd ?: design.palette.accent,
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
     surface = design.palette.card,
