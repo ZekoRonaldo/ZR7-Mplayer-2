@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -7,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -16,7 +16,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -59,7 +58,6 @@ fun EqualizerScreen() {
         Text(
             "Equalizer",
             style = ZR7Theme.type.headline,
-            fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp)
         )
 
@@ -74,28 +72,20 @@ fun EqualizerScreen() {
         }
 
         Spacer(Modifier.height(16.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.elevated
-            )
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                EqualizerCurve(levels = bandLevels, enabled = enabled && supported)
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "Enable equalizer",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Switch(checked = enabled, onCheckedChange = effects::setEnabled)
-                }
+        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.elevated) {
+            EqualizerCurve(levels = bandLevels, enabled = enabled && supported)
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "Enable equalizer",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Switch(checked = enabled, onCheckedChange = effects::setEnabled)
             }
         }
 
@@ -118,6 +108,7 @@ fun EqualizerScreen() {
                     selected = presetIndex == index,
                     onClick = { effects.applyPreset(preset, index) },
                     label = { Text(preset.name) },
+                    shape = RoundedCornerShape(editorialRadius(8.dp)),
                     enabled = supported
                 )
             }
@@ -131,7 +122,7 @@ fun EqualizerScreen() {
             modifier = Modifier.padding(start = 4.dp)
         )
         bandLevels.forEachIndexed { index, level ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+            Column(Modifier.fillMaxWidth().editorialRule().padding(vertical = 6.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -153,47 +144,39 @@ fun EqualizerScreen() {
         }
 
         Spacer(Modifier.height(14.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.elevated
-            )
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "Bass boost",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Switch(
-                        checked = bassBoostEnabled,
-                        onCheckedChange = { effects.setBassBoost(it, bassBoostStrength) },
-                        enabled = supported && enabled
-                    )
-                }
+        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.elevated) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
-                    "Strength ${bassBoostStrength / 10}%",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ZR7Theme.tokens.textMuted
+                    "Bass boost",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Slider(
-                    value = bassBoostStrength.toFloat(),
-                    onValueChange = { effects.setBassBoost(bassBoostEnabled, it.toInt()) },
-                    valueRange = 0f..1000f,
-                    enabled = supported && enabled && bassBoostEnabled
-                )
-                Text(
-                    "Bass enhancement is available when supported by the device audio effects.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textMuted
+                Switch(
+                    checked = bassBoostEnabled,
+                    onCheckedChange = { effects.setBassBoost(it, bassBoostStrength) },
+                    enabled = supported && enabled
                 )
             }
+            Text(
+                "Strength ${bassBoostStrength / 10}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Slider(
+                value = bassBoostStrength.toFloat(),
+                onValueChange = { effects.setBassBoost(bassBoostEnabled, it.toInt()) },
+                valueRange = 0f..1000f,
+                enabled = supported && enabled && bassBoostEnabled
+            )
+            Text(
+                "Bass enhancement is available when supported by the device audio effects.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
         }
     }
 }
@@ -207,6 +190,7 @@ fun EqualizerScreen() {
 @Composable
 private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
     val lineColor = ZR7Theme.tokens.accent
+    val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
     val gridColor = ZR7Theme.tokens.textMuted.copy(alpha = 0.25f)
     Canvas(Modifier.fillMaxWidth().height(130.dp)) {
         val midY = size.height / 2f
@@ -236,7 +220,7 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
             lineTo(0f, size.height)
             close()
         }
-        drawPath(
+        if (!editorial) drawPath(
             path = fill,
             brush = Brush.verticalGradient(
                 listOf(lineColor.copy(alpha = 0.30f), Color.Transparent),
@@ -247,7 +231,7 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
         drawPath(
             path = line,
             color = lineColor,
-            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+            style = Stroke(width = if (editorial) 1.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round)
         )
     }
 }

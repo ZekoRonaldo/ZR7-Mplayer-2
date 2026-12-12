@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.ExoPlayerWrapper
@@ -47,7 +46,7 @@ fun SleepTimerScreen() {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text("Sleep timer", style = MaterialTheme.typography.headlineMedium)
+        Text("Sleep timer", style = ZR7Theme.type.headline)
         Spacer(Modifier.height(8.dp))
         Text(
             "Playback fades out and pauses when the timer reaches zero.",
@@ -59,7 +58,7 @@ fun SleepTimerScreen() {
         Spacer(Modifier.height(8.dp))
         listOf(5, 10, 15, 30, 60, 120).chunked(3).forEach { rowMinutes ->
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth().editorialRule().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 rowMinutes.forEach { preset ->
@@ -116,7 +115,7 @@ fun SleepTimerScreen() {
         Text(
             "The timer keeps counting while the app is closed and picks up where it left off.",
             style = MaterialTheme.typography.bodySmall,
-            color = Color.Gray
+            color = ZR7Theme.tokens.textMuted
         )
     }
 }

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -23,6 +24,9 @@ object SettingsDataStore {
     private val SLEEP_TIMER_ENDS_AT = longPreferencesKey("sleep_timer_ends_at")
     private val EQ_PRESET_INDEX = intPreferencesKey("eq_preset_index")
     private val LAST_POSITION = longPreferencesKey("last_position_ms")
+
+    /** Which design language the app wears. Defaults to the first theme. */
+    private val THEME_ID = stringPreferencesKey("theme_id")
 
     fun getThemeModeFlow(context: Context): Flow<Boolean> =
         context.audioPlayerDataStore.data.map { it[THEME_MODE] ?: false }
@@ -62,6 +66,13 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[EQ_PRESET_INDEX] = index }
     }
 
+    fun getThemeIdFlow(context: Context): Flow<String> =
+        context.audioPlayerDataStore.data.map { it[THEME_ID] ?: "concept" }
+
+    suspend fun saveThemeId(context: Context, themeId: String) {
+        context.audioPlayerDataStore.edit { it[THEME_ID] = themeId }
+    }
+
     fun getLastPositionFlow(context: Context): Flow<Long> =
         context.audioPlayerDataStore.data.map { it[LAST_POSITION] ?: 0L }
 
@@ -69,3 +80,4 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[LAST_POSITION] = positionMs }
     }
 }
+
