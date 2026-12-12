@@ -64,9 +64,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="debug-${GITHUB_RUN_NUMBER}"
+          # Continue the debug-0.x series the repo already uses: take the
+          # highest existing debug-0.N release and add one.
+          latest=$(gh release list --limit 200 --json tagName \
+            --jq '[.[].tagName | select(test("^debug-0\\.[0-9]+$")) | sub("^debug-0\\."; "") | tonumber] | max // 0')
+          tag="debug-0.$((latest + 1))"
           notes=$(printf 'Debug APK built from main at %s.\n\nWorkflow run: %s/%s/actions/runs/%s' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
           gh release create "$tag" app/build/outputs/apk/debug/*.apk \
-            --title "Debug build ${GITHUB_RUN_NUMBER}" \
+            --title "Debug build ${tag#debug-}" \
             --notes "$notes" \
             --prerelease
