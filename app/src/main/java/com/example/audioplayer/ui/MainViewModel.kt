@@ -75,6 +75,10 @@ class MainViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
 
+    /** The playback route and what it holds, shown on the Now Playing screen. */
+    val diagnostics: StateFlow<String> = exoPlayer.diagnostics
+
+
     val positionMs: StateFlow<Long> = exoPlayer.positionMs
     val durationMs: StateFlow<Long> = exoPlayer.durationMs
 
