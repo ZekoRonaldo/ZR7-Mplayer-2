@@ -125,6 +125,26 @@ class MainViewModel @Inject constructor(
     private val _scanReport = MutableStateFlow<ScanReport?>(null)
     val scanReport: StateFlow<ScanReport?> = _scanReport.asStateFlow()
 
+    /** The folders the user chose to scan. An empty list means the whole device. */
+    val musicFolders: StateFlow<List<String>> = MusicFolderStore.getFoldersFlow(context)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Adds a folder the user picked, then scans so the choice has an effect right away. */
+    fun addMusicFolder(treeUri: String) {
+        viewModelScope.launch {
+            MusicFolderStore.add(context, treeUri)
+            scanLibrary()
+        }
+    }
+
+    /**
+     * Forgets a folder without touching the library. Removing the last one puts the app back on
+     * whole-device scans; nothing is deleted here, and the next scan is the guarded one.
+     */
+    fun removeMusicFolder(treeUri: String) {
+        viewModelScope.launch { MusicFolderStore.remove(context, treeUri) }
+    }
+
 
     /**
      * Reads the device library - the whole device, or only the folders the user chose - and merges
