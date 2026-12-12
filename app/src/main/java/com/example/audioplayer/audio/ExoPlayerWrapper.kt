@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import androidx.core.content.ContextCompat
 import android.content.Intent
 import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
@@ -143,7 +142,7 @@ class ExoPlayerWrapper private constructor(
         if (autoPlay) {
             // startService, not startForegroundService: Media3 promotes the session service to the
             // foreground itself when playback starts, through its own media notification.
-            ContextCompat.startService(context, Intent(context, PlaybackService::class.java))
+            context.startService(Intent(context, PlaybackService::class.java))
         }
         val mediaItem = track.toMediaItem()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
