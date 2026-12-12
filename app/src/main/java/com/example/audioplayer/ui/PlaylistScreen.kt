@@ -62,7 +62,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = groupSurface()
+                containerColor = ZR7Theme.tokens.card
             )
         ) {
             Column(Modifier.padding(16.dp)) {
