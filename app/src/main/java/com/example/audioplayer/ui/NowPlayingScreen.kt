@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import androidx.core.content.ContextCompat
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.VisualizerReader
+import com.example.audioplayer.audio.waveformAmplitudes
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.lyrics.LyricsRepository
@@ -61,7 +63,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     // The visualizer needs the audio session id, which a MediaController does not expose, so it
     // keeps the in-process player the service owns. Transport and state go through the view model.
     val player = remember(context) { ExoPlayerWrapper.getInstance(context) }
-    val visualizer = remember(player) { VisualizerReader.getInstance(context, player.player.audioSessionId) }
+    val visualizer = remember { VisualizerReader.getInstance() }
+    val audioSessionId by player.audioSessionId.collectAsState()
 
 
     // Visualizer reads the audio session, which Android only allows with RECORD_AUDIO.
@@ -106,14 +109,21 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     }
 
 
-    LaunchedEffect(visualizer, hasVisualizerPermission) {
+    // The session id is only real once the player has an audio track, so this attaches when it
+    // appears and re-attaches when a later track reports a different one.
+    LaunchedEffect(visualizer, hasVisualizerPermission, audioSessionId) {
         if (!hasVisualizerPermission) return@LaunchedEffect
         try {
-            visualizer.setEnabled(true)
-            visualizer.startCapture()
+            if (visualizer.bindTo(audioSessionId)) {
+                visualizer.setEnabled(true)
+                visualizer.startCapture()
+            }
         } catch (_: RuntimeException) {
             // Visualization is optional; unsupported devices must still play audio.
         }
+    }
+    DisposableEffect(visualizer) {
+        onDispose { visualizer.stopCapture() }
     }
 
 
@@ -207,16 +217,16 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
 @Composable
 private fun VisualizerCanvas(waveform: ByteArray) {
     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(84.dp)) {
-        if (waveform.isEmpty()) return@Canvas
+        val amplitudes = waveformAmplitudes(waveform)
+        if (amplitudes.isEmpty()) return@Canvas
         val centerY = size.height / 2f
-        waveform.forEachIndexed { index, sample ->
-            val x = index.toFloat() / waveform.size * size.width
-            val normalized = (sample.toInt() and 0xFF) / 255f
-            val amplitude = (normalized - 0.5f) * size.height * 0.8f
+        val step = size.width / amplitudes.size
+        amplitudes.forEachIndexed { index, amplitude ->
+            val x = index * step
             drawLine(
                 color = Color(0xFF9B82F3),
                 start = androidx.compose.ui.geometry.Offset(x, centerY),
-                end = androidx.compose.ui.geometry.Offset(x, centerY + amplitude),
+                end = androidx.compose.ui.geometry.Offset(x, centerY + amplitude * size.height * 0.45f),
                 strokeWidth = 2.dp.toPx()
             )
         }
