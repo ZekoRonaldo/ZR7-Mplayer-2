@@ -149,7 +149,7 @@ class ExoPlayerWrapper private constructor(
         if (autoPlay) {
             // startService, not startForegroundService: Media3 promotes the session service to the
             // foreground itself when playback starts, through its own media notification.
-            context.startService(Intent(context, PlaybackService::class.java))
+            context.startService(Intent(context, SessionPlaybackService::class.java))
         }
         val mediaItem = track.toMediaItem()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
@@ -242,5 +242,6 @@ class ExoPlayerWrapper private constructor(
         }
     }
 }
+
 
 

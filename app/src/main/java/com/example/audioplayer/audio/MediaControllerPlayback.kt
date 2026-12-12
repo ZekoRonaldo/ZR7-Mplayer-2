@@ -343,7 +343,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         // standing by to make.
         try {
             appContext.startService(
-                Intent(appContext, PlaybackService::class.java)
+                Intent(appContext, SessionPlaybackService::class.java)
             )
         } catch (error: RuntimeException) {
             recordBuildFailure("service start", error)
@@ -351,7 +351,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         // Each step keeps its own reason. The session token is resolved here, in its constructor,
         // and it throws when the manifest does not declare the session action for the service.
         val token = try {
-            SessionToken(appContext, ComponentName(appContext, PlaybackService::class.java))
+            SessionToken(appContext, ComponentName(appContext, SessionPlaybackService::class.java))
         } catch (error: RuntimeException) {
             recordBuildFailure("SessionToken", error)
             return
@@ -454,4 +454,5 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         else -> "UNKNOWN($state)"
     }
 }
+
 
