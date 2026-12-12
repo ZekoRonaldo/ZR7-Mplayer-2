@@ -56,7 +56,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
         Text(
-            "Settings",
+            panelHeading("Settings"),
             style = ZR7Theme.type.headline,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -93,7 +93,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             }
             Spacer(Modifier.height(12.dp))
             Text("Theme", style = ZR7Theme.type.rowTitle)
-            listOf("concept" to "Concept", "editorial" to "Editorial").forEach { (id, label) ->
+            listOf("concept" to "Concept", "editorial" to "Editorial", "instrument" to "Instrument").forEach { (id, label) ->
                 val selected = ZR7Theme.design.id == id
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -160,4 +160,3 @@ private fun formatBuildTime(epochMillis: String): String {
     val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
     return format.format(java.util.Date(millis))
 }
-
