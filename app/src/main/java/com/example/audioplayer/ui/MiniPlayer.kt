@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -17,12 +18,10 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,14 +61,15 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(ZR7Theme.tokens.accentSoft)
+                        .editorialRule()
+                        .clip(RoundedCornerShape(editorialRadius(20.dp)))
+                        .background(if (ZR7Theme.design.accentRole == AccentRole.RULE) Color.Transparent else ZR7Theme.tokens.accentSoft)
                         .clickable(onClick = onOpenNowPlaying)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true))),
                         contentAlignment = Alignment.Center
                     ) {
                         if (track.albumArtUri != null) {
@@ -80,10 +80,7 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                                 contentScale = ContentScale.Crop
                             )
                         } else {
-                            Box(
-                                Modifier.fillMaxSize().background(ZR7Theme.tokens.elevated),
-                                contentAlignment = Alignment.Center
-                            ) {
+                            ArtworkPlaceholder(track.filePath.ifEmpty { track.title + track.artist }, Modifier.fillMaxSize()) {
                                 Icon(
                                     Icons.Default.Album,
                                     contentDescription = "Album artwork",
@@ -125,4 +122,3 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
         }
     }
 }
-
