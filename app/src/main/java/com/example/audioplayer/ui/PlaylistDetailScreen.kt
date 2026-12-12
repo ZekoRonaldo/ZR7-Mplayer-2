@@ -190,13 +190,13 @@ private fun PlaylistTrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = ZR7Theme.type.rowTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 track.artist,
-                style = MaterialTheme.typography.bodySmall,
+                style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -294,5 +294,6 @@ private fun ArtworkThumb(track: Track) {
         }
     }
 }
+
 
 

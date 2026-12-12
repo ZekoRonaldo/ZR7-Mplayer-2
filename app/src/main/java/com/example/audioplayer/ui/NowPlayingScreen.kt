@@ -273,7 +273,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     )
                 ) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Visualizer", style = MaterialTheme.typography.titleMedium)
+                        Text("Visualizer", style = ZR7Theme.type.rowTitle)
                         VisualizerCanvas(waveform)
                     }
                 }
@@ -504,6 +504,7 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
+
 
 
 

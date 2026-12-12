@@ -147,14 +147,14 @@ private fun PlaylistCard(
         Column(Modifier.weight(1f)) {
             Text(
                 name,
-                style = MaterialTheme.typography.titleMedium,
+                style = ZR7Theme.type.rowTitle,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 created,
-                style = MaterialTheme.typography.bodySmall,
+                style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted,
                 maxLines = 1
             )
@@ -180,5 +180,6 @@ internal fun SectionLabel(text: String) {
         modifier = Modifier.padding(start = 4.dp)
     )
 }
+
 
 
