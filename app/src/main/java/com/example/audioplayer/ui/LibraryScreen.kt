@@ -4,10 +4,12 @@ package com.example.audioplayer.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
@@ -19,7 +21,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -33,11 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.data.AudioPermission
+import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 
 
@@ -49,6 +55,7 @@ fun LibraryScreen(viewModel: MainViewModel) {
     val searchQuery by viewModel.searchQuery.collectAsState()
     val favouritesOnly by viewModel.favouritesOnly.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val playbackState by viewModel.playbackState.collectAsState()
     val context = LocalContext.current
     var hasAudioPermission by remember { mutableStateOf(AudioPermission.granted(context)) }
 
@@ -71,14 +78,32 @@ fun LibraryScreen(viewModel: MainViewModel) {
     }
 
 
+    // The row of the track that is loaded in the player, so the list shows what is playing.
+    val playingTrackId = when (val state = playbackState) {
+        is PlaybackState.Playing -> state.track.id
+        is PlaybackState.Paused -> state.track.id
+        is PlaybackState.Buffering -> state.track.id
+        else -> null
+    }
+
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
+                LibraryHeader(
+                    trackCount = tracks.size,
+                    visibleCount = visibleTracks.size,
+                    favouritesOnly = favouritesOnly,
+                    searchQuery = searchQuery
+                )
+
+
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = viewModel::setSearchQuery,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
                     label = { Text("Search title, artist or album") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
@@ -89,8 +114,10 @@ fun LibraryScreen(viewModel: MainViewModel) {
                         }
                     }
                 )
+
+
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -105,15 +132,8 @@ fun LibraryScreen(viewModel: MainViewModel) {
                             )
                         }
                     )
-                    Text(
-                        text = when {
-                            tracks.isEmpty() -> ""
-                            favouritesOnly || searchQuery.isNotBlank() -> "${visibleTracks.size} of ${tracks.size} tracks"
-                            else -> "${tracks.size} tracks"
-                        },
-                        style = MaterialTheme.typography.labelMedium
-                    )
                 }
+
 
                 when {
                     isLoading -> CenteredLoading()
@@ -121,12 +141,13 @@ fun LibraryScreen(viewModel: MainViewModel) {
                     visibleTracks.isEmpty() -> NoMatchesState(favouritesOnly, searchQuery)
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         items(visibleTracks, key = { it.id.toString() }) { track ->
                             TrackRow(
                                 track = track,
+                                isPlaying = track.id == playingTrackId,
                                 onClick = { viewModel.playTrack(track) },
                                 onToggleFavourite = { viewModel.toggleFavourite(track) }
                             )
@@ -149,29 +170,115 @@ fun LibraryScreen(viewModel: MainViewModel) {
 }
 
 
+/** Title and the same count line the screen showed before, moved out of the chip row. */
 @Composable
-private fun TrackRow(track: Track, onClick: () -> Unit, onToggleFavourite: () -> Unit) {
-    ListItem(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        headlineContent = { Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1) },
-        supportingContent = { Text("${track.artist} · ${track.album}", style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
-        leadingContent = {
+private fun LibraryHeader(
+    trackCount: Int,
+    visibleCount: Int,
+    favouritesOnly: Boolean,
+    searchQuery: String
+) {
+    val countLabel = when {
+        trackCount == 0 -> ""
+        favouritesOnly || searchQuery.isNotBlank() -> "$visibleCount of $trackCount tracks"
+        else -> "$trackCount tracks"
+    }
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+        Text(
+            "Library",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+        if (countLabel.isNotEmpty()) {
+            Text(
+                countLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+    }
+}
+
+
+/**
+ * One track: artwork, title over artist and album, and the favourite toggle.
+ *
+ * The track loaded in the player is tinted and its title takes the accent colour, so the list shows
+ * where the queue is without a second control.
+ */
+@Composable
+private fun TrackRow(
+    track: Track,
+    isPlaying: Boolean,
+    onClick: () -> Unit,
+    onToggleFavourite: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (isPlaying) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
             if (track.albumArtUri != null) {
-                Image(rememberAsyncImagePainter(track.albumArtUri), contentDescription = "Album artwork", modifier = Modifier.size(52.dp), contentScale = ContentScale.Crop)
-            } else {
-                Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(52.dp))
-            }
-        },
-        trailingContent = {
-            IconButton(onClick = onToggleFavourite) {
-                Icon(
-                    imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = if (track.isFavorite) "Remove from favourites" else "Add to favourites",
-                    tint = if (track.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                Image(
+                    painter = rememberAsyncImagePainter(track.albumArtUri),
+                    contentDescription = "Album artwork",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Album,
+                        contentDescription = "Album artwork",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
-    )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                track.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "${track.artist} · ${track.album}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+        }
+        IconButton(onClick = onToggleFavourite) {
+            Icon(
+                imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = if (track.isFavorite) "Remove from favourites" else "Add to favourites",
+                tint = if (track.isFavorite) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
+    }
 }
 
 
