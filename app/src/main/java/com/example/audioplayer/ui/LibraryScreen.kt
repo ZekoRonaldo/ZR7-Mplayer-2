@@ -265,7 +265,7 @@ private fun TrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
-                style = MaterialTheme.typography.titleMedium,
+                style = ZR7Theme.type.rowTitle,
                 fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (isPlaying) ZR7Theme.tokens.accent else ZR7Theme.tokens.textPrimary,
                 maxLines = 1,
@@ -273,7 +273,7 @@ private fun TrackRow(
             )
             Text(
                 "${track.artist} · ${track.album}",
-                style = MaterialTheme.typography.bodySmall,
+                style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -366,5 +366,6 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
         )
     }
 }
+
 
 
