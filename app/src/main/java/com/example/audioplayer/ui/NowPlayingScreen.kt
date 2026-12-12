@@ -152,8 +152,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     // The artwork fills the screen behind everything, blurred and darkened, so the screen keeps
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
-        val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
-        if (editorial) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
+        val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
+        if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
             ArtworkBackdrop(currentTrack?.albumArtUri)
             Box(
                 Modifier.fillMaxSize().background(
@@ -172,7 +172,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "Now Playing",
+                panelHeading("Now Playing"),
                 style = MaterialTheme.typography.labelLarge,
                 color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
@@ -188,9 +188,9 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             ) {
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = currentTrack?.title ?: "No track selected",
-                    style = if (editorial) ZR7Theme.type.headline else MaterialTheme.typography.headlineSmall,
-                    fontWeight = if (editorial) FontWeight.Normal else FontWeight.SemiBold,
+                    text = panelHeading(currentTrack?.title ?: "No track selected"),
+                    style = if (flatDesign) ZR7Theme.type.headline else MaterialTheme.typography.headlineSmall,
+                    fontWeight = if (flatDesign) ZR7Theme.type.headline.fontWeight else FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
@@ -233,15 +233,18 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
                 ) {
-                    IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp)) {
+                    IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
                         Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
                     }
                     FilledIconButton(
                         onClick = { viewModel.togglePlayback() },
                         modifier = Modifier.size(72.dp),
+                        shape = RoundedCornerShape(editorialRadius(36.dp)),
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (editorial) ZR7Theme.tokens.textPrimary else ZR7Theme.tokens.accent,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = if (ZR7Theme.design.accentRole == AccentRole.ACTIVE_ONLY && playbackState is PlaybackState.Playing)
+                                ZR7Theme.tokens.accent else if (flatDesign) ZR7Theme.tokens.textPrimary else ZR7Theme.tokens.accent,
+                            contentColor = if (ZR7Theme.design.accentRole == AccentRole.ACTIVE_ONLY && playbackState is PlaybackState.Playing)
+                                ZR7Theme.tokens.onAccent else MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Icon(
@@ -254,7 +257,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                             modifier = Modifier.size(36.dp)
                         )
                     }
-                    IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp)) {
+                    IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
                         Icon(Icons.Default.SkipNext, "Next", modifier = Modifier.size(34.dp))
                     }
                 }
@@ -335,19 +338,19 @@ private fun ArtworkBackdrop(uri: String?) {
  */
 @Composable
 private fun ArtworkPanel(uri: String?, seed: String) {
-    val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
+    val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
     val artworkShape = RoundedCornerShape(editorialRadius(24.dp, artwork = true))
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp).aspectRatio(1f)
-            .then(if (editorial) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
-            .clip(artworkShape),
+            .then(if (flatDesign) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
+            .clip(artworkShape).instrumentFrame(),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
             val painter = rememberAsyncImagePainter(uri)
             Image(painter = painter, contentDescription = "Album artwork",
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            if (editorial && painter.state is AsyncImagePainter.State.Error) {
+            if (flatDesign && painter.state is AsyncImagePainter.State.Error) {
                 FullArtworkPlaceholder(seed)
             }
         } else {
@@ -487,6 +490,5 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
-
 
 

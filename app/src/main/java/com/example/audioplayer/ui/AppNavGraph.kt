@@ -51,8 +51,9 @@ fun AppNavGraph() {
     val viewModel: MainViewModel = hiltViewModel()
     val currentRoute by navController.currentBackStackEntryAsState()
     val ruled = ZR7Theme.design.containerStyle == ContainerStyle.RULE
-    val editorialColors = if (ruled) NavigationBarItemDefaults.colors(
-        selectedIconColor = ZR7Theme.tokens.textPrimary,
+    val block = ZR7Theme.design.containerStyle == ContainerStyle.BLOCK
+    val editorialColors = if (ruled || block) NavigationBarItemDefaults.colors(
+        selectedIconColor = if (block) ZR7Theme.tokens.accent else ZR7Theme.tokens.textPrimary,
         selectedTextColor = ZR7Theme.tokens.textPrimary,
         indicatorColor = Color.Transparent,
         unselectedIconColor = ZR7Theme.tokens.textMuted,
@@ -64,6 +65,7 @@ fun AppNavGraph() {
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
                 NavigationBar(
+                    modifier = Modifier.instrumentFrame(),
                     containerColor = ZR7Theme.tokens.card,
                     contentColor = ZR7Theme.tokens.textMuted,
                     tonalElevation = 0.dp
@@ -73,28 +75,28 @@ fun AppNavGraph() {
                         onClick = { navController.navigateTo(Screens.Library) },
                         icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Library") },
                         colors = editorialColors,
-                        label = { DestinationLabel("Library", ruled && currentRoute?.destination?.route == Screens.Library) }
+                        label = { DestinationLabel("Library", (ruled || block) && currentRoute?.destination?.route == Screens.Library) }
                     )
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Playlists,
                         onClick = { navController.navigateTo(Screens.Playlists) },
                         icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Playlists") },
                         colors = editorialColors,
-                        label = { DestinationLabel("Playlists", ruled && currentRoute?.destination?.route == Screens.Playlists) }
+                        label = { DestinationLabel("Playlists", (ruled || block) && currentRoute?.destination?.route == Screens.Playlists) }
                     )
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Equalizer,
                         onClick = { navController.navigateTo(Screens.Equalizer) },
                         icon = { Icon(Icons.Default.Equalizer, contentDescription = "Equalizer") },
                         colors = editorialColors,
-                        label = { DestinationLabel("Equalizer", ruled && currentRoute?.destination?.route == Screens.Equalizer) }
+                        label = { DestinationLabel("Equalizer", (ruled || block) && currentRoute?.destination?.route == Screens.Equalizer) }
                     )
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Settings,
                         onClick = { navController.navigateTo(Screens.Settings) },
                         icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
                         colors = editorialColors,
-                        label = { DestinationLabel("Settings", ruled && currentRoute?.destination?.route == Screens.Settings) }
+                        label = { DestinationLabel("Settings", (ruled || block) && currentRoute?.destination?.route == Screens.Settings) }
                     )
                 }
             }
@@ -145,7 +147,7 @@ private fun androidx.navigation.NavController.navigateTo(route: String) {
 @Composable
 private fun DestinationLabel(title: String, marked: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title)
-        if (marked) Box(Modifier.padding(top = 2.dp).width(22.dp).height(1.dp).background(ZR7Theme.tokens.accent))
+        Text(panelHeading(title))
+        if (marked) Box(Modifier.padding(top = 2.dp).width(22.dp).height(if (ZR7Theme.design.containerStyle == ContainerStyle.BLOCK) 3.dp else 1.dp).background(ZR7Theme.tokens.accent))
     }
 }

@@ -43,7 +43,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
         modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp)
     ) {
         Text(
-            "Playlists",
+            panelHeading("Playlists"),
             style = ZR7Theme.type.headline,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -130,7 +130,7 @@ private fun PlaylistCard(
             Icon(
                 imageVector = Icons.Default.PlaylistPlay,
                 contentDescription = "Playlist",
-                tint = ZR7Theme.tokens.accent
+                tint = controlTint()
             )
         }
         Spacer(Modifier.width(14.dp))
@@ -170,6 +170,5 @@ internal fun SectionLabel(text: String) {
         modifier = Modifier.padding(start = 4.dp)
     )
 }
-
 
 

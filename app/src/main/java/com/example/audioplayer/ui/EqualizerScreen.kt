@@ -56,7 +56,7 @@ fun EqualizerScreen() {
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
         Text(
-            "Equalizer",
+            panelHeading("Equalizer"),
             style = ZR7Theme.type.headline,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -189,9 +189,10 @@ fun EqualizerScreen() {
  */
 @Composable
 private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
-    val lineColor = ZR7Theme.tokens.accent
+    val lineColor = controlTint(enabled)
     val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
     val gridColor = ZR7Theme.tokens.textMuted.copy(alpha = 0.25f)
+    val fillCurve = ZR7Theme.design.containerStyle == ContainerStyle.CARD
     Canvas(Modifier.fillMaxWidth().height(130.dp)) {
         val midY = size.height / 2f
         drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.dp.toPx())
@@ -220,7 +221,7 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
             lineTo(0f, size.height)
             close()
         }
-        if (!editorial) drawPath(
+        if (fillCurve) drawPath(
             path = fill,
             brush = Brush.verticalGradient(
                 listOf(lineColor.copy(alpha = 0.30f), Color.Transparent),
@@ -242,4 +243,3 @@ private fun formatDecibels(millibels: Int): String {
     val prefix = if (rounded > 0) "+" else ""
     return "$prefix$rounded dB"
 }
-

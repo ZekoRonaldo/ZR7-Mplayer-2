@@ -71,7 +71,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
         modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp)
     ) {
         Text(
-            text = playlistName ?: "Playlist #$playlistId",
+            text = panelHeading(playlistName ?: "Playlist #$playlistId"),
             style = ZR7Theme.type.headline,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -243,7 +243,7 @@ private fun LibraryTrackRow(track: Track, onAdd: () -> Unit) {
         Icon(
             Icons.Default.Add,
             contentDescription = "Add to playlist",
-            tint = ZR7Theme.tokens.accent
+            tint = controlTint()
         )
     }
 }
@@ -273,6 +273,5 @@ private fun ArtworkThumb(track: Track) {
         }
     }
 }
-
 
 
