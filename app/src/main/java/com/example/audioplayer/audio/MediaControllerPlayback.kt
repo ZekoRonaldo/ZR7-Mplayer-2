@@ -3,7 +3,6 @@ package com.example.audioplayer.audio
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -343,8 +342,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         // in the foreground would demand a startForeground() within five seconds that nothing is
         // standing by to make.
         try {
-            ContextCompat.startService(
-                appContext,
+            appContext.startService(
                 Intent(appContext, PlaybackService::class.java)
             )
         } catch (error: RuntimeException) {
@@ -456,5 +454,4 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         else -> "UNKNOWN($state)"
     }
 }
-
 
