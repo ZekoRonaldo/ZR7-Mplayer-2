@@ -44,12 +44,12 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
         else -> null
     } ?: return
 
-    Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxWidth(), color = ZR7Theme.tokens.card) {
         Row(
             modifier = Modifier.fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
                 .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                .background(ZR7Theme.tokens.accentSoft)
                 .clickable(onClick = onOpenNowPlaying)
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -67,13 +67,13 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                     )
                 } else {
                     Box(
-                        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+                        Modifier.fillMaxSize().background(ZR7Theme.tokens.elevated),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Default.Album,
                             contentDescription = "Album artwork",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = ZR7Theme.tokens.textMuted
                         )
                     }
                 }
@@ -90,7 +90,7 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                 Text(
                     track.artist,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ZR7Theme.tokens.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -103,7 +103,7 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                         Icons.Default.PlayArrow
                     },
                     contentDescription = "Play or pause",
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = ZR7Theme.tokens.accent
                 )
             }
         }
