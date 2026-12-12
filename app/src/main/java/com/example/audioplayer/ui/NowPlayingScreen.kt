@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,6 +56,11 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -158,9 +165,12 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             Box(
                 Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.42f),
-                        0.30f to ZR7Theme.tokens.page.copy(alpha = 0.62f),
-                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.94f)
+                        // Light at the top so the artwork reads, heavier towards the bottom where
+                        // the transport, lyrics and mini player sit.
+                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.10f),
+                        0.35f to ZR7Theme.tokens.page.copy(alpha = 0.34f),
+                        0.75f to ZR7Theme.tokens.page.copy(alpha = 0.70f),
+                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.88f)
                     )
                 )
             )
@@ -189,9 +199,9 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = panelHeading(currentTrack?.title ?: "No track selected"),
-                    style = if (flatDesign) ZR7Theme.type.headline else MaterialTheme.typography.headlineSmall,
-                    fontWeight = if (flatDesign) ZR7Theme.type.headline.fontWeight else FontWeight.SemiBold,
-                    maxLines = 1,
+                    style = ZR7Theme.type.headline,
+                    fontWeight = ZR7Theme.type.headline.fontWeight,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
@@ -209,16 +219,10 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Spacer(Modifier.height(12.dp))
                 // The handle appears only while a finger is on the bar; at rest the bar alone shows
                 // the position.
-                val scrubSource = remember { MutableInteractionSource() }
-                val scrubbing by scrubSource.collectIsDraggedAsState()
-                Slider(
-                    value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
-                    onValueChange = { viewModel.seekTo(it.toLong()) },
-                    valueRange = 0f..durationMs.coerceAtLeast(1L).toFloat(),
-                    interactionSource = scrubSource,
-                    colors = SliderDefaults.colors(
-                        thumbColor = if (scrubbing) ZR7Theme.tokens.accent else Color.Transparent
-                    ),
+                ScrubBar(
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    onSeek = { viewModel.seekTo(it) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -231,7 +235,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)
+                    horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally)
                 ) {
                     IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
                         Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
@@ -277,7 +281,16 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
                 ) {
                     Text("Visualizer", style = ZR7Theme.type.rowTitle)
-                    VisualizerCanvas(waveform)
+                    if (waveform.isEmpty()) {
+                        Text(
+                            "Nothing to draw yet: the visualiser needs a track playing.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    } else {
+                        VisualizerCanvas(waveform)
+                    }
                 }
 
 
@@ -315,19 +328,19 @@ private fun ArtworkBackdrop(uri: String?) {
         )
         return
     }
-    Image(
-        painter = rememberAsyncImagePainter(uri),
+    CoverArt(
+        model = uri,
         contentDescription = null,
-        contentScale = ContentScale.Crop,
         modifier = Modifier
             .fillMaxSize()
             // Scaled past the edges first: a blurred layer fades out at its own bounds, and the
             // fade would otherwise show as a frame around the screen.
             .graphicsLayer {
-                scaleX = 1.25f
-                scaleY = 1.25f
+                scaleX = 1.35f
+                scaleY = 1.35f
+                alpha = 0.85f
             }
-            .blur(72.dp)
+            .blur(64.dp)
     )
 }
 
@@ -341,18 +354,18 @@ private fun ArtworkPanel(uri: String?, seed: String) {
     val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
     val artworkShape = RoundedCornerShape(editorialRadius(24.dp, artwork = true))
     Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp).aspectRatio(1f)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).aspectRatio(1f)
             .then(if (flatDesign) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
             .clip(artworkShape).instrumentFrame(),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
-            val painter = rememberAsyncImagePainter(uri)
-            Image(painter = painter, contentDescription = "Album artwork",
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            if (flatDesign && painter.state is AsyncImagePainter.State.Error) {
-                FullArtworkPlaceholder(seed)
-            }
+            CoverArt(
+                model = uri,
+                contentDescription = "Album artwork",
+                modifier = Modifier.fillMaxSize(),
+                fallback = { FullArtworkPlaceholder(seed) }
+            )
         } else {
             FullArtworkPlaceholder(seed)
         }
@@ -492,3 +505,62 @@ private fun formatMs(ms: Long): String {
 }
 
 
+/**
+ * The scrub bar, drawn by hand.
+ *
+ * Material's slider always paints a thumb and a halo, and a transparent thumb colour still leaves a
+ * shape on some versions - that is the dot he saw at rest. This draws a line, and adds a dot only
+ * while a finger is on it, so at rest the bar is the only thing visible.
+ */
+@Composable
+private fun ScrubBar(
+    positionMs: Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val total = durationMs.coerceAtLeast(1L).toFloat()
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableStateOf(0f) }
+    val shown = if (dragging) dragValue else positionMs.coerceIn(0L, total.toLong()).toFloat()
+    val accent = ZR7Theme.tokens.accent
+    val rail = ZR7Theme.tokens.textMuted.copy(alpha = 0.35f)
+
+    Canvas(
+        modifier
+            .height(30.dp)
+            .pointerInput(total) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        dragging = true
+                        dragValue = (offset.x / size.width.toFloat() * total).coerceIn(0f, total)
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        onSeek(dragValue.toLong())
+                    },
+                    onDragCancel = { dragging = false },
+                    onHorizontalDrag = { change, delta ->
+                        change.consume()
+                        dragValue = (dragValue + delta / size.width.toFloat() * total).coerceIn(0f, total)
+                    }
+                )
+            }
+            .pointerInput(total) {
+                detectTapGestures { offset ->
+                    onSeek((offset.x / size.width.toFloat() * total).toLong())
+                }
+            }
+    ) {
+        val y = size.height / 2f
+        val fraction = (shown / total).coerceIn(0f, 1f)
+        val stroke = 3.dp.toPx()
+        drawLine(rail, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke, cap = StrokeCap.Round)
+        if (fraction > 0f) {
+            drawLine(accent, Offset(0f, y), Offset(size.width * fraction, y), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
+        if (dragging) {
+            drawCircle(accent, radius = 8.dp.toPx(), center = Offset(size.width * fraction, y))
+        }
+    }
+}
