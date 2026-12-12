@@ -2,7 +2,6 @@ package com.example.audioplayer.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,13 +39,11 @@ import kotlinx.coroutines.launch
  * Same controls as before - the dark mode switch, the "use the system theme again" button, the
  * sleep timer button, the version line and the build stamp. Nothing was added and nothing removed.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(context).collectAsState(initial = null)
-    val themeId by SettingsDataStore.getThemeIdFlow(context).collectAsState(initial = "concept")
     val systemDark = isSystemInDarkTheme()
     val darkMode = storedTheme ?: systemDark
 
@@ -93,22 +90,6 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
                     }
                 )
             }
-            Spacer(Modifier.height(14.dp))
-            Text("Theme", style = ZR7Theme.type.rowTitle)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    "concept" to "Concept",
-                    "editorial" to "Editorial",
-                    "industrial" to "Instrument"
-                ).forEach { (id, label) ->
-                    FilterChip(
-                        selected = themeId == id,
-                        onClick = { scope.launch { SettingsDataStore.saveThemeId(context, id) } },
-                        label = { Text(label) }
-                    )
-                }
-            }
             if (storedTheme != null) {
                 TextButton(
                     onClick = { scope.launch { SettingsDataStore.clearThemeMode(context) } },
@@ -154,30 +135,14 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     val tokens = ZR7Theme.tokens
-    val design = ZR7Theme.design
-    // A theme that groups with rules gets no filled card and no rounded box: the content sits on the
-    // page and a hairline underneath does the separating.
-    val ruled = design.containerStyle == ContainerStyle.RULE
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (ruled) {
-                    Modifier.drawBehind {
-                        val y = size.height - 0.5f
-                        drawLine(tokens.border, androidx.compose.ui.geometry.Offset(0f, y),
-                            androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1f)
-                    }
-                } else {
-                    Modifier.border(design.shape.border, tokens.border, RoundedCornerShape(design.shape.card))
-                }
-            ),
-        shape = RoundedCornerShape(if (ruled) 0.dp else design.shape.card),
-        colors = CardDefaults.cardColors(
-            containerColor = if (ruled) androidx.compose.ui.graphics.Color.Transparent else tokens.card
-        )
+            .border(1.dp, tokens.border, RoundedCornerShape(20.dp)),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = tokens.card)
     ) {
-        Column(Modifier.padding(if (ruled) 0.dp else 16.dp)) { content() }
+        Column(Modifier.padding(16.dp)) { content() }
     }
 }
 
