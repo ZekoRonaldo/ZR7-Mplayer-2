@@ -145,3 +145,134 @@ class MediaStoreScanner @Inject constructor(
         const val ALBUM_ART_BASE = "content://media/external/audio/albumart"
     }
 }
+
+
+/** What happened to one chosen folder in a scan. */
+enum class FolderState { SCANNED, EMPTY, UNAVAILABLE }
+
+data class FolderStatus(
+    val uri: String,
+    val state: FolderState,
+    val trackCount: Int
+)
+
+/** Everything one scan read, plus how each chosen folder went. */
+data class ScanResult(
+    val tracks: List<TrackEntity>,
+    val folders: List<FolderStatus>
+)
+
+/** The changes a scan is allowed to make to the stored library. */
+data class MergePlan(
+    val toInsert: List<TrackEntity>,
+    val idsToDelete: List<Long>,
+    val added: Int,
+    val updated: Int,
+    val keptMissing: Int,
+    val refused: Boolean,
+    val refusalReason: String?
+)
+
+/** What the library screen shows after a scan. */
+data class ScanReport(
+    val scannedCount: Int,
+    val added: Int,
+    val updated: Int,
+    val removed: Int,
+    val keptMissing: Int,
+    val folders: List<FolderStatus>,
+    val refused: Boolean,
+    val refusalReason: String?,
+    val message: String
+) {
+    companion object {
+        fun of(result: ScanResult, plan: MergePlan): ScanReport {
+            val unavailable = result.folders.filter { it.state == FolderState.UNAVAILABLE }
+            val empty = result.folders.filter { it.state == FolderState.EMPTY }
+            val message = when {
+                plan.refused -> plan.refusalReason ?: "Nothing was changed."
+                result.folders.isEmpty() -> "Scanned the whole device: ${plan.added} added, ${plan.updated} already there."
+                else -> buildString {
+                    append("Scanned ${result.folders.size - unavailable.size} of ${result.folders.size} folders: ")
+                    append("${plan.added} added, ${plan.updated} already there")
+                    if (plan.removed > 0) append(", ${plan.removed} removed")
+                    if (plan.keptMissing > 0) append(", ${plan.keptMissing} kept from before")
+                    append(".")
+                    if (unavailable.isNotEmpty()) append(" ${unavailable.size} folder(s) could not be read; their tracks were left alone.")
+                    if (empty.isNotEmpty()) append(" ${empty.size} folder(s) had no music in them.")
+                }
+            }
+            return ScanReport(
+                scannedCount = result.tracks.size,
+                added = plan.added,
+                updated = plan.updated,
+                removed = plan.idsToDelete.size,
+                keptMissing = plan.keptMissing,
+                folders = result.folders,
+                refused = plan.refused,
+                refusalReason = plan.refusalReason,
+                message = message
+            )
+        }
+    }
+}
+
+/**
+ * Decides what a scan may change.
+ *
+ * The rule this file exists to enforce: a track that the scan did not see is never taken out of the
+ * library unless the caller explicitly asked to prune, and even then a scan that would drop a large
+ * share of the library is refused outright rather than applied. A folder that fails to resolve
+ * produces no rows, which is indistinguishable from an empty folder, so the safe reading is always
+ * "keep what is stored".
+ */
+object LibraryMergePolicy {
+
+    /** Below this many stored tracks the guard stays out of the way: small libraries are normal. */
+    const val GUARD_MIN_STORED = 20
+
+    /** A pruning scan must keep at least this share of what is stored, or it is refused. */
+    const val GUARD_MIN_KEPT_FRACTION = 0.6
+
+    fun plan(existing: List<TrackEntity>, scanned: List<TrackEntity>, prune: Boolean): MergePlan {
+        val scannedByPath = LinkedHashMap<String, TrackEntity>()
+        scanned.forEach { scannedByPath[it.filePath] = it }
+        val existingByPath = existing.associateBy { it.filePath }
+
+        val added = scannedByPath.keys.count { it !in existingByPath }
+        val updated = scannedByPath.size - added
+        val missing = existing.filter { it.filePath !in scannedByPath }
+
+        val floor = (existing.size * GUARD_MIN_KEPT_FRACTION).toInt()
+        if (prune && existing.size >= GUARD_MIN_STORED && scannedByPath.size < floor) {
+            return MergePlan(
+                toInsert = emptyList(),
+                idsToDelete = emptyList(),
+                added = 0,
+                updated = 0,
+                keptMissing = missing.size,
+                refused = true,
+                refusalReason = "Scan found ${scannedByPath.size} tracks against ${existing.size} stored, " +
+                    "which is too few to trust. Nothing was changed and your library is intact."
+            )
+        }
+
+        val toInsert = scannedByPath.values.map { fresh ->
+            existingByPath[fresh.filePath]?.let { stored ->
+                fresh.copy(id = stored.id, isFavorite = stored.isFavorite)
+            } ?: fresh
+        }
+
+        val idsToDelete = if (prune) missing.map { it.id } else emptyList()
+
+        return MergePlan(
+            toInsert = toInsert,
+            idsToDelete = idsToDelete,
+            added = added,
+            updated = updated,
+            keptMissing = if (prune) 0 else missing.size,
+            refused = false,
+            refusalReason = null
+        )
+    }
+}
