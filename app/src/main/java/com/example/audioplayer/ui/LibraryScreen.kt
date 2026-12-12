@@ -190,7 +190,7 @@ private fun LibraryHeader(
     }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
         Text(
-            "Library",
+            panelHeading("Library"),
             style = ZR7Theme.type.headline,
         )
         if (countLabel.isNotEmpty()) {
@@ -221,9 +221,10 @@ private fun TrackRow(
     Row(
         modifier = Modifier.fillMaxWidth()
             .editorialRule()
+            .playingMark(isPlaying)
             .clip(RoundedCornerShape(editorialRadius(16.dp)))
             .background(
-                if (isPlaying && ZR7Theme.design.accentRole != AccentRole.RULE) ZR7Theme.tokens.accentSoft else Color.Transparent
+                if (isPlaying && ZR7Theme.design.accentRole == AccentRole.HIGHLIGHT) ZR7Theme.tokens.accentSoft else Color.Transparent
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -355,5 +356,4 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
         )
     }
 }
-
 
