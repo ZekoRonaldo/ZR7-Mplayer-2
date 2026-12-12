@@ -36,11 +36,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -109,7 +107,7 @@ fun LibraryScreen(viewModel: MainViewModel) {
                     onValueChange = viewModel::setSearchQuery,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(editorialRadius(16.dp)),
                     label = { Text("Search title, artist or album") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
@@ -193,7 +191,6 @@ private fun LibraryHeader(
         Text(
             "Library",
             style = ZR7Theme.type.headline,
-            fontWeight = FontWeight.SemiBold
         )
         if (countLabel.isNotEmpty()) {
             Text(
@@ -222,16 +219,17 @@ private fun TrackRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .editorialRule()
+            .clip(RoundedCornerShape(editorialRadius(16.dp)))
             .background(
-                if (isPlaying) ZR7Theme.tokens.accentSoft else Color.Transparent
+                if (isPlaying && ZR7Theme.design.accentRole != AccentRole.RULE) ZR7Theme.tokens.accentSoft else Color.Transparent
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)),
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true))),
             contentAlignment = Alignment.Center
         ) {
             if (track.albumArtUri != null) {
@@ -242,17 +240,7 @@ private fun TrackRow(
                     contentScale = ContentScale.Crop
                 )
             } else {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.linearGradient(
-                            artworkColors(
-                                track.filePath.ifEmpty { track.title + track.artist },
-                                ZR7Theme.design
-                            )
-                        )
-                    ),
-                    contentAlignment = Alignment.Center
-                ) {
+                ArtworkPlaceholder(track.filePath.ifEmpty { track.title + track.artist }, Modifier.fillMaxSize()) {
                     Icon(
                         Icons.Default.Album,
                         contentDescription = "Album artwork",
@@ -316,7 +304,7 @@ private fun SkeletonRows() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
+                    Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
                         .background(ZR7Theme.tokens.elevated.copy(alpha = alpha))
                 )
                 Spacer(Modifier.width(14.dp))
@@ -366,6 +354,5 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
         )
     }
 }
-
 
 
