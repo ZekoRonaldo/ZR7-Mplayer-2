@@ -338,8 +338,12 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     private fun connect() {
         if (controllerFuture != null) return
         connectAttempts += 1
+        // Plain startService, not startForegroundService: the service no longer posts a hand-built
+        // notification, so Media3 promotes it to the foreground when playback starts. Starting it
+        // in the foreground would demand a startForeground() within five seconds that nothing is
+        // standing by to make.
         try {
-            ContextCompat.startForegroundService(
+            ContextCompat.startService(
                 appContext,
                 Intent(appContext, PlaybackService::class.java)
             )
@@ -452,4 +456,5 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         else -> "UNKNOWN($state)"
     }
 }
+
 
