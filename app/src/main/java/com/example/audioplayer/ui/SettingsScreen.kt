@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,7 +124,8 @@ fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {})
         SettingsCard {
             Text("Music folders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
-            val folders by viewModel.musicFolders.collectAsState()
+            val foldersFlow = remember(viewModel) { viewModel.musicFolders() }
+            val folders by foldersFlow.collectAsState(initial = emptyList())
             Text(
                 if (folders.isEmpty()) "Scanning the whole device"
                 else "Scanning ${'$'}{folders.size} folder" + if (folders.size == 1) "" else "s",
