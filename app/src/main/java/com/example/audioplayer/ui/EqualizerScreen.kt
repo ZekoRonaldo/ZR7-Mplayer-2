@@ -78,7 +78,7 @@ fun EqualizerScreen() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                containerColor = ZR7Theme.tokens.elevated
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -140,7 +140,7 @@ fun EqualizerScreen() {
                     Text(
                         formatDecibels(level),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ZR7Theme.tokens.textMuted
                     )
                 }
                 Slider(
@@ -157,7 +157,7 @@ fun EqualizerScreen() {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                containerColor = ZR7Theme.tokens.elevated
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -180,7 +180,7 @@ fun EqualizerScreen() {
                 Text(
                     "Strength ${bassBoostStrength / 10}%",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ZR7Theme.tokens.textMuted
                 )
                 Slider(
                     value = bassBoostStrength.toFloat(),
@@ -191,7 +191,7 @@ fun EqualizerScreen() {
                 Text(
                     "Bass enhancement is available when supported by the device audio effects.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ZR7Theme.tokens.textMuted
                 )
             }
         }
@@ -206,8 +206,8 @@ fun EqualizerScreen() {
  */
 @Composable
 private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
+    val lineColor = ZR7Theme.tokens.accent
+    val gridColor = ZR7Theme.tokens.textMuted.copy(alpha = 0.25f)
     Canvas(Modifier.fillMaxWidth().height(130.dp)) {
         val midY = size.height / 2f
         drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.dp.toPx())
