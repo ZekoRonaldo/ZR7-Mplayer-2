@@ -195,7 +195,7 @@ data class ScanReport(
                 else -> buildString {
                     append("Scanned ${result.folders.size - unavailable.size} of ${result.folders.size} folders: ")
                     append("${plan.added} added, ${plan.updated} already there")
-                    if (plan.removed > 0) append(", ${plan.removed} removed")
+                    if (plan.idsToDelete.isNotEmpty()) append(", ${plan.idsToDelete.size} removed")
                     if (plan.keptMissing > 0) append(", ${plan.keptMissing} kept from before")
                     append(".")
                     if (unavailable.isNotEmpty()) append(" ${unavailable.size} folder(s) could not be read; their tracks were left alone.")
