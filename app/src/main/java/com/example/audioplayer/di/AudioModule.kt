@@ -39,10 +39,13 @@ object AudioModule {
         return AudioEffectController.getInstance(context)
     }
 
+    /**
+     * Handed out unbound, for the same reason as the effect controller: the session id does not
+     * exist yet here. The Now Playing screen attaches it to the session the player reports.
+     */
     @Provides
     @Singleton
-    fun provideVisualizerReader(@ApplicationContext context: Context, exoPlayer: ExoPlayerWrapper): VisualizerReader {
-        val sessionId = exoPlayer.player.audioSessionId
-        return VisualizerReader.getInstance(context, sessionId)
+    fun provideVisualizerReader(): VisualizerReader {
+        return VisualizerReader.getInstance()
     }
 }
