@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -237,7 +238,14 @@ private fun TrackRow(
                 )
             } else {
                 Box(
-                    Modifier.fillMaxSize().background(ZR7Theme.tokens.elevated),
+                    Modifier.fillMaxSize().background(
+                        Brush.linearGradient(
+                            trackGradient(
+                                track.filePath.ifEmpty { track.title + track.artist },
+                                ZR7Theme.isDark
+                            )
+                        )
+                    ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
