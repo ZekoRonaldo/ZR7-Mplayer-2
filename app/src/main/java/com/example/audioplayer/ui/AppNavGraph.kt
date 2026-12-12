@@ -125,7 +125,7 @@ fun AppNavGraph() {
                 PlaylistScreen(viewModel, onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") })
             }
             composable(Screens.Equalizer) { EqualizerScreen() }
-            composable(Screens.Settings) { SettingsScreen(onSleepTimerClick = { navController.navigate(Screens.SleepTimer) }) }
+            composable(Screens.Settings) { SettingsScreen(viewModel = viewModel, onSleepTimerClick = { navController.navigate(Screens.SleepTimer) }) }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
             composable(
                 route = "${Screens.PlaylistDetail}/{playlistId}",
