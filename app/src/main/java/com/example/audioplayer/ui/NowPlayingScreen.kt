@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.VisualizerReader
@@ -343,15 +344,26 @@ private fun ArtworkPanel(uri: String?, seed: String) {
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
-            Image(painter = rememberAsyncImagePainter(uri), contentDescription = "Album artwork",
+            val painter = rememberAsyncImagePainter(uri)
+            Image(painter = painter, contentDescription = "Album artwork",
                 modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else ArtworkPlaceholder(seed, Modifier.fillMaxSize()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
-                    tint = ZR7Theme.tokens.textMuted)
-                Spacer(Modifier.height(10.dp))
-                Text("No artwork", style = MaterialTheme.typography.labelMedium, color = ZR7Theme.tokens.textMuted)
+            if (editorial && painter.state is AsyncImagePainter.State.Error) {
+                FullArtworkPlaceholder(seed)
             }
+        } else {
+            FullArtworkPlaceholder(seed)
+        }
+    }
+}
+
+@Composable
+private fun FullArtworkPlaceholder(seed: String) {
+    ArtworkPlaceholder(seed, Modifier.fillMaxSize()) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
+                tint = ZR7Theme.tokens.textMuted.copy(alpha = 0.85f))
+            Spacer(Modifier.height(10.dp))
+            Text("No artwork", style = MaterialTheme.typography.labelMedium, color = ZR7Theme.tokens.textMuted)
         }
     }
 }
@@ -475,7 +487,6 @@ private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
-
 
 
 

@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -427,7 +428,9 @@ internal fun ArtworkPlaceholder(
     val flat = design.artworkStyle == ArtworkStyle.FLAT
     Box(
         modifier = modifier.then(
-            if (flat) Modifier.background(design.palette.elevated)
+            if (flat) Modifier.background(
+                design.palette.accent.copy(alpha = 0.12f).compositeOver(design.palette.elevated)
+            )
             else Modifier.background(conceptBrush ?: Brush.linearGradient(artworkColors(seed, design)))
         ),
         contentAlignment = Alignment.Center
