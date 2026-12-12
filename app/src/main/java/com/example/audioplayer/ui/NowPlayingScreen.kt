@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -13,9 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Pause
@@ -50,6 +54,7 @@ import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.lyrics.LyricsRepository
 
+
 @Composable
 fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val context = LocalContext.current
@@ -57,6 +62,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     // keeps the in-process player the service owns. Transport and state go through the view model.
     val player = remember(context) { ExoPlayerWrapper.getInstance(context) }
     val visualizer = remember(player) { VisualizerReader.getInstance(context, player.player.audioSessionId) }
+
 
     // Visualizer reads the audio session, which Android only allows with RECORD_AUDIO.
     var hasVisualizerPermission by remember {
@@ -75,6 +81,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     }
     val lyricsRepository = remember(context) { LyricsRepository(context.applicationContext) }
 
+
     val playbackState by viewModel.playbackState.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
     val durationMs by viewModel.durationMs.collectAsState()
@@ -82,6 +89,10 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val lyrics by lyricsRepository.currentLyrics.collectAsState()
     val isLyricsLoading by lyricsRepository.isLoading.collectAsState()
     val lyricsSource by lyricsRepository.lyricsSource.collectAsState()
+    val isLyricsSynced by lyricsRepository.isSynced.collectAsState()
+    val diagnostics by viewModel.diagnostics.collectAsState()
+    val captureFrames by visualizer.frames.collectAsState()
+
 
     val currentTrack = when (val state = playbackState) {
         is PlaybackState.Playing -> state.track
@@ -90,10 +101,12 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
         else -> track
     }
 
+
     LaunchedEffect(currentTrack?.id) {
         if (currentTrack != null) lyricsRepository.loadLyricsForTrack(currentTrack)
         else lyricsRepository.clear()
     }
+
 
     LaunchedEffect(visualizer, hasVisualizerPermission) {
         if (!hasVisualizerPermission) return@LaunchedEffect
@@ -105,12 +118,14 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
         }
     }
 
+
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text("Now Playing", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(20.dp))
+
 
         Box(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -128,10 +143,12 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             }
         }
 
+
         Spacer(Modifier.height(20.dp))
         Text(currentTrack?.title ?: "No track selected", style = MaterialTheme.typography.headlineSmall, maxLines = 1)
         Text(currentTrack?.artist ?: "Choose music from your library", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
+
 
         Slider(
             value = positionMs.coerceIn(0L, durationMs.coerceAtLeast(1L)).toFloat(),
@@ -144,6 +161,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             Text(formatMs(durationMs), style = MaterialTheme.typography.labelSmall)
         }
 
+
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             IconButton(onClick = { viewModel.seekToPrevious() }) { Icon(Icons.Default.SkipPrevious, "Previous") }
             IconButton(onClick = {
@@ -154,12 +172,23 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
             IconButton(onClick = { viewModel.seekToNext() }) { Icon(Icons.Default.SkipNext, "Next") }
         }
 
+
         Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text("Visualizer", style = MaterialTheme.typography.titleMedium)
                 VisualizerCanvas(waveform)
             }
         }
+
+
+        Text(
+            text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
+                "vis=${visualizer.attachedSessionId} frames=$captureFrames",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
 
         Card(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
             Column(Modifier.padding(16.dp)) {
@@ -168,6 +197,13 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 when {
                     isLyricsLoading -> Text("Loading lyrics…")
                     lyrics.isEmpty() -> Text("No lyrics available for this track.")
+                    !isLyricsSynced -> Column(
+                        Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState())
+                    ) {
+                        lyrics.forEach { lyric ->
+                            Text(lyric.text, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                     else -> {
                         val line = lyrics.lastOrNull { it.timeMs <= positionMs }
                         Text(line?.text ?: lyrics.first().text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
@@ -177,6 +213,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
         }
     }
 }
+
 
 @Composable
 private fun VisualizerCanvas(waveform: ByteArray) {
@@ -197,8 +234,8 @@ private fun VisualizerCanvas(waveform: ByteArray) {
     }
 }
 
+
 private fun formatMs(ms: Long): String {
     val safe = ms.coerceAtLeast(0L)
     return String.format("%02d:%02d", safe / 60_000, (safe / 1_000) % 60)
 }
-
