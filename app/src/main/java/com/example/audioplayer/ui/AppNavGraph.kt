@@ -42,7 +42,11 @@ fun AppNavGraph() {
         bottomBar = {
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
-                NavigationBar {
+                NavigationBar(
+                    containerColor = ZR7Theme.tokens.card,
+                    contentColor = ZR7Theme.tokens.textMuted,
+                    tonalElevation = 0.dp
+                ) {
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Library,
                         onClick = { navController.navigateTo(Screens.Library) },
@@ -94,3 +98,4 @@ fun AppNavGraph() {
 private fun androidx.navigation.NavController.navigateTo(route: String) {
     navigate(route) { launchSingleTop = true }
 }
+
