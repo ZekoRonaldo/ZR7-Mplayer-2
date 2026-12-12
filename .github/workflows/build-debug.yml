@@ -47,6 +47,21 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon --stacktrace testDebugUnitTest
 
+      # When a unit test fails, the log viewer only shows the tail of Gradle's stack trace. This
+      # puts the failing test names and messages on the run summary, where they can be read.
+      - name: Summarise failing unit tests
+        if: failure()
+        run: |
+          {
+            echo "## Failing unit tests"
+            for f in app/build/test-results/testDebugUnitTest/*.xml; do
+              [ -e "$f" ] || continue
+              echo "### $f"
+              grep -o 'testcase name="[^"]*"' "$f" | sed 's/testcase name=/test: /' | head -20
+              grep -o 'failure message="[^"]*"' "$f" | head -20
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

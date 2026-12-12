@@ -1,5 +1,8 @@
 package com.example.audioplayer.ui
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
@@ -25,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +46,7 @@ import kotlinx.coroutines.launch
  * sleep timer button, the version line and the build stamp. Nothing was added and nothing removed.
  */
 @Composable
-fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
+fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(context).collectAsState(initial = null)
@@ -118,6 +122,70 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
 
         Spacer(Modifier.height(14.dp))
         SettingsCard {
+            Text("Music folders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            val foldersFlow = remember(viewModel) { viewModel.musicFolders() }
+            val folders by foldersFlow.collectAsState(initial = emptyList())
+            Text(
+                if (folders.isEmpty()) "Scanning the whole device"
+                else "Scanning ${'$'}{folders.size} folder" + if (folders.size == 1) "" else "s",
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                if (folders.isEmpty())
+                    "Nothing chosen yet, so a scan reads every music file on the device."
+                else
+                    "A scan reads only these folders. Tracks outside them are left alone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+            val picker = rememberLauncherForActivityResult(
+                ActivityResultContracts.OpenDocumentTree()
+            ) { uri ->
+                if (uri != null) {
+                    // Without this the grant dies with the process and the folder would come back
+                    // as unreadable on the next scan.
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                    viewModel.addMusicFolder(uri.toString())
+                }
+            }
+            folders.forEach { folder ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .editorialRule().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        readableFolder(folder),
+                        modifier = Modifier.weight(1f),
+                        style = ZR7Theme.type.rowTitle
+                    )
+                    TextButton(onClick = { viewModel.removeMusicFolder(folder) }) {
+                        Text("Remove")
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { picker.launch(null) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Add a folder")
+            }
+            if (folders.isNotEmpty()) {
+                Text(
+                    "Removing a folder keeps its tracks. The next scan follows the folders that are left.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
             Text("Playback", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -159,4 +227,25 @@ private fun formatBuildTime(epochMillis: String): String {
     val millis = epochMillis.toLongOrNull() ?: return epochMillis
     val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
     return format.format(java.util.Date(millis))
+}
+
+
+/**
+ * A chosen folder as a person reads it: the volume, then the path inside it.
+ *
+ * The stored value is a tree URI, which is unreadable on screen, so this turns
+ * "content://com.android.externalstorage.documents/tree/primary%3AMusic%2FRock" into
+ * "Internal storage / Music/Rock".
+ */
+internal fun readableFolder(treeUri: String): String {
+    val decoded = android.net.Uri.decode(treeUri)
+    val tail = decoded.substringAfter("/tree/", decoded)
+    val volume = tail.substringBefore(':')
+    val path = tail.substringAfter(':', "")
+    val where = when {
+        volume == "primary" -> "Internal storage"
+        volume.isBlank() -> "Folder"
+        else -> volume.replaceFirstChar { it.uppercase() }
+    }
+    return if (path.isBlank()) where else "$where / $path"
 }

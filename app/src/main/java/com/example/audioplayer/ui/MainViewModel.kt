@@ -19,6 +19,7 @@ import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -124,6 +125,30 @@ class MainViewModel @Inject constructor(
     /** The result of the last scan, shown on the library screen. */
     private val _scanReport = MutableStateFlow<ScanReport?>(null)
     val scanReport: StateFlow<ScanReport?> = _scanReport.asStateFlow()
+
+    /** The folders the user chose to scan. An empty list means the whole device. */
+    /**
+     * The folders the user chose to scan, read when a screen asks for them rather than when the
+     * view model is built: reading them opens a preferences file, which nothing should touch until
+     * something is actually showing the list.
+     */
+    fun musicFolders(): Flow<List<String>> = MusicFolderStore.getFoldersFlow(context)
+
+    /** Adds a folder the user picked, then scans so the choice has an effect right away. */
+    fun addMusicFolder(treeUri: String) {
+        viewModelScope.launch {
+            MusicFolderStore.add(context, treeUri)
+            scanLibrary()
+        }
+    }
+
+    /**
+     * Forgets a folder without touching the library. Removing the last one puts the app back on
+     * whole-device scans; nothing is deleted here, and the next scan is the guarded one.
+     */
+    fun removeMusicFolder(treeUri: String) {
+        viewModelScope.launch { MusicFolderStore.remove(context, treeUri) }
+    }
 
 
     /**
