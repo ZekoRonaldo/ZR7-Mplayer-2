@@ -1,6 +1,12 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,18 +16,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,15 +56,14 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
         Text(
-            "Settings",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
+            panelHeading("Settings"),
+            style = ZR7Theme.type.headline,
             modifier = Modifier.padding(start = 4.dp)
         )
         Text(
             "Appearance, playback and this build",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ZR7Theme.tokens.textMuted,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
 
@@ -79,7 +81,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
                     Text(
                         if (storedTheme == null) "Following the system setting" else "Set here",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ZR7Theme.tokens.textMuted
                     )
                 }
                 Switch(
@@ -88,6 +90,21 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
                         scope.launch { SettingsDataStore.saveThemeMode(context, dark) }
                     }
                 )
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Theme", style = ZR7Theme.type.rowTitle)
+            listOf("concept" to "Concept").forEach { (id, label) ->
+                val selected = ZR7Theme.design.id == id
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = selected, role = Role.RadioButton,
+                            onClick = { scope.launch { SettingsDataStore.saveThemeId(context, id) } })
+                        .editorialRule().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.RadioButton(selected = selected, onClick = null)
+                    Text(label, modifier = Modifier.padding(start = 12.dp), style = ZR7Theme.type.rowTitle)
+                }
             }
             if (storedTheme != null) {
                 TextButton(
@@ -106,7 +123,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             Text(
                 "Stop playback after a set time.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = ZR7Theme.tokens.textMuted
             )
             Spacer(Modifier.height(12.dp))
             Button(onClick = onSleepTimerClick, modifier = Modifier.fillMaxWidth()) {
@@ -123,7 +140,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
             Text(
                 "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
@@ -133,15 +150,7 @@ fun SettingsScreen(onSleepTimerClick: () -> Unit = {}) {
 /** One group of settings, on the same surface and corner radius the rest of the app uses. */
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-        )
-    ) {
-        Column(Modifier.padding(16.dp)) { content() }
-    }
+    DesignGroup(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, ZR7Theme.tokens.border)) { content() }
 }
 
 
