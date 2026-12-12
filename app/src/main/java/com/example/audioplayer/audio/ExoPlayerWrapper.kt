@@ -141,7 +141,9 @@ class ExoPlayerWrapper private constructor(
 
     fun loadTrack(track: Track, autoPlay: Boolean = true) {
         if (autoPlay) {
-            ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
+            // startService, not startForegroundService: Media3 promotes the session service to the
+            // foreground itself when playback starts, through its own media notification.
+            ContextCompat.startService(context, Intent(context, PlaybackService::class.java))
         }
         val mediaItem = track.toMediaItem()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory)
@@ -234,4 +236,5 @@ class ExoPlayerWrapper private constructor(
         }
     }
 }
+
 
