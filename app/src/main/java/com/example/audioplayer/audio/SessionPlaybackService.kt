@@ -1,7 +1,10 @@
 package com.example.audioplayer.audio
 
+import android.app.PendingIntent
+import android.content.Intent
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import com.example.audioplayer.ui.MainActivity
 import com.example.audioplayer.widget.WidgetUpdater
 
 /**
@@ -27,13 +30,37 @@ class SessionPlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val wrapper = ExoPlayerWrapper.getInstance(applicationContext)
-        mediaSession = MediaSession.Builder(this, wrapper.player).build()
+        mediaSession = MediaSession.Builder(this, wrapper.player)
+            // Media3 builds the media notification's content intent from the session activity
+            // (DefaultMediaNotificationProvider calls setContentIntent(session.getSessionActivity())),
+            // so with none set the notification and its lock-screen twin open nothing at all.
+            .setSessionActivity(openApp())
+            .build()
         // Pick up a sleep timer that was still running when the app last closed.
         SleepTimerManager.getInstance(applicationContext, wrapper).restore()
         WidgetUpdater.start(this)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+
+    /**
+     * Where a tap on the notification lands: the app's own launcher activity.
+     *
+     * SINGLE_TOP and CLEAR_TOP keep the task that is already running, so he comes back to the screen
+     * he left - Now Playing if that is where he was - instead of a second instance starting cold at
+     * the library.
+     */
+    private fun openApp(): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    }
 
     override fun onDestroy() {
         mediaSession?.release()
