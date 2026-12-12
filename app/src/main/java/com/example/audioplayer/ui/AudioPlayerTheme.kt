@@ -367,6 +367,19 @@ fun GroupContainer(
     }
 }
 
+
+/**
+ * The surface a group of controls sits on.
+ *
+ * Transparent for a theme that groups with rules: the page shows through and the hairline does the
+ * separating, which is the difference between a card theme and a ruled one.
+ */
+@Composable
+fun groupSurface(): Color {
+    val design = ZR7Theme.design
+    return if (design.containerStyle == ContainerStyle.RULE) Color.Transparent else design.palette.card
+}
+
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
