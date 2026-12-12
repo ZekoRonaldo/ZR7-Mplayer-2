@@ -3,7 +3,6 @@ package com.example.audioplayer.audio
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -338,9 +337,12 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     private fun connect() {
         if (controllerFuture != null) return
         connectAttempts += 1
+        // Plain startService, not startForegroundService: the service no longer posts a hand-built
+        // notification, so Media3 promotes it to the foreground when playback starts. Starting it
+        // in the foreground would demand a startForeground() within five seconds that nothing is
+        // standing by to make.
         try {
-            ContextCompat.startForegroundService(
-                appContext,
+            appContext.startService(
                 Intent(appContext, PlaybackService::class.java)
             )
         } catch (error: RuntimeException) {

@@ -30,10 +30,34 @@ class VisualizerReader private constructor() {
     private var boundSessionId: Int = 0
     private var enabled = false
 
+    /** The rate capture was started at, in milliHertz, 0 until it starts. */
+    @Volatile
+    private var captureRateMilliHz = 0
+
+    /** What Visualizer.setEnabled returned last: it reports failure through this value, not a throw. */
+    @Volatile
+    private var lastEnableStatus = Int.MIN_VALUE
+
     private val _frames = MutableStateFlow(0)
 
     /** How many captures have arrived, so the screen can show that data is really flowing. */
     val frames: StateFlow<Int> = _frames.asStateFlow()
+
+    private val _callbacks = MutableStateFlow(0)
+
+    /**
+     * Every waveform callback, counted even while the reader is disabled.
+     *
+     * Together with [frames] this separates "no audio is arriving at all" from "audio arrives and
+     * is being discarded", which are different bugs on the device.
+     */
+    val callbacks: StateFlow<Int> = _callbacks.asStateFlow()
+
+    /** The capture rate in milliHertz, 0 before capture starts. */
+    val captureRate: Int get() = captureRateMilliHz
+
+    /** The status Visualizer.setEnabled returned last, so the screen can name the failure. */
+    val enableStatus: Int get() = lastEnableStatus
 
     /** The session the effect is attached to, 0 when it is not attached. */
     val attachedSessionId: Int get() = boundSessionId
@@ -74,7 +98,11 @@ class VisualizerReader private constructor() {
 
     fun setEnabled(enabled: Boolean) {
         this.enabled = enabled
-        try { visualizer?.enabled = enabled } catch (_: RuntimeException) { }
+        lastEnableStatus = try {
+            visualizer?.setEnabled(enabled) ?: STATUS_NOT_BOUND
+        } catch (_: RuntimeException) {
+            STATUS_THREW
+        }
         if (!enabled) {
             _waveform.value = ByteArray(0)
             _fft.value = ByteArray(0)
@@ -84,6 +112,7 @@ class VisualizerReader private constructor() {
 
     fun startCapture() {
         val effect = visualizer ?: return
+        captureRateMilliHz = Visualizer.getMaxCaptureRate() / 2
         try {
             effect.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(
@@ -91,6 +120,7 @@ class VisualizerReader private constructor() {
                     waveform: ByteArray,
                     samplingRate: Int
                 ) {
+                    _callbacks.value = _callbacks.value + 1
                     if (enabled) {
                         _waveform.value = waveform.copyOf()
                         _frames.value = _frames.value + 1
@@ -105,9 +135,10 @@ class VisualizerReader private constructor() {
                 ) {
                     if (enabled) _fft.value = fft.copyOf()
                 }
-            }, Visualizer.getMaxCaptureRate() / 2, true, true)
-            effect.enabled = enabled
+            }, captureRateMilliHz, true, true)
+            lastEnableStatus = effect.setEnabled(enabled)
         } catch (_: RuntimeException) {
+            lastEnableStatus = STATUS_THREW
             setEnabled(false)
         }
     }
@@ -127,13 +158,21 @@ class VisualizerReader private constructor() {
         visualizer = null
         boundSessionId = 0
         enabled = false
+        captureRateMilliHz = 0
         _frames.value = 0
+        _callbacks.value = 0
         _waveform.value = ByteArray(0)
         _fft.value = ByteArray(0)
     }
 
 
     companion object {
+        /** setEnabled was asked for while no visualizer was attached. */
+        private const val STATUS_NOT_BOUND = -100
+
+        /** The platform threw from setEnabled or setDataCaptureListener. */
+        private const val STATUS_THREW = -101
+
         @Volatile
         private var instance: VisualizerReader? = null
 
@@ -156,6 +195,28 @@ internal fun needsRebind(boundSessionId: Int, requestedSessionId: Int): Boolean 
     requestedSessionId != 0 && requestedSessionId != boundSessionId
 
 
+/**
+ * What a Visualizer status code means, for the on-screen line.
+ *
+ * Visualizer reports failure through setEnabled's return value instead of throwing, so a silent
+ * visualizer and a refused one look identical unless this is shown.
+ */
+internal fun visualizerStatusName(status: Int): String = when (status) {
+    Visualizer.SUCCESS -> "SUCCESS"
+    Visualizer.ERROR -> "ERROR"
+    Visualizer.ERROR_NO_INIT -> "NO_INIT"
+    Visualizer.ERROR_BAD_VALUE -> "BAD_VALUE"
+    Visualizer.ERROR_INVALID_OPERATION -> "INVALID_OP"
+    -6 -> "NO_MEMORY"
+    -9 -> "DEAD_OBJECT"
+    -100 -> "NOT_BOUND"
+    -101 -> "THREW"
+    Int.MIN_VALUE -> "NEVER"
+    else -> "status=$status"
+}
+
+
 /** Signed amplitude of each capture byte, -1..1, with silence (0x80) sitting at zero. */
 internal fun waveformAmplitudes(waveform: ByteArray): FloatArray =
     FloatArray(waveform.size) { index -> ((waveform[index].toInt() and 0xFF) - 128) / 128f }
+
