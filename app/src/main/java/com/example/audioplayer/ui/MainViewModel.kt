@@ -1,11 +1,14 @@
 package com.example.audioplayer.ui
 
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.ScanReport
+import com.example.audioplayer.data.SettingsDataStore
 import com.example.audioplayer.data.PlaylistEntity
 import com.example.audioplayer.data.PlaylistRepository
 import com.example.audioplayer.data.PlaylistTrackCrossRef
@@ -14,6 +17,7 @@ import com.example.audioplayer.domain.Track
 import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,7 +35,8 @@ class MainViewModel @Inject constructor(
     private val trackRepository: TrackRepository,
     private val exoPlayer: PlaybackController,
     private val mediaStoreScanner: MediaStoreScanner,
-    private val playlistRepository: PlaylistRepository
+    private val playlistRepository: PlaylistRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
 
@@ -116,13 +121,44 @@ class MainViewModel @Inject constructor(
     }
 
 
-    /** Reads the device library from MediaStore and replaces what is stored locally. */
+    /** The result of the last scan, shown on the library screen. */
+    private val _scanReport = MutableStateFlow<ScanReport?>(null)
+    val scanReport: StateFlow<ScanReport?> = _scanReport.asStateFlow()
+
+
+    /**
+     * Reads the device library - the whole device, or only the folders the user chose - and merges
+     * it into what is stored.
+     *
+     * A scan over chosen folders never removes a track: rows the scan did not see may belong to a
+     * folder whose permission lapsed, and that must not cost the user his library. A whole-device
+     * scan may remove tracks that are gone, but only when it passes the size guard, and a refused
+     * scan leaves everything exactly as it was and says so.
+     */
     fun scanLibrary() {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val scanned = mediaStoreScanner.scan()
-                trackRepository.replaceAllTracks(scanned)
+                val folders = SettingsDataStore.getMusicFoldersOnce(context)
+                val result = if (folders.isEmpty()) {
+                    mediaStoreScanner.scan()
+                } else {
+                    mediaStoreScanner.scanFolders(folders)
+                }
+                val plan = trackRepository.mergeTracks(result.tracks, prune = folders.isEmpty())
+                _scanReport.value = ScanReport.of(result, plan)
+            } catch (failure: Exception) {
+                _scanReport.value = ScanReport(
+                    scannedCount = 0,
+                    added = 0,
+                    updated = 0,
+                    removed = 0,
+                    keptMissing = 0,
+                    folders = emptyList(),
+                    refused = true,
+                    refusalReason = "The scan could not run, so your library was left alone.",
+                    message = "The scan could not run, so your library was left alone."
+                )
             } finally {
                 _isLoading.value = false
             }
