@@ -62,7 +62,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = ZR7Theme.tokens.card
+                containerColor = groupSurface()
             )
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -180,6 +180,7 @@ internal fun SectionLabel(text: String) {
         modifier = Modifier.padding(start = 4.dp)
     )
 }
+
 
 
 
