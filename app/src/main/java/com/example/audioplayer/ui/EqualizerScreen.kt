@@ -205,14 +205,14 @@ fun EqualizerScreen() {
  * player is not actually applying.
  */
 @Composable
-private fun EqualizerCurve(levels: List<Int>, enabled: Boolean) {
+private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
     val lineColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)
     Canvas(Modifier.fillMaxWidth().height(130.dp)) {
         val midY = size.height / 2f
         drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.dp.toPx())
         if (levels.isEmpty()) return@Canvas
-        val shown = if (enabled) levels else levels.map { 0 }
+        val shown = if (enabled) levels.toList() else List(levels.size) { 0 }
         val stepX = size.width / (shown.size - 1).coerceAtLeast(1)
         val amplitude = (size.height / 2f) * 0.85f
         val points = shown.mapIndexed { index, level ->
