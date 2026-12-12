@@ -46,7 +46,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
     ) {
         Text(
             "Playlists",
-            style = MaterialTheme.typography.headlineMedium,
+            style = ZR7Theme.type.headline,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -174,10 +174,11 @@ private fun PlaylistCard(
 internal fun SectionLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
+        style = ZR7Theme.type.sectionLabel,
         fontWeight = FontWeight.Medium,
         color = ZR7Theme.tokens.textMuted,
         modifier = Modifier.padding(start = 4.dp)
     )
 }
+
 
