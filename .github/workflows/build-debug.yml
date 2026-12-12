@@ -44,24 +44,14 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
 
-      # Kotlin's errors scroll past in the log viewer. Put them on the summary instead.
+      # Kotlin's errors scroll past in the log viewer. Put the tail of the build on the summary.
       - name: Summarise build errors
         if: failure()
         run: |
-          {
-            echo "## Build errors"
-            echo '```'
-            grep -E '^e: |error:|FAILURE|What went wrong' build.log | head -40
-            echo '```'
-            echo "## Last lines"
-            echo '```'
-            tail -40 build.log
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-          # Also surface the first few as annotations, which the checks page shows inline.
-          grep -E '^e: ' build.log | head -3 | while IFS= read -r line; do
-            echo "::error::$line"
-          done
+          echo "## Build log tail" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -60 build.log >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run unit tests
         run: gradle --no-daemon --stacktrace testDebugUnitTest
