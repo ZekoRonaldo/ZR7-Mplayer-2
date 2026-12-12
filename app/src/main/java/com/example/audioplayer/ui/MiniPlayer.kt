@@ -1,6 +1,12 @@
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -42,69 +48,79 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
         is PlaybackState.Paused -> state.track
         is PlaybackState.Buffering -> state.track
         else -> null
-    } ?: return
+    }
 
-    Surface(Modifier.fillMaxWidth(), color = ZR7Theme.tokens.card) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(ZR7Theme.tokens.accentSoft)
-                .clickable(onClick = onOpenNowPlaying)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                if (track.albumArtUri != null) {
-                    Image(
-                        painter = rememberAsyncImagePainter(track.albumArtUri),
-                        contentDescription = "Album artwork",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
+    // The bar slides in when something starts playing and leaves the same way, instead of the
+    // bottom of the screen jumping.
+    AnimatedVisibility(
+        visible = track != null,
+        enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180)),
+        exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(animationSpec = tween(140))
+    ) {
+        if (track != null) {
+            Surface(Modifier.fillMaxWidth(), color = ZR7Theme.tokens.card) {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(ZR7Theme.tokens.accentSoft)
+                        .clickable(onClick = onOpenNowPlaying)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
-                        Modifier.fillMaxSize().background(ZR7Theme.tokens.elevated),
+                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
+                        if (track.albumArtUri != null) {
+                            Image(
+                                painter = rememberAsyncImagePainter(track.albumArtUri),
+                                contentDescription = "Album artwork",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(
+                                Modifier.fillMaxSize().background(ZR7Theme.tokens.elevated),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Album,
+                                    contentDescription = "Album artwork",
+                                    tint = ZR7Theme.tokens.textMuted
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            track.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            track.artist,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    IconButton(onClick = viewModel::togglePlayback) {
                         Icon(
-                            Icons.Default.Album,
-                            contentDescription = "Album artwork",
-                            tint = ZR7Theme.tokens.textMuted
+                            imageVector = if (playbackState is PlaybackState.Playing) {
+                                Icons.Default.Pause
+                            } else {
+                                Icons.Default.PlayArrow
+                            },
+                            contentDescription = "Play or pause",
+                            tint = ZR7Theme.tokens.accent
                         )
                     }
                 }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    track.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    track.artist,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            IconButton(onClick = viewModel::togglePlayback) {
-                Icon(
-                    imageVector = if (playbackState is PlaybackState.Playing) {
-                        Icons.Default.Pause
-                    } else {
-                        Icons.Default.PlayArrow
-                    },
-                    contentDescription = "Play or pause",
-                    tint = ZR7Theme.tokens.accent
-                )
             }
         }
     }
