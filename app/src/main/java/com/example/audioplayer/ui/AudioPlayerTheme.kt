@@ -39,7 +39,13 @@ data class ZR7Palette(
     /** The wash painted behind the page, if the theme has one. */
     val washStart: Color? = null,
     val washEnd: Color? = null
-)
+) {
+    /** The end of the wash, or the accent when the theme has no wash. Never null. */
+    val washEndColor: Color get() = washEnd ?: accent
+
+    /** The start of the wash, or the page when the theme has no wash. Never null. */
+    val washStartColor: Color get() = washStart ?: page
+}
 
 @Immutable
 data class ZR7Shape(
