@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.animation.AnimatedVisibility
