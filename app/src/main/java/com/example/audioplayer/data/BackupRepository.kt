@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.audioplayer.domain.LibraryBackup
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -93,8 +94,18 @@ class BackupRepository @Inject constructor(
         }.getOrNull()
     }
 
-    /** Puts a snapshot back: playlists beside any that already exist, favourites on their tracks. */
+    /**
+     * Puts a snapshot back: playlists beside any that already exist, favourites on their tracks.
+     *
+     * The whole restore runs in one database transaction. If anything fails partway, the transaction
+     * is rolled back and he is left with exactly the library he had before, not half of the backup
+     * and half of the old state.
+     */
     suspend fun restore(snapshot: LibraryBackup.Snapshot): RestoreReport = withContext(Dispatchers.IO) {
+        db.withTransaction { restoreInside(snapshot) }
+    }
+
+    private suspend fun restoreInside(snapshot: LibraryBackup.Snapshot): RestoreReport {
         val tracks = db.trackDao().getAllTracksOnce()
         val known = tracks.map { LibraryBackup.KnownTrack(it.filePath, it.title, it.durationMs) }
         var missing = 0
@@ -133,7 +144,7 @@ class BackupRepository @Inject constructor(
             }
         }
 
-        RestoreReport(
+        return RestoreReport(
             playlistsCreated = created,
             tracksRestored = restored,
             tracksMissing = missing,
