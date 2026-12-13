@@ -55,29 +55,12 @@ interface PlaybackController {
     fun seekTo(positionMs: Long)
 
 
-    /**
-     * The queue as the player holds it, in order.
-     *
-     * The player owns this rather than the screen: the queue moves on its own when a track ends,
-     * and a second copy in the view model would drift from it.
-     */
-    val queue: StateFlow<List<Track>>
+    /** The fade between tracks in seconds. Zero turns it off. */
+    fun setCrossfadeSeconds(seconds: Int)
 
 
-    /** Which item of the queue is loaded, or -1 when nothing is. */
-    val queueIndex: StateFlow<Int>
-
-
-    /** Puts a track straight after the one playing, without interrupting it. */
-    fun playNext(track: Track)
-
-
-    /** Drops the item at [index]. Removing what is playing moves on to the next one. */
-    fun removeFromQueue(index: Int)
-
-
-    /** Moves the item at [from] so it sits at [to]. */
-    fun moveInQueue(from: Int, to: Int)
+    /** The gain the current track's own tags ask for. 1 when it asks for nothing. */
+    fun setGain(gain: Float)
 
 
     fun seekToNext()
