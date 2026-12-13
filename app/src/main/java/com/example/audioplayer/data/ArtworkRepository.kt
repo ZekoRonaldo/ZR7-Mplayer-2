@@ -63,6 +63,10 @@ class ArtworkRepository @Inject constructor(
         ArtworkKey.withoutRejected(ArtworkKey.rank(found, artist, album), rejected)
     }
 
+    /** Downloads one cover into the cache without choosing it, so it can be shown as a choice. */
+    suspend fun cache(candidate: ArtworkKey.Candidate): String? =
+        withContext(Dispatchers.IO) { runCatching { download(candidate).absolutePath }.getOrNull() }
+
     /** Downloads a cover into the app's cache and remembers it as the album's cover. */
     suspend fun choose(
         albumKey: String,
