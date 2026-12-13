@@ -12,7 +12,9 @@ import com.example.audioplayer.data.ScanReport
 import com.example.audioplayer.data.MusicFolderStore
 import com.example.audioplayer.data.PlaylistEntity
 import com.example.audioplayer.data.PlaylistRepository
+import com.example.audioplayer.data.SettingsDataStore
 import com.example.audioplayer.data.PlaylistTrackCrossRef
+import com.example.audioplayer.domain.PlaybackOptions
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.data.TrackEntity
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -102,9 +105,28 @@ class MainViewModel @Inject constructor(
     private var playlistTracksJob: Job? = null
 
 
+    /** How the queue repeats: off, all or one. Restored from the store, then persisted on change. */
+    private val _repeatMode = MutableStateFlow(PlaybackController.REPEAT_OFF)
+    val repeatMode: StateFlow<Int> = _repeatMode.asStateFlow()
+
+    /** Whether the queue plays shuffled. */
+    private val _shuffleEnabled = MutableStateFlow(false)
+    val shuffleEnabled: StateFlow<Boolean> = _shuffleEnabled.asStateFlow()
+
+
     init {
         viewModelScope.launch {
             exoPlayer.playbackState.collect { _playbackState.value = it }
+        }
+        viewModelScope.launch {
+            // A context without a preferences file (a test double) simply keeps the defaults.
+            runCatching {
+                SettingsDataStore.getRepeatModeFlow(context).first() to
+                    SettingsDataStore.getShuffleFlow(context).first()
+            }.onSuccess { (storedRepeat, storedShuffle) ->
+                applyRepeatMode(storedRepeat)
+                applyShuffle(storedShuffle)
+            }
         }
         loadTracks()
         viewModelScope.launch {
@@ -250,6 +272,38 @@ class MainViewModel @Inject constructor(
 
     fun seekTo(positionMs: Long) {
         exoPlayer.seekTo(positionMs)
+    }
+
+
+    /** Cycles repeat: off, all, one, off. */
+    fun cycleRepeatMode() {
+        val next = PlaybackOptions.nextRepeatMode(_repeatMode.value)
+        applyRepeatMode(next)
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveRepeatMode(context, next) }
+        }
+    }
+
+
+    /** Turns shuffle on or off. The current track keeps playing either way. */
+    fun toggleShuffle() {
+        val next = !_shuffleEnabled.value
+        applyShuffle(next)
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveShuffle(context, next) }
+        }
+    }
+
+
+    private fun applyRepeatMode(mode: Int) {
+        _repeatMode.value = mode
+        exoPlayer.setRepeatMode(mode)
+    }
+
+
+    private fun applyShuffle(enabled: Boolean) {
+        _shuffleEnabled.value = enabled
+        exoPlayer.setShuffleModeEnabled(enabled)
     }
 
 
