@@ -14,7 +14,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -27,7 +26,6 @@ import kotlin.test.assertTrue
  * Room database with the foreign keys enforced, so the cascade is live rather than mocked.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
 class ScanKeepsPlaylistMembershipTest {
 
     private lateinit var database: AppDatabase
