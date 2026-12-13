@@ -65,4 +65,28 @@ interface TrackDao {
             "ORDER BY playCount DESC, lastPlayedAt DESC LIMIT :limit"
     )
     fun getMostPlayed(limit: Int): Flow<List<TrackEntity>>
+
+    /**
+     * Points a row at a file that is somewhere else now.
+     *
+     * An update, not an insert: the row keeps its id, so its favourite flag, its play history and
+     * every playlist entry that points at it come along. An insert with REPLACE would delete the
+     * row first and take the playlist entries with it.
+     */
+    @Query("UPDATE tracks SET filePath = :path, volumeName = :volumeName, relativePath = :relativePath WHERE id = :id")
+    suspend fun repath(id: Long, path: String, volumeName: String, relativePath: String)
+
+    /**
+     * Carries one row's favourite flag and play history onto another.
+     *
+     * Used when a scan has already stored a moved file as its own row: the older row is the one
+     * that knows how often the track was played and whether he starred it, and that must not be
+     * lost with the row.
+     */
+    @Query(
+        "UPDATE tracks SET isFavorite = (SELECT isFavorite FROM tracks WHERE id = :fromId), " +
+            "playCount = (SELECT playCount FROM tracks WHERE id = :fromId), " +
+            "lastPlayedAt = (SELECT lastPlayedAt FROM tracks WHERE id = :fromId) WHERE id = :toId"
+    )
+    suspend fun carryOver(fromId: Long, toId: Long)
 }
