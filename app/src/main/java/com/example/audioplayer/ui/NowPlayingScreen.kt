@@ -81,6 +81,7 @@ import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.VisualizerReader
 import com.example.audioplayer.audio.WaveformTap
+import com.example.audioplayer.data.TrackOverrideEntity
 import com.example.audioplayer.domain.VisualizerStyle
 import com.example.audioplayer.audio.waveformAmplitudes
 import com.example.audioplayer.audio.visualizerStatusName
@@ -135,6 +136,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
     val visualizerStyle by viewModel.visualizerStyle.collectAsState()
     var notSharingAudio by remember { mutableStateOf(false) }
+    var showArtistEditor by remember { mutableStateOf(false) }
+    var artistDraft by remember { mutableStateOf("") }
 
 
     val currentTrack = when (val state = playbackState) {
@@ -241,6 +244,29 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center
                 )
+                // A guessed artist says so, and can be kept or replaced in one tap. Nothing the app
+                // worked out is ever shown as if the file had said it.
+                if (currentTrack != null &&
+                    currentTrack.artistSource == TrackOverrideEntity.SOURCE_INFERRED
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "Suggested from the file name",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ZR7Theme.tokens.textMuted
+                        )
+                        TextButton(onClick = { viewModel.keepSuggestedArtist(currentTrack) }) {
+                            Text("Keep", style = MaterialTheme.typography.labelMedium)
+                        }
+                        TextButton(onClick = { artistDraft = currentTrack.artist; showArtistEditor = true }) {
+                            Text("Change", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
 
 
                 Spacer(Modifier.height(12.dp))
@@ -374,6 +400,31 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                             }
                         }
                     }
+                }
+
+
+                if (showArtistEditor && currentTrack != null) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showArtistEditor = false },
+                        title = { Text("Artist") },
+                        text = {
+                            androidx.compose.material3.OutlinedTextField(
+                                value = artistDraft,
+                                onValueChange = { artistDraft = it },
+                                singleLine = true,
+                                label = { Text("Artist name") }
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                viewModel.correctArtist(currentTrack, artistDraft)
+                                showArtistEditor = false
+                            }) { Text("Save") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showArtistEditor = false }) { Text("Cancel") }
+                        }
+                    )
                 }
 
 
