@@ -31,7 +31,12 @@ class MediaStoreScanner @Inject constructor(
 
     /** Everything MediaStore reports as music, across every volume. */
     suspend fun scan(): ScanResult = withContext(Dispatchers.IO) {
-        ScanResult(tracks = readTracks(FolderScope.MUSIC_ONLY, null, null), folders = emptyList())
+        val causes = mutableListOf<ArtistReport.Cause>()
+        ScanResult(
+            tracks = readTracks(FolderScope.MUSIC_ONLY, null, null, causes),
+            folders = emptyList(),
+            artist = ArtistReport.of(causes)
+        )
     }
 
     /**
@@ -45,6 +50,7 @@ class MediaStoreScanner @Inject constructor(
     suspend fun scanFolders(folderUris: List<String>): ScanResult = withContext(Dispatchers.IO) {
         val tracks = mutableListOf<TrackEntity>()
         val statuses = mutableListOf<FolderStatus>()
+        val causes = mutableListOf<ArtistReport.Cause>()
 
         for (raw in folderUris) {
             val treeUri = runCatching { Uri.parse(raw) }.getOrNull()
@@ -57,7 +63,7 @@ class MediaStoreScanner @Inject constructor(
             // Always a filtered query: the volume, plus the path when the user picked a folder
             // inside a volume. There is no branch here that falls back to reading everything.
             val query = FolderScope.queryFor(folder, Build.VERSION.SDK_INT)
-            val rows = readTracks(query.selection, query.selectionArgs, folder)
+            val rows = readTracks(query.selection, query.selectionArgs, folder, causes)
             tracks += rows
             statuses += FolderStatus(
                 uri = raw,
@@ -66,7 +72,11 @@ class MediaStoreScanner @Inject constructor(
             )
         }
 
-        ScanResult(tracks = tracks.distinctBy { it.filePath }, folders = statuses)
+        ScanResult(
+            tracks = tracks.distinctBy { it.filePath },
+            folders = statuses,
+            artist = ArtistReport.of(causes)
+        )
     }
 
     /** The volume and path behind a picked folder, or null when the URI is not a tree we can read. */
@@ -95,7 +105,8 @@ class MediaStoreScanner @Inject constructor(
     private fun readTracks(
         selection: String,
         selectionArgs: Array<String>?,
-        folder: ScopedFolder?
+        folder: ScopedFolder?,
+        causes: MutableList<ArtistReport.Cause>
     ): List<TrackEntity> {
         val scopedStorage = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val projection = mutableListOf(
@@ -110,7 +121,14 @@ class MediaStoreScanner @Inject constructor(
         if (scopedStorage) {
             projection += MediaStore.Audio.Media.RELATIVE_PATH
             projection += MediaStore.Audio.Media.VOLUME_NAME
-        } else {
+        }
+        // The album artist is where a name often hides when the track artist is empty. The column
+        // only exists from Android 11, so it is read where it can be and skipped where it cannot.
+        val hasAlbumArtist = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+        if (hasAlbumArtist) {
+            projection += MediaStore.Audio.Media.ALBUM_ARTIST
+        }
+        if (!scopedStorage) {
             projection += MediaStore.Audio.Media.DATA
         }
 
@@ -143,6 +161,11 @@ class MediaStoreScanner @Inject constructor(
             } else {
                 -1
             }
+            val albumArtistColumn = if (hasAlbumArtist) {
+                cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ARTIST)
+            } else {
+                -1
+            }
             val dataColumn = if (scopedStorage) {
                 -1
             } else {
@@ -172,9 +195,18 @@ class MediaStoreScanner @Inject constructor(
                     }
                 }
 
+                val rawTitle = cursor.getString(titleColumn)
+                val rawArtist = cursor.getString(artistColumn)
+                val rawAlbumArtist = if (albumArtistColumn >= 0) {
+                    cursor.getString(albumArtistColumn)
+                } else {
+                    null
+                }
+                causes += ArtistReport.causeOf(rawArtist, rawAlbumArtist, rawTitle)
+
                 scanned += TrackEntity(
-                    title = cursor.getString(titleColumn) ?: "Unknown title",
-                    artist = cursor.getString(artistColumn) ?: "Unknown artist",
+                    title = rawTitle ?: "Unknown title",
+                    artist = rawArtist ?: "Unknown artist",
                     album = cursor.getString(albumColumn) ?: "Unknown album",
                     durationMs = cursor.getLong(durationColumn),
                     filePath = contentUri.toString(),
@@ -209,7 +241,8 @@ data class FolderStatus(
 /** Everything one scan read, plus how each chosen folder went. */
 data class ScanResult(
     val tracks: List<TrackEntity>,
-    val folders: List<FolderStatus>
+    val folders: List<FolderStatus>,
+    val artist: ArtistReport = ArtistReport.EMPTY
 )
 
 /** The changes a scan is allowed to make to the stored library. */
@@ -233,7 +266,8 @@ data class ScanReport(
     val folders: List<FolderStatus>,
     val refused: Boolean,
     val refusalReason: String?,
-    val message: String
+    val message: String,
+    val artist: ArtistReport = ArtistReport.EMPTY
 ) {
     companion object {
         fun of(result: ScanResult, plan: MergePlan): ScanReport {
@@ -252,6 +286,7 @@ data class ScanReport(
                     if (empty.isNotEmpty()) append(" ${empty.size} folder(s) had no music in them.")
                 }
             }
+            val artistLine = result.artist.summary()
             return ScanReport(
                 scannedCount = result.tracks.size,
                 added = plan.added,
@@ -261,7 +296,8 @@ data class ScanReport(
                 folders = result.folders,
                 refused = plan.refused,
                 refusalReason = plan.refusalReason,
-                message = message
+                message = if (artistLine == null) message else "$message $artistLine",
+                artist = result.artist
             )
         }
     }
