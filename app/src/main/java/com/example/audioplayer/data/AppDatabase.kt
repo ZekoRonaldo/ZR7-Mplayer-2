@@ -12,14 +12,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TrackEntity::class,
         PlaylistEntity::class,
         PlaylistTrackCrossRef::class,
-        TrackOverrideEntity::class
+        TrackOverrideEntity::class,
+        AlbumArtworkEntity::class
     ],
-    version = 4
+    version = 5
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
     abstract fun playlistDao(): PlaylistDao
     abstract fun trackOverrideDao(): TrackOverrideDao
+    abstract fun albumArtworkDao(): AlbumArtworkDao
 
     companion object {
         @Volatile
@@ -32,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "audio_player_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                 INSTANCE = instance
                 instance
@@ -80,6 +82,29 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
                 "`durationMs` INTEGER NOT NULL, " +
                 "`createdAt` INTEGER NOT NULL, " +
                 "PRIMARY KEY(`path`, `field`))"
+        )
+    }
+}
+
+/**
+ * Adds the table that holds an album's cover, and the covers he turned down.
+ *
+ * Keyed on the album and the image together, so choosing a cover and rejecting one cannot collide,
+ * and a rejection of one image does not stop a different cover for the same album being offered.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "CREATE TABLE IF NOT EXISTS `album_artwork` (" +
+                "`albumKey` TEXT NOT NULL, " +
+                "`imageId` TEXT NOT NULL, " +
+                "`imagePath` TEXT NOT NULL, " +
+                "`source` TEXT NOT NULL, " +
+                "`status` TEXT NOT NULL, " +
+                "`artistAtWrite` TEXT NOT NULL, " +
+                "`albumAtWrite` TEXT NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`albumKey`, `imageId`))"
         )
     }
 }
