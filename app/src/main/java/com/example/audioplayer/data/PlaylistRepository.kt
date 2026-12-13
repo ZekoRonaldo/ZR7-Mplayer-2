@@ -17,6 +17,14 @@ interface PlaylistRepository {
     suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef>
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: Long)
     suspend fun updateTrackPosition(playlistId: Long, trackId: Long, position: Int)
+
+    /**
+     * Moves every playlist entry that points at one track onto another, keeping its place.
+     *
+     * The entries are copied first and the old ones dropped after, so a playlist that holds both
+     * tracks keeps one entry rather than losing both.
+     */
+    suspend fun moveTrackReferences(fromTrackId: Long, toTrackId: Long)
 }
 
 
@@ -33,4 +41,9 @@ class PlaylistRepositoryImpl(private val playlistDao: PlaylistDao) : PlaylistRep
     override suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef> = playlistDao.getPlaylistTrackRefs(playlistId)
     override suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: Long) = playlistDao.removeTrackFromPlaylist(playlistId, trackId)
     override suspend fun updateTrackPosition(playlistId: Long, trackId: Long, position: Int) = playlistDao.updateTrackPosition(playlistId, trackId, position)
+
+    override suspend fun moveTrackReferences(fromTrackId: Long, toTrackId: Long) {
+        playlistDao.copyTrackReferences(fromTrackId, toTrackId)
+        playlistDao.deleteTrackReferences(fromTrackId)
+    }
 }
