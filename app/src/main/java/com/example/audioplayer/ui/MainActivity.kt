@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,9 @@ class MainActivity : ComponentActivity() {
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android 12 and later paint the launch screen from the theme; this hands over to the app
+        // theme as soon as the first frame is ready.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         // Draw behind the status and gesture bars; the Scaffold in AppNavGraph pads the content
         // back inside them, so nothing slides under a system bar.
