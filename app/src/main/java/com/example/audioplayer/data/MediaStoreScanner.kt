@@ -17,6 +17,12 @@ import javax.inject.Singleton
  *
  * Every row is stored as a content:// URI rather than a filesystem path, so playback keeps
  * working on Android 10 and later where direct file access to shared storage is not allowed.
+ *
+ * A scan reads either the whole device or only the folders the user chose. A chosen folder is
+ * never read with an unfiltered query: [FolderScope] turns it into a volume filter plus a path
+ * filter, and the root of a volume becomes a filter on that volume rather than a read of
+ * everything. Each row also records the volume and path it came from, so the library can show
+ * only the tracks inside the chosen folders without deleting anything.
  */
 @Singleton
 class MediaStoreScanner @Inject constructor(
@@ -25,16 +31,16 @@ class MediaStoreScanner @Inject constructor(
 
     /** Everything MediaStore reports as music, across every volume. */
     suspend fun scan(): ScanResult = withContext(Dispatchers.IO) {
-        ScanResult(tracks = readTracks(IS_MUSIC_ONLY, null), folders = emptyList())
+        ScanResult(tracks = readTracks(FolderScope.MUSIC_ONLY, null, null), folders = emptyList())
     }
 
     /**
      * The music that lives inside the folders the user chose.
      *
      * A folder is only read when the app still holds a persisted read grant for its tree URI.
-     * Anything that cannot be read - a revoked grant, a folder that no longer exists, a platform
-     * without scoped storage - comes back as [FolderState.UNAVAILABLE] with no rows, and the caller
-     * must treat those rows as unknown rather than as deleted.
+     * Anything that cannot be read - a revoked grant, a folder that no longer exists, a URI we
+     * cannot turn into a MediaStore query - comes back as [FolderState.UNAVAILABLE] with no rows,
+     * and the caller must treat those rows as unknown rather than as deleted.
      */
     suspend fun scanFolders(folderUris: List<String>): ScanResult = withContext(Dispatchers.IO) {
         val tracks = mutableListOf<TrackEntity>()
@@ -42,24 +48,16 @@ class MediaStoreScanner @Inject constructor(
 
         for (raw in folderUris) {
             val treeUri = runCatching { Uri.parse(raw) }.getOrNull()
-            if (treeUri == null || !hasPersistedRead(treeUri)) {
-                statuses += FolderStatus(raw, FolderState.UNAVAILABLE, 0)
-                continue
-            }
-            val relative = runCatching { relativePathOf(treeUri) }.getOrNull()
-            if (relative == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            val folder = treeUri?.let { scopeOf(it) }
+            if (treeUri == null || folder == null || !hasPersistedRead(treeUri)) {
                 statuses += FolderStatus(raw, FolderState.UNAVAILABLE, 0)
                 continue
             }
 
-            val rows = if (relative.isEmpty()) {
-                readTracks(IS_MUSIC_ONLY, null)
-            } else {
-                readTracks(
-                    "$IS_MUSIC_ONLY AND ${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?",
-                    arrayOf("$relative/%")
-                )
-            }
+            // Always a filtered query: the volume, plus the path when the user picked a folder
+            // inside a volume. There is no branch here that falls back to reading everything.
+            val query = FolderScope.queryFor(folder, Build.VERSION.SDK_INT)
+            val rows = readTracks(query.selection, query.selectionArgs, folder)
             tracks += rows
             statuses += FolderStatus(
                 uri = raw,
@@ -71,6 +69,15 @@ class MediaStoreScanner @Inject constructor(
         ScanResult(tracks = tracks.distinctBy { it.filePath }, folders = statuses)
     }
 
+    /** The volume and path behind a picked folder, or null when the URI is not a tree we can read. */
+    fun scopeOf(treeUri: Uri): ScopedFolder? = runCatching {
+        FolderScope.parse(DocumentsContract.getTreeDocumentId(treeUri))
+    }.getOrNull()
+
+    /** The same, from the stored string form, for the screens that only hold the URI text. */
+    fun scopeOf(raw: String): ScopedFolder? =
+        runCatching { Uri.parse(raw) }.getOrNull()?.let { scopeOf(it) }
+
     /** True when the app still holds the read grant taken when the folder was picked. */
     fun hasPersistedRead(treeUri: Uri): Boolean =
         context.contentResolver.persistedUriPermissions.any {
@@ -78,16 +85,19 @@ class MediaStoreScanner @Inject constructor(
         }
 
     /**
-     * The folder's path inside its volume, such as "Music/Sub", or an empty string when the user
-     * picked the volume itself. Null when the tree URI is not one we can read.
+     * Reads the rows [selection] matches.
+     *
+     * [folder] is the chosen folder the query belongs to, or null for a whole-device scan. It says
+     * which volume the rows came from and where that volume starts on the filesystem, which is how
+     * a row learns its own volume and path on Android 9 and earlier.
      */
-    private fun relativePathOf(treeUri: Uri): String? {
-        val documentId = DocumentsContract.getTreeDocumentId(treeUri)
-        return documentId.substringAfter(':', "").trim('/')
-    }
-
-    private fun readTracks(selection: String, selectionArgs: Array<String>?): List<TrackEntity> {
-        val projection = arrayOf(
+    private fun readTracks(
+        selection: String,
+        selectionArgs: Array<String>?,
+        folder: ScopedFolder?
+    ): List<TrackEntity> {
+        val scopedStorage = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val projection = mutableListOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
@@ -96,12 +106,22 @@ class MediaStoreScanner @Inject constructor(
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATE_ADDED
         )
+        if (scopedStorage) {
+            projection += MediaStore.Audio.Media.RELATIVE_PATH
+            projection += MediaStore.Audio.Media.VOLUME_NAME
+        } else {
+            @Suppress("DEPRECATION")
+            projection += MediaStore.Audio.Media.DATA
+        }
+
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
         val scanned = mutableListOf<TrackEntity>()
+        val queryVolume = folder?.let { FolderScope.mediaVolumeName(it.volume) } ?: ""
+        val legacyRoot = folder?.let { FolderScope.legacyVolumeRoot(it.volume) }
 
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-            projection,
+            projection.toTypedArray(),
             selection,
             selectionArgs,
             sortOrder
@@ -113,6 +133,22 @@ class MediaStoreScanner @Inject constructor(
             val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
             val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val relativeColumn = if (scopedStorage) {
+                cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
+            } else {
+                -1
+            }
+            val volumeColumn = if (scopedStorage) {
+                cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.VOLUME_NAME)
+            } else {
+                -1
+            }
+            @Suppress("DEPRECATION")
+            val dataColumn = if (scopedStorage) {
+                -1
+            } else {
+                cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+            }
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
@@ -121,6 +157,23 @@ class MediaStoreScanner @Inject constructor(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                     id
                 )
+
+                val volumeName: String
+                val relativePath: String
+                if (scopedStorage) {
+                    volumeName = cursor.getString(volumeColumn).orEmpty().ifEmpty { queryVolume }
+                    relativePath = cursor.getString(relativeColumn).orEmpty().trim('/')
+                } else {
+                    @Suppress("DEPRECATION")
+                    val data = cursor.getString(dataColumn).orEmpty()
+                    volumeName = queryVolume
+                    relativePath = if (legacyRoot != null && data.startsWith("$legacyRoot/")) {
+                        data.removePrefix("$legacyRoot/").trim('/')
+                    } else {
+                        ""
+                    }
+                }
+
                 scanned += TrackEntity(
                     title = cursor.getString(titleColumn) ?: "Unknown title",
                     artist = cursor.getString(artistColumn) ?: "Unknown artist",
@@ -130,7 +183,9 @@ class MediaStoreScanner @Inject constructor(
                     albumArtUri = ContentUris.withAppendedId(Uri.parse(ALBUM_ART_BASE), albumId).toString(),
                     genre = null,
                     dateAdded = cursor.getLong(dateAddedColumn) * 1000L,
-                    isFavorite = false
+                    isFavorite = false,
+                    volumeName = volumeName,
+                    relativePath = relativePath
                 )
             }
         }
@@ -138,14 +193,11 @@ class MediaStoreScanner @Inject constructor(
     }
 
     private companion object {
-        private val IS_MUSIC_ONLY = MediaStore.Audio.Media.IS_MUSIC + " != 0"
-
         // Kept as a plain string so loading this class does not need the Android framework: the
         // URI is parsed where it is used, which keeps the class usable in a JVM unit test.
         const val ALBUM_ART_BASE = "content://media/external/audio/albumart"
     }
 }
-
 
 /** What happened to one chosen folder in a scan. */
 enum class FolderState { SCANNED, EMPTY, UNAVAILABLE }
