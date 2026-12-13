@@ -45,6 +45,7 @@ object Screens {
     const val SleepTimer = "sleep_timer"
     const val Queue = "queue"
     const val History = "history"
+    const val Browse = "browse"
 }
 
 @Composable
@@ -126,7 +127,8 @@ fun AppNavGraph() {
             composable(Screens.Library) {
                 LibraryScreen(
                     viewModel,
-                    onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") }
+                    onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") },
+                    onOpenBrowse = { navController.navigateTo(Screens.Browse) }
                 )
             }
             composable(Screens.NowPlaying) {
@@ -144,6 +146,9 @@ fun AppNavGraph() {
                 )
             }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
+            composable(Screens.Browse) {
+                BrowseScreen(viewModel, onBack = { navController.popBackStack() })
+            }
             composable(Screens.History) {
                 HistoryScreen(viewModel, onBack = { navController.popBackStack() })
             }
