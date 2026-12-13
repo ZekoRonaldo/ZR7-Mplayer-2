@@ -51,7 +51,15 @@ class MusicAppWidgetProvider : AppWidgetProvider() {
             isPlaying: Boolean,
             artwork: Bitmap?
         ) {
-            val views = RemoteViews(context.packageName, R.layout.widget_small)
+            // Two layouts: two cells get artwork, the track and play/pause; three cells and wider
+            // also get previous and next. The launcher reports the width the widget actually has.
+            val options = manager.getAppWidgetOptions(appWidgetId)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            val wide = minWidth >= 220
+            val views = RemoteViews(
+                context.packageName,
+                if (wide) R.layout.widget_wide else R.layout.widget_small
+            )
 
             views.setTextViewText(R.id.widget_title, track?.title ?: "Nothing playing")
             views.setTextViewText(R.id.widget_artist, track?.artist ?: "Tap to open the player")
@@ -69,14 +77,16 @@ class MusicAppWidgetProvider : AppWidgetProvider() {
                 R.id.widget_play_pause,
                 broadcast(context, WidgetActionReceiver.ACTION_PLAY_PAUSE, appWidgetId, 0)
             )
-            views.setOnClickPendingIntent(
-                R.id.widget_next,
-                broadcast(context, WidgetActionReceiver.ACTION_NEXT, appWidgetId, 1)
-            )
-            views.setOnClickPendingIntent(
-                R.id.widget_previous,
-                broadcast(context, WidgetActionReceiver.ACTION_PREVIOUS, appWidgetId, 2)
-            )
+            if (wide) {
+                views.setOnClickPendingIntent(
+                    R.id.widget_next,
+                    broadcast(context, WidgetActionReceiver.ACTION_NEXT, appWidgetId, 1)
+                )
+                views.setOnClickPendingIntent(
+                    R.id.widget_previous,
+                    broadcast(context, WidgetActionReceiver.ACTION_PREVIOUS, appWidgetId, 2)
+                )
+            }
             views.setOnClickPendingIntent(R.id.widget_album_art, openApp(context, 3))
             views.setOnClickPendingIntent(R.id.widget_title, openApp(context, 4))
             views.setOnClickPendingIntent(R.id.widget_artist, openApp(context, 5))
