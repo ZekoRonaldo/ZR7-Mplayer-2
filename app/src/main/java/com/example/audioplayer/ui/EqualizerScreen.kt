@@ -48,6 +48,7 @@ fun EqualizerScreen() {
     val presetIndex by effects.presetIndex.collectAsState()
     val bassBoostEnabled by effects.bassBoostEnabled.collectAsState()
     val bassBoostStrength by effects.bassBoostStrength.collectAsState()
+    val outputRoute by effects.route.collectAsState()
 
     Column(
         Modifier
