@@ -64,7 +64,8 @@ object MetadataOverrides {
     private fun List<TrackOverrideEntity>.byField(): Map<String, Resolved> {
         // A user correction beats a tag, and a tag beats a suggestion, whatever order the rows
         // arrive in.
-        val best = sortedBy { rank(it.source) }
+        // Sorted weakest first so the strongest source is written last and wins the slot.
+        val best = sortedByDescending { rank(it.source) }
         return best.associate { it.field to Resolved(it.value, it.source) }
     }
 
