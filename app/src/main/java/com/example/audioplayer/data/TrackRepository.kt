@@ -21,6 +21,12 @@ interface TrackRepository {
     suspend fun mergeTracks(scanned: List<TrackEntity>, prune: Boolean): MergePlan
     suspend fun deleteTrack(id: Long)
     suspend fun setFavorite(id: Long, favorite: Boolean)
+
+    /** Points a stored track at a file that is somewhere else now, keeping its id and history. */
+    suspend fun repathTrack(id: Long, path: String, volumeName: String, relativePath: String)
+
+    /** Carries one stored row's favourite flag and play history onto another. */
+    suspend fun carryOver(fromId: Long, toId: Long)
     fun getFavoriteTracks(): Flow<List<TrackEntity>>
     fun searchTracks(query: String): Flow<List<TrackEntity>>
 
@@ -70,6 +76,9 @@ class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
 
     override suspend fun deleteTrack(id: Long) = trackDao.deleteTrack(id)
     override suspend fun setFavorite(id: Long, favorite: Boolean) = trackDao.setFavorite(id, favorite)
+    override suspend fun repathTrack(id: Long, path: String, volumeName: String, relativePath: String) =
+        trackDao.repath(id, path, volumeName, relativePath)
+    override suspend fun carryOver(fromId: Long, toId: Long) = trackDao.carryOver(fromId, toId)
     override fun getFavoriteTracks(): Flow<List<TrackEntity>> = trackDao.getFavoriteTracks()
     override fun searchTracks(query: String): Flow<List<TrackEntity>> = trackDao.searchTracks(query)
 
