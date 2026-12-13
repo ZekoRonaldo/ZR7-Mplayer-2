@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -122,10 +122,11 @@ class MainViewModel @Inject constructor(
     fun loadTracks() {
         viewModelScope.launch {
             _isLoading.value = true
-            // If the chosen folders cannot be read, show the whole library rather than nothing:
-            // a preferences failure must not look like an empty library.
-            val foldersFlow = MusicFolderStore.getFoldersFlow(context)
-                .catch { emit(emptyList()) }
+            // If the chosen folders cannot be read - a context without a preferences file, a
+            // broken profile - the library shows everything rather than nothing: a folder that
+            // cannot be read must never look like an empty library.
+            val foldersFlow = runCatching { MusicFolderStore.getFoldersFlow(context) }
+                .getOrElse { flowOf(emptyList()) }
             combine(
                 trackRepository.getAllTracks(),
                 foldersFlow
