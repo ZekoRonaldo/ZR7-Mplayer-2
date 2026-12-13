@@ -31,6 +31,9 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledIconButton
@@ -49,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -73,7 +77,9 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.audio.ExoPlayerWrapper
+import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.VisualizerReader
+import com.example.audioplayer.audio.WaveformTap
 import com.example.audioplayer.audio.waveformAmplitudes
 import com.example.audioplayer.audio.visualizerStatusName
 import com.example.audioplayer.domain.PlaybackState
@@ -122,6 +128,10 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val diagnostics by viewModel.diagnostics.collectAsState()
     val captureFrames by visualizer.frames.collectAsState()
     val captureCallbacks by visualizer.callbacks.collectAsState()
+    val tapWaveform by WaveformTap.waveform.collectAsState()
+    val repeatMode by viewModel.repeatMode.collectAsState()
+    val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
+    var notSharingAudio by remember { mutableStateOf(false) }
 
 
     val currentTrack = when (val state = playbackState) {
@@ -133,6 +143,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
 
 
     LaunchedEffect(currentTrack?.id) {
+        player.resetWaveform()
+        notSharingAudio = false
         if (currentTrack != null) lyricsRepository.loadLyricsForTrack(currentTrack)
         else lyricsRepository.clear()
     }
@@ -153,6 +165,18 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     }
     DisposableEffect(visualizer) {
         onDispose { visualizer.stopCapture() }
+    }
+
+
+    // If neither the platform visualizer nor our own tap has produced a frame a couple of seconds
+    // into playback, the device is not sharing its audio with us and the card says so rather than
+    // staying blank.
+    LaunchedEffect(currentTrack?.id, playbackState is PlaybackState.Playing) {
+        if (playbackState !is PlaybackState.Playing) return@LaunchedEffect
+        delay(2500)
+        notSharingAudio = WaveformTap.frameCount() == 0 &&
+            visualizer.frames.value == 0 &&
+            visualizer.callbacks.value == 0
     }
 
 
@@ -235,8 +259,16 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(40.dp, Alignment.CenterHorizontally)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
                 ) {
+                    IconButton(onClick = { viewModel.toggleShuffle() }, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            Icons.Default.Shuffle,
+                            contentDescription = if (shuffleEnabled) "Shuffle on" else "Shuffle off",
+                            tint = if (shuffleEnabled) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                     IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
                         Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
                     }
@@ -264,6 +296,20 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
                         Icon(Icons.Default.SkipNext, "Next", modifier = Modifier.size(34.dp))
                     }
+                    IconButton(onClick = { viewModel.cycleRepeatMode() }, modifier = Modifier.size(44.dp)) {
+                        Icon(
+                            if (repeatMode == PlaybackController.REPEAT_ONE) Icons.Default.RepeatOne
+                            else Icons.Default.Repeat,
+                            contentDescription = when (repeatMode) {
+                                PlaybackController.REPEAT_ALL -> "Repeat all"
+                                PlaybackController.REPEAT_ONE -> "Repeat one"
+                                else -> "Repeat off"
+                            },
+                            tint = if (repeatMode == PlaybackController.REPEAT_OFF) ZR7Theme.tokens.textMuted
+                            else ZR7Theme.tokens.accent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
 
 
@@ -281,15 +327,24 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
                 ) {
                     Text("Visualizer", style = ZR7Theme.type.rowTitle)
-                    if (waveform.isEmpty()) {
-                        Text(
+                    // Our own tap first: it sees every sample the player renders, so it works even
+                    // where the platform visualizer is starved by the output path.
+                    val drawn = if (tapWaveform.isNotEmpty()) tapWaveform else waveform
+                    when {
+                        drawn.isNotEmpty() -> VisualizerCanvas(drawn)
+                        notSharingAudio -> Text(
+                            "This device is not sharing its audio with the app, so there is nothing " +
+                                "to draw. Playback is not affected.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        else -> Text(
                             "Nothing to draw yet: the visualiser needs a track playing.",
                             style = MaterialTheme.typography.bodySmall,
                             color = ZR7Theme.tokens.textMuted,
                             modifier = Modifier.padding(top = 4.dp)
                         )
-                    } else {
-                        VisualizerCanvas(waveform)
                     }
                 }
 
@@ -418,7 +473,7 @@ private fun LyricsSection(
         when {
             isLoading -> Text("Loading lyrics…", style = MaterialTheme.typography.bodyMedium)
             lyrics.isEmpty() -> Text(
-                "No lyrics available for this track.",
+                "No lyrics found for this track, locally or online.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ZR7Theme.tokens.textMuted
             )
