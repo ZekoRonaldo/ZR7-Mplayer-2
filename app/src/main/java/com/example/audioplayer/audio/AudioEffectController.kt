@@ -171,7 +171,7 @@ class AudioEffectController private constructor(private val context: Context) {
                 SettingsDataStore.getBandsFlow(context, OutputRoute.storageKey(route)).first()
             }.getOrNull()
             val stored = own ?: runCatching {
-                SettingsDataStore.getBandsFlow(context, OutputRoute.storageKey(SHARED_KEY)).first()
+                SettingsDataStore.getBandsFlow(context, SHARED_KEY).first()
             }.getOrNull()
             val levels = stored?.let { parseBands(it) } ?: return@launch
             if (levels.size != _bandLevels.value.size) return@launch
