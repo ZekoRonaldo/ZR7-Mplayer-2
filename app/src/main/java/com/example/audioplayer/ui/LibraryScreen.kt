@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,7 +59,11 @@ import com.example.audioplayer.domain.Track
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}) {
+fun LibraryScreen(
+    viewModel: MainViewModel,
+    onOpenPlaylist: (Long) -> Unit = {},
+    onOpenBrowse: () -> Unit = {}
+) {
     val tracks by viewModel.tracks.collectAsState()
     val visibleTracks by viewModel.visibleTracks.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -143,6 +148,15 @@ fun LibraryScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {})
                             )
                         }
                     )
+                }
+
+
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onOpenBrowse) { Text("Browse albums, artists and folders") }
                 }
 
 
