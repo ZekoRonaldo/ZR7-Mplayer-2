@@ -55,9 +55,10 @@ class QueueEditsTest {
     }
 
     @Test
-    fun `removing the last playing track steps back one`() {
+    fun `removing the last playing track steps back to the new last track`() {
         val edited = QueueEdits.remove(queue, currentIndex = 3, index = 3)
-        assertEquals(4L, edited.queue[edited.currentIndex].id)
+        assertEquals(listOf(1L, 2L, 3L), edited.queue.map { it.id })
+        assertEquals(3L, edited.queue[edited.currentIndex].id)
     }
 
     @Test
