@@ -8,7 +8,12 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [TrackEntity::class, PlaylistEntity::class, PlaylistTrackCrossRef::class],
+    entities = [
+        TrackEntity::class,
+        PlaylistEntity::class,
+        PlaylistTrackCrossRef::class,
+        TrackOverrideEntity::class
+    ],
     version = 4
 )
 abstract class AppDatabase : RoomDatabase() {
