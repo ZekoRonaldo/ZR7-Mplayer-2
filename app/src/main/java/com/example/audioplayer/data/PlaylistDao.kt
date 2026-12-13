@@ -71,7 +71,7 @@ interface PlaylistDao {
         "INSERT OR IGNORE INTO playlist_track (playlistId, trackId, position) " +
             "SELECT playlistId, :toTrackId, position FROM playlist_track WHERE trackId = :fromTrackId"
     )
-    suspend fun copyTrackReferences(fromTrackId: Long, toTrackId: Long): Int
+    suspend fun copyTrackReferences(fromTrackId: Long, toTrackId: Long)
 
     /** Drops every playlist entry that points at one track, in every playlist. */
     @Query("DELETE FROM playlist_track WHERE trackId = :trackId")
