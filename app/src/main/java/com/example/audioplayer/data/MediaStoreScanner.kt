@@ -91,6 +91,7 @@ class MediaStoreScanner @Inject constructor(
      * which volume the rows came from and where that volume starts on the filesystem, which is how
      * a row learns its own volume and path on Android 9 and earlier.
      */
+    @Suppress("DEPRECATION")
     private fun readTracks(
         selection: String,
         selectionArgs: Array<String>?,
@@ -110,7 +111,6 @@ class MediaStoreScanner @Inject constructor(
             projection += MediaStore.Audio.Media.RELATIVE_PATH
             projection += MediaStore.Audio.Media.VOLUME_NAME
         } else {
-            @Suppress("DEPRECATION")
             projection += MediaStore.Audio.Media.DATA
         }
 
@@ -143,7 +143,6 @@ class MediaStoreScanner @Inject constructor(
             } else {
                 -1
             }
-            @Suppress("DEPRECATION")
             val dataColumn = if (scopedStorage) {
                 -1
             } else {
@@ -164,7 +163,6 @@ class MediaStoreScanner @Inject constructor(
                     volumeName = cursor.getString(volumeColumn).orEmpty().ifEmpty { queryVolume }
                     relativePath = cursor.getString(relativeColumn).orEmpty().trim('/')
                 } else {
-                    @Suppress("DEPRECATION")
                     val data = cursor.getString(dataColumn).orEmpty()
                     volumeName = queryVolume
                     relativePath = if (legacyRoot != null && data.startsWith("$legacyRoot/")) {
