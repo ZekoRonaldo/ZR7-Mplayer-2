@@ -364,8 +364,11 @@ class MainViewModel @Inject constructor(
      */
     private fun rememberPosition() {
         viewModelScope.launch {
+            // A player double can hand back no position flow at all; then there is nothing to save.
+            val positions: StateFlow<Long>? = exoPlayer.positionMs
+            if (positions == null) return@launch
             var ticks = 0
-            exoPlayer.positionMs.collect { position ->
+            positions.collect { position ->
                 ticks++
                 if (position > 0L && ticks % POSITION_SAVE_TICKS == 0) {
                     runCatching { SettingsDataStore.saveLastPosition(context, position) }
