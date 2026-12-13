@@ -28,4 +28,9 @@
     <string name="loading">Loading…</string>
     <string name="error_loading">Error loading track</string>
     <string name="permission_rationale">This app needs access to your audio files to play your music.</string>
+    <string name="widget_nothing_playing">Nothing playing</string>
+    <string name="widget_tap_to_open">Tap to open the player</string>
+    <string name="widget_play_pause">Play or pause</string>
+    <string name="widget_previous">Previous track</string>
+    <string name="widget_next">Next track</string>
 </resources>
