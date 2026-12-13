@@ -11,6 +11,9 @@ import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
 import com.example.audioplayer.data.MetadataOverridesRepository
+import com.example.audioplayer.data.AlbumArtworkEntity
+import com.example.audioplayer.data.ArtworkRepository
+import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.data.TagReader
 import com.example.audioplayer.data.TrackOverrideEntity
 import com.example.audioplayer.data.ScanReport
@@ -127,6 +130,18 @@ class MainViewModel @Inject constructor(
     private val metadataEnricher: MetadataEnricher by lazy {
         MetadataEnricher(context, TagReader(context), metadataOverrides)
     }
+    private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
+
+    private val _artworkPreviews = MutableStateFlow<List<ArtworkPreview>>(emptyList())
+
+    /** The covers found for the album of the track on screen, already downloaded so they can be seen. */
+    val artworkPreviews: StateFlow<List<ArtworkPreview>> = _artworkPreviews.asStateFlow()
+
+    private val _findingArtwork = MutableStateFlow(false)
+    val findingArtwork: StateFlow<Boolean> = _findingArtwork.asStateFlow()
+
+    /** The track whose album a found cover belongs to. */
+    private var artworkTrack: Track? = null
 
     /** How the visualiser card draws the tapped audio. */
     private val _visualizerStyle = MutableStateFlow(VisualizerStyle.BARS)
@@ -175,19 +190,30 @@ class MainViewModel @Inject constructor(
             // A context without a database (a test double) simply has no corrections.
             val correctionsFlow = runCatching { metadataOverrides.overrides() }
                 .getOrElse { flowOf(emptyList()) }
+            val artworkFlow = runCatching { artworkRepository.artwork() }
+                .getOrElse { flowOf(emptyList()) }
             combine(
                 trackRepository.getAllTracks(),
                 foldersFlow,
-                correctionsFlow
-            ) { stored, folders, corrections -> Triple(stored, folders, corrections) }
-                .collect { (stored, folders, corrections) ->
+                correctionsFlow,
+                artworkFlow
+            ) { stored, folders, corrections, artwork -> Library(stored, folders, corrections, artwork) }
+                .collect { (stored, folders, corrections, artwork) ->
+                    val covers = artwork
+                        .filter { it.status == AlbumArtworkEntity.STATUS_CHOSEN }
+                        .associate { it.albumKey to it.imagePath }
                     val scope = folders.mapNotNull { mediaStoreScanner.scopeOf(it) }
                     val visible = if (folders.isEmpty()) {
                         stored
                     } else {
                         stored.filter { FolderScope.contains(scope, it.volumeName, it.relativePath) }
                     }
-                    _tracks.value = visible.map { it.toTrack(corrections) }
+                    _tracks.value = visible.map { entity ->
+                        entity.toTrack(
+                            corrections,
+                            covers[ArtworkKey.albumKey(entity.artist, entity.album, entity.filePath)]
+                        )
+                    }
                     _isLoading.value = false
                 }
         }
@@ -449,7 +475,10 @@ class MainViewModel @Inject constructor(
     }
 
 
-    private fun TrackEntity.toTrack(corrections: List<TrackOverrideEntity> = emptyList()): Track {
+    private fun TrackEntity.toTrack(
+        corrections: List<TrackOverrideEntity> = emptyList(),
+        coverPath: String? = null
+    ): Track {
         val resolved = MetadataOverrides.resolve(
             overrides = corrections,
             path = filePath,
@@ -468,7 +497,7 @@ class MainViewModel @Inject constructor(
             album = correctedAlbum?.value ?: album,
             durationMs = durationMs,
             filePath = filePath,
-            albumArtUri = albumArtUri,
+            albumArtUri = coverPath ?: albumArtUri,
             genre = genre,
             dateAdded = dateAdded,
             isFavorite = isFavorite,
@@ -493,6 +522,51 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /** Looks for covers of this track's album and downloads them so they can be seen. */
+    fun findArtwork(track: Track) {
+        artworkTrack = track
+        viewModelScope.launch {
+            _findingArtwork.value = true
+            val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
+            val found = runCatching {
+                artworkRepository.suggestions(track.artist, track.album, key)
+            }.getOrDefault(emptyList())
+            _artworkPreviews.value = found.take(4).mapNotNull { candidate ->
+                val path = runCatching { artworkRepository.cache(candidate) }.getOrNull()
+                if (path == null) null else ArtworkPreview(candidate, path)
+            }
+            _findingArtwork.value = false
+        }
+    }
+
+    /** Keeps one of the found covers for the whole album. */
+    fun chooseArtwork(preview: ArtworkPreview) {
+        val track = artworkTrack ?: return
+        viewModelScope.launch {
+            val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
+            runCatching { artworkRepository.choose(key, preview.candidate, track.artist, track.album) }
+            _artworkPreviews.value = emptyList()
+        }
+    }
+
+    /** Turns one cover down for this album, so it is not offered again. */
+    fun rejectArtwork(preview: ArtworkPreview) {
+        val track = artworkTrack ?: return
+        viewModelScope.launch {
+            val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
+            runCatching { artworkRepository.reject(key, preview.candidate, track.artist, track.album) }
+            _artworkPreviews.value = _artworkPreviews.value.filter { it.candidate.id != preview.candidate.id }
+        }
+    }
+
+    /** Drops the chosen cover, so the album shows whatever the file itself carries. */
+    fun clearArtwork(track: Track) {
+        viewModelScope.launch {
+            val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
+            runCatching { artworkRepository.clear(key) }
+        }
+    }
+
     private fun writeArtist(track: Track, artist: String) {
         viewModelScope.launch {
             runCatching {
@@ -516,3 +590,16 @@ class MainViewModel @Inject constructor(
         }
     }
 }
+
+
+
+/** One found cover, with the downloaded file that shows it. */
+data class ArtworkPreview(val candidate: ArtworkKey.Candidate, val path: String)
+
+/** Everything the library redraw depends on, gathered in one place. */
+private data class Library(
+    val stored: List<com.example.audioplayer.data.TrackEntity>,
+    val folders: List<String>,
+    val corrections: List<TrackOverrideEntity>,
+    val artwork: List<AlbumArtworkEntity>
+)
