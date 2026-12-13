@@ -2,6 +2,7 @@ package com.example.audioplayer.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,7 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +52,9 @@ import com.example.audioplayer.domain.Track
 @Composable
 fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val tracks by viewModel.tracks.collectAsState()
+    val unavailableIds by viewModel.unavailableIds.collectAsState()
+    val fileMessage by viewModel.fileMessage.collectAsState()
+    var forgetTarget by remember { mutableStateOf<Track?>(null) }
     var mode by remember { mutableStateOf(BrowseMode.ALBUMS) }
     var openAlbum by remember { mutableStateOf<LibraryBrowse.AlbumGroup?>(null) }
     var openArtist by remember { mutableStateOf<LibraryBrowse.ArtistGroup?>(null) }
@@ -87,11 +95,27 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 TextButton(onClick = { goUp() }) { Text("Back") }
             }
 
+            // What the last look for a missing file found, where he is looking at that track.
+            fileMessage?.let { message ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = viewModel::dismissFileMessage) { Text("Close") }
+                }
+            }
+
             val album = openAlbum
             val artist = openArtist
             val folder = openFolder
             when {
-                album != null -> TrackList(album.tracks, viewModel)
+                album != null -> TrackList(album.tracks, viewModel, unavailableIds, onForget = { forgetTarget = it })
                 artist != null -> AlbumList(
                     artist.albums,
                     onOpen = { openAlbum = it }
@@ -99,7 +123,9 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 folder != null -> FolderContents(
                     folder,
                     onOpenFolder = { openFolder = it },
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    unavailableIds = unavailableIds,
+                    onForget = { forgetTarget = it }
                 )
                 else -> {
                     Row(
@@ -126,6 +152,18 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     }
                 }
             }
+        }
+        forgetTarget?.let { target ->
+            MissingFileDropDialog(
+                track = target,
+                consequence = "The entry goes, and every playlist entry that points at it goes " +
+                    "with it. Your file is not touched - it is not on the device.",
+                onConfirm = {
+                    viewModel.forgetTrack(target)
+                    forgetTarget = null
+                },
+                onDismiss = { forgetTarget = null }
+            )
         }
     }
 }
@@ -246,7 +284,9 @@ private fun FolderList(folders: List<LibraryBrowse.FolderNode>, onOpen: (Library
 private fun FolderContents(
     folder: LibraryBrowse.FolderNode,
     onOpenFolder: (LibraryBrowse.FolderNode) -> Unit,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    unavailableIds: Set<Long>,
+    onForget: (Track) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -258,7 +298,19 @@ private fun FolderContents(
         }
         if (folder.tracks.isNotEmpty()) {
             items(folder.tracks, key = { "track-${it.id}" }) { track ->
-                TrackLine(track) { viewModel.playTrack(track, folder.tracks) }
+                TrackLine(
+                    track = track,
+                    unavailable = track.id in unavailableIds,
+                    onClick = {
+                        if (track.id in unavailableIds) {
+                            viewModel.locateTrack(track)
+                        } else {
+                            viewModel.playTrack(track, folder.tracks)
+                        }
+                    },
+                    onLocate = { viewModel.locateTrack(track) },
+                    onForget = { onForget(track) }
+                )
             }
         }
         if (folder.children.isEmpty() && folder.tracks.isEmpty()) {
@@ -294,38 +346,85 @@ private fun FolderRow(folder: LibraryBrowse.FolderNode, onOpen: (LibraryBrowse.F
 }
 
 @Composable
-private fun TrackList(tracks: List<Track>, viewModel: MainViewModel) {
+private fun TrackList(
+    tracks: List<Track>,
+    viewModel: MainViewModel,
+    unavailableIds: Set<Long>,
+    onForget: (Track) -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         items(tracks, key = { it.id }) { track ->
-            TrackLine(track) { viewModel.playTrack(track, tracks) }
+            TrackLine(
+                track = track,
+                unavailable = track.id in unavailableIds,
+                onClick = {
+                    if (track.id in unavailableIds) {
+                        viewModel.locateTrack(track)
+                    } else {
+                        viewModel.playTrack(track, tracks)
+                    }
+                },
+                onLocate = { viewModel.locateTrack(track) },
+                onForget = { onForget(track) }
+            )
         }
     }
 }
 
 @Composable
-private fun TrackLine(track: Track, onClick: () -> Unit) {
-    Column(
+private fun TrackLine(
+    track: Track,
+    unavailable: Boolean,
+    onClick: () -> Unit,
+    onLocate: () -> Unit,
+    onForget: () -> Unit
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            track.title,
-            style = ZR7Theme.type.rowTitle,
-            color = ZR7Theme.tokens.textPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            track.artist,
-            style = ZR7Theme.type.rowSubtitle,
-            color = ZR7Theme.tokens.textMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                track.title,
+                style = ZR7Theme.type.rowTitle,
+                color = ZR7Theme.tokens.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                track.artist,
+                style = ZR7Theme.type.rowSubtitle,
+                color = ZR7Theme.tokens.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (unavailable) MissingFileMark()
+        }
+        if (unavailable) {
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More actions")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    MissingFileMenuItems(
+                        onLocate = {
+                            menuOpen = false
+                            onLocate()
+                        },
+                        onDrop = {
+                            menuOpen = false
+                            onForget()
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
