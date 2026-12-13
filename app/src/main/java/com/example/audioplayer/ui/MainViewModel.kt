@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.FolderScope
+import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
@@ -23,7 +24,9 @@ import com.example.audioplayer.domain.PlaylistAdd
 import com.example.audioplayer.domain.PlayCounts
 import com.example.audioplayer.data.TagReader
 import com.example.audioplayer.data.TrackOverrideEntity
+import com.example.audioplayer.data.MergePlan
 import com.example.audioplayer.data.ScanReport
+import com.example.audioplayer.data.ScanResult
 import com.example.audioplayer.data.MusicFolderStore
 import com.example.audioplayer.data.PlaylistEntity
 import com.example.audioplayer.data.PlaylistRepository
@@ -33,6 +36,7 @@ import com.example.audioplayer.domain.PlaybackOptions
 import com.example.audioplayer.domain.VisualizerStyle
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.domain.UnavailableTracks
 import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -321,6 +325,24 @@ class MainViewModel @Inject constructor(
     private val _scanReport = MutableStateFlow<ScanReport?>(null)
     val scanReport: StateFlow<ScanReport?> = _scanReport.asStateFlow()
 
+    /**
+     * The tracks whose file the last scan did not see.
+     *
+     * Ids rather than rows: the library redraws itself from its own flows, so a track that comes
+     * back stops being marked without anything being copied around here.
+     */
+    private val _unavailableIds = MutableStateFlow<Set<Long>>(emptySet())
+    val unavailableIds: StateFlow<Set<Long>> = _unavailableIds.asStateFlow()
+
+    private val _fileMessage = MutableStateFlow<String?>(null)
+
+    /** What the last look for a missing file found, in words he can act on. */
+    val fileMessage: StateFlow<String?> = _fileMessage.asStateFlow()
+
+    fun dismissFileMessage() {
+        _fileMessage.value = null
+    }
+
     /** The folders the user chose to scan. An empty list means the whole device. */
     /**
      * The folders the user chose to scan, read when a screen asks for them rather than when the
@@ -370,6 +392,7 @@ class MainViewModel @Inject constructor(
                 runCatching { backupRepository.backupNow() }
                 val plan = trackRepository.mergeTracks(result.tracks, prune = folders.isEmpty())
                 _scanReport.value = ScanReport.of(result, plan)
+                refreshUnavailable(folders, result, plan)
                 // Fill in the artists the scan could not find. The file's own tag is read first and
                 // only a file with nothing to say gets a guess; both land as corrections, and the
                 // library redraws itself through the corrections flow.
@@ -392,6 +415,125 @@ class MainViewModel @Inject constructor(
                 _isLoading.value = false
             }
         }
+    }
+
+
+    /**
+     * Marks the tracks the last scan did not see.
+     *
+     * Only when the scan could account for what it did not see. A refused scan, and a chosen folder
+     * that could not be read, both leave rows out for reasons that have nothing to do with the
+     * files, and a track wrongly marked "File not found" is worse than one marked late. The
+     * whole-device scan is the exact case: nothing is outside it, so a row it did not see has no
+     * file behind it.
+     */
+    private suspend fun refreshUnavailable(
+        folders: List<String>,
+        result: ScanResult,
+        plan: MergePlan
+    ) {
+        if (plan.refused) return
+        val scope = folders.mapNotNull { runCatching { mediaStoreScanner.scopeOf(it) }.getOrNull() }
+        val unreadable = result.folders.any { it.state == FolderState.UNAVAILABLE }
+        if (folders.isNotEmpty() && (unreadable || scope.size != folders.size)) return
+        val stored = runCatching { trackRepository.getAllTracksOnce() }.getOrDefault(emptyList())
+        val considered = if (folders.isEmpty()) {
+            stored
+        } else {
+            stored.filter { FolderScope.contains(scope, it.volumeName, it.relativePath) }
+        }
+        val scannedPaths = result.tracks.map { it.filePath }.toSet()
+        _unavailableIds.value = UnavailableTracks.missingFrom(
+            considered.map {
+                UnavailableTracks.Stored(it.id, it.filePath, it.title, it.artist, it.durationMs)
+            },
+            scannedPaths
+        )
+    }
+
+
+    /**
+     * Looks for the file of a track the scan did not see, and points the entry at it.
+     *
+     * The device is read the way a scan reads it, and the file is recognised by the app's one
+     * re-find rule ([UnavailableTracks.locate]). Nothing is written when the file is not there: the
+     * entry stays, marked, until he removes it himself.
+     */
+    fun locateTrack(track: Track) {
+        viewModelScope.launch {
+            val folders = runCatching { MusicFolderStore.getFoldersOnce(context) }
+                .getOrDefault(emptyList())
+            val found = runCatching {
+                if (folders.isEmpty()) mediaStoreScanner.scan() else mediaStoreScanner.scanFolders(folders)
+            }.getOrNull()
+            if (found == null) {
+                _fileMessage.value = "The device could not be read, so nothing was looked for."
+                return@launch
+            }
+            // The stored row, not the corrected one: what is being matched is what the file says.
+            val row = runCatching { trackRepository.getTrackById(track.id) }.getOrNull() ?: return@launch
+            val wanted = UnavailableTracks.Stored(row.id, row.filePath, row.title, row.artist, row.durationMs)
+            val onDevice = found.tracks.map {
+                LibraryBackup.KnownTrack(it.filePath, it.title, it.durationMs)
+            }
+            val index = UnavailableTracks.locate(wanted, onDevice)
+            if (index < 0) {
+                _fileMessage.value = "Not found on this device. The entry stays until you remove it."
+                return@launch
+            }
+            val match = found.tracks[index]
+            if (match.filePath == row.filePath) {
+                forgetUnavailable(row.id)
+                _fileMessage.value = "Found it, back in its own place."
+                return@launch
+            }
+            val already = runCatching { trackRepository.getAllTracksOnce() }.getOrDefault(emptyList())
+                .firstOrNull { it.filePath == match.filePath && it.id != row.id }
+            if (already == null) {
+                runCatching {
+                    trackRepository.repathTrack(
+                        row.id,
+                        match.filePath,
+                        match.volumeName,
+                        match.relativePath
+                    )
+                }
+                forgetUnavailable(row.id)
+                _fileMessage.value = "Found it at " + match.relativePath.ifBlank { "a new place" } +
+                    ". The entry points there now, with its plays and its playlist places."
+                return@launch
+            }
+            // The scan has already stored the moved file as its own row. Point this entry at that
+            // row and carry across what it knows, rather than leaving two entries for one file.
+            runCatching {
+                trackRepository.carryOver(row.id, already.id)
+                playlistRepository.moveTrackReferences(row.id, already.id)
+                trackRepository.deleteTrack(row.id)
+            }
+            forgetUnavailable(row.id)
+            _fileMessage.value = "Found it. This entry joined the one the scan had already found, " +
+                "and its playlist places came with it."
+        }
+    }
+
+
+    /**
+     * Forgets a track whose file is not there, and only when he taps it.
+     *
+     * The row goes, and with it every playlist entry that pointed at it, because playlist_track
+     * has a foreign key with cascade delete. No file of his is touched: there is no file there.
+     */
+    fun forgetTrack(track: Track) {
+        viewModelScope.launch {
+            runCatching { trackRepository.deleteTrack(track.id) }
+            forgetUnavailable(track.id)
+            _fileMessage.value = "Removed from the library, and the playlist entries that pointed " +
+                "at it went with it."
+        }
+    }
+
+    private fun forgetUnavailable(id: Long) {
+        _unavailableIds.value = _unavailableIds.value - id
     }
 
 

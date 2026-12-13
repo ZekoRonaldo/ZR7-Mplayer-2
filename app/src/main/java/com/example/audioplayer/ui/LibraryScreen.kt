@@ -73,7 +73,10 @@ fun LibraryScreen(
     val playlistMessage by viewModel.playlistMessage.collectAsState()
     var addTarget by remember { mutableStateOf<com.example.audioplayer.domain.Track?>(null) }
     var newPlaylistName by remember { mutableStateOf("") }
+    var forgetTarget by remember { mutableStateOf<com.example.audioplayer.domain.Track?>(null) }
     val favouritesOnly by viewModel.favouritesOnly.collectAsState()
+    val unavailableIds by viewModel.unavailableIds.collectAsState()
+    val fileMessage by viewModel.fileMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
     val context = LocalContext.current
@@ -164,6 +167,24 @@ fun LibraryScreen(
                 }
 
 
+                // What the last look for a missing file found. Shown until he closes it, because
+                // "not found" is an answer he may want to read twice.
+                fileMessage?.let { message ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = viewModel::dismissFileMessage) { Text("Close") }
+                    }
+                }
+
+
                 // The order the list is in, so a long library can be read the way he thinks of it.
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     com.example.audioplayer.domain.LibrarySort.Order.values().toList().chunked(2).forEach { pair ->
@@ -222,10 +243,19 @@ fun LibraryScreen(
                             TrackRow(
                                 track = track,
                                 isPlaying = track.id == playingTrackId,
-                                onClick = { viewModel.playTrack(track) },
+                                unavailable = track.id in unavailableIds,
+                                onClick = {
+                                    if (track.id in unavailableIds) {
+                                        viewModel.locateTrack(track)
+                                    } else {
+                                        viewModel.playTrack(track)
+                                    }
+                                },
                                 onToggleFavourite = { viewModel.toggleFavourite(track) },
                                 onPlayNext = { viewModel.playNext(track) },
-                                onAddToPlaylist = { addTarget = track }
+                                onAddToPlaylist = { addTarget = track },
+                                onLocate = { viewModel.locateTrack(track) },
+                                onForget = { forgetTarget = track }
                             )
                         }
                     }
@@ -286,6 +316,18 @@ fun LibraryScreen(
                     }
                 )
             }
+            forgetTarget?.let { target ->
+                MissingFileDropDialog(
+                    track = target,
+                    consequence = "The entry goes, and every playlist entry that points at it goes " +
+                        "with it. Your file is not touched - it is not on the device.",
+                    onConfirm = {
+                        viewModel.forgetTrack(target)
+                        forgetTarget = null
+                    },
+                    onDismiss = { forgetTarget = null }
+                )
+            }
             FloatingActionButton(
                 onClick = {
                     if (hasAudioPermission) {
@@ -341,10 +383,13 @@ private fun LibraryHeader(
 private fun TrackRow(
     track: Track,
     isPlaying: Boolean,
+    unavailable: Boolean,
     onClick: () -> Unit,
     onToggleFavourite: () -> Unit,
     onPlayNext: () -> Unit,
-    onAddToPlaylist: () -> Unit
+    onAddToPlaylist: () -> Unit,
+    onLocate: () -> Unit,
+    onForget: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
@@ -398,12 +443,25 @@ private fun TrackRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
+            if (unavailable) MissingFileMark()
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {
                 Icon(Icons.Default.MoreVert, contentDescription = "More actions")
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                if (unavailable) {
+                    MissingFileMenuItems(
+                        onLocate = {
+                            menuOpen = false
+                            onLocate()
+                        },
+                        onDrop = {
+                            menuOpen = false
+                            onForget()
+                        }
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text("Play next") },
                     onClick = {

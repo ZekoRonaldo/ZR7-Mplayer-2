@@ -60,4 +60,20 @@ interface PlaylistDao {
 
     @Query("UPDATE playlist_track SET position = :position WHERE playlistId = :playlistId AND trackId = :trackId")
     suspend fun updateTrackPosition(playlistId: Long, trackId: Long, position: Int)
+
+    /**
+     * Copies a track's playlist entries onto another track, keeping their order.
+     *
+     * OR IGNORE because a playlist that already holds the other track keeps the entry it has; a
+     * duplicate in a playlist is a mistake he would only notice much later.
+     */
+    @Query(
+        "INSERT OR IGNORE INTO playlist_track (playlistId, trackId, position) " +
+            "SELECT playlistId, :toTrackId, position FROM playlist_track WHERE trackId = :fromTrackId"
+    )
+    suspend fun copyTrackReferences(fromTrackId: Long, toTrackId: Long)
+
+    /** Drops every playlist entry that points at one track, in every playlist. */
+    @Query("DELETE FROM playlist_track WHERE trackId = :trackId")
+    suspend fun deleteTrackReferences(trackId: Long)
 }

@@ -15,8 +15,11 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +50,8 @@ import com.example.audioplayer.domain.Track
 @Composable
 fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     val tracks by viewModel.playlistTracks.collectAsState()
+    val unavailableIds by viewModel.unavailableIds.collectAsState()
+    val fileMessage by viewModel.fileMessage.collectAsState()
     val libraryTracks by viewModel.tracks.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     var showLibrary by remember { mutableStateOf(false) }
@@ -83,6 +88,14 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             color = ZR7Theme.tokens.textMuted,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
+        fileMessage?.let { message ->
+            Text(
+                message,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+            )
+        }
 
         Spacer(Modifier.height(14.dp))
         DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.card) {
@@ -136,7 +149,15 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
                     track = track,
                     canMoveUp = position > 0,
                     canMoveDown = position in 0 until tracks.lastIndex,
-                    onClick = { viewModel.playTrack(track, tracks) },
+                    unavailable = track.id in unavailableIds,
+                    onClick = {
+                        if (track.id in unavailableIds) {
+                            viewModel.locateTrack(track)
+                        } else {
+                            viewModel.playTrack(track, tracks)
+                        }
+                    },
+                    onLocate = { viewModel.locateTrack(track) },
                     onMoveUp = { viewModel.moveTrackInPlaylist(playlistId, track, -1) },
                     onMoveDown = { viewModel.moveTrackInPlaylist(playlistId, track, 1) },
                     onRemove = { viewModel.removeTrackFromPlaylist(playlistId, track) }
@@ -160,11 +181,14 @@ private fun PlaylistTrackRow(
     track: Track,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    unavailable: Boolean,
     onClick: () -> Unit,
+    onLocate: () -> Unit,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
     onRemove: () -> Unit
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth()
             .editorialRule()
@@ -189,6 +213,27 @@ private fun PlaylistTrackRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (unavailable) MissingFileMark()
+        }
+        if (unavailable) {
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More actions")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    MissingFileMenuItems(
+                        onLocate = {
+                            menuOpen = false
+                            onLocate()
+                        },
+                        onDrop = {
+                            menuOpen = false
+                            onRemove()
+                        },
+                        dropLabel = "Remove from playlist"
+                    )
+                }
+            }
         }
         IconButton(onClick = onMoveUp, enabled = canMoveUp) {
             Icon(
