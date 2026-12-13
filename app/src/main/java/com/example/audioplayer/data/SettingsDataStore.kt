@@ -111,6 +111,20 @@ object SettingsDataStore {
      * Paths rather than database ids, because a scan rebuilds the ids and a path still names the
      * file. A path that is gone from the library is simply not in the restored queue.
      */
+    /**
+     * One equaliser curve per output, plus a shared one.
+     *
+     * A curve is stored as the band levels joined with commas, under a key that names the route, so
+     * plugging headphones in does not overwrite what he set for the speaker. Null means he has never
+     * set a curve for that route, which is when the shared curve is used instead.
+     */
+    fun getBandsFlow(context: Context, routeKey: String): Flow<String?> =
+        context.audioPlayerDataStore.data.map { it[stringPreferencesKey("eq_bands_" + routeKey)] }
+
+    suspend fun saveBands(context: Context, routeKey: String, levels: String) {
+        context.audioPlayerDataStore.edit { it[stringPreferencesKey("eq_bands_" + routeKey)] = levels }
+    }
+
     /** The fade between tracks in seconds. Off until he turns it on. */
     fun getCrossfadeSecondsFlow(context: Context): Flow<Int> =
         context.audioPlayerDataStore.data.map { it[CROSSFADE_SECONDS] ?: 0 }
