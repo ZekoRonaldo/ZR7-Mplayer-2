@@ -24,6 +24,8 @@ object SettingsDataStore {
     private val SLEEP_TIMER_ENDS_AT = longPreferencesKey("sleep_timer_ends_at")
     private val EQ_PRESET_INDEX = intPreferencesKey("eq_preset_index")
     private val LAST_POSITION = longPreferencesKey("last_position_ms")
+    private val REPEAT_MODE = intPreferencesKey("repeat_mode")
+    private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
 
     /** Which design language the app wears. Defaults to the first theme. */
     private val THEME_ID = stringPreferencesKey("theme_id")
@@ -71,6 +73,22 @@ object SettingsDataStore {
 
     suspend fun saveThemeId(context: Context, themeId: String) {
         context.audioPlayerDataStore.edit { it[THEME_ID] = themeId }
+    }
+
+    /** How the queue repeats: 0 off, 2 all, 1 one. Off until the user picks something else. */
+    fun getRepeatModeFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[REPEAT_MODE] ?: 0 }
+
+    suspend fun saveRepeatMode(context: Context, mode: Int) {
+        context.audioPlayerDataStore.edit { it[REPEAT_MODE] = mode }
+    }
+
+    /** Whether the queue plays shuffled. Off until the user turns it on. */
+    fun getShuffleFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[SHUFFLE_ENABLED] ?: false }
+
+    suspend fun saveShuffle(context: Context, enabled: Boolean) {
+        context.audioPlayerDataStore.edit { it[SHUFFLE_ENABLED] = enabled }
     }
 
     fun getLastPositionFlow(context: Context): Flow<Long> =
