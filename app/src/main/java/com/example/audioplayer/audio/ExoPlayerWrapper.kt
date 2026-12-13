@@ -212,6 +212,23 @@ class ExoPlayerWrapper private constructor(
         notifyListeners()
     }
 
+    /**
+     * Replaces the queue with an edited one, keeping the current item and where he was in it.
+     *
+     * Play or pause is untouched: the player keeps its own playWhenReady, so an edit never starts
+     * or stops playback on its own.
+     */
+    fun setQueue(tracks: List<Track>, startIndex: Int, positionMs: Long) {
+        if (tracks.isEmpty()) return
+        val index = startIndex.coerceIn(0, tracks.lastIndex)
+        loadedTracks = tracks
+        _currentTrack.value = tracks[index]
+        player.setMediaItems(tracks.map { it.toMediaItem() }, index, positionMs.coerceAtLeast(0L))
+        player.prepare()
+        _positionMs.value = positionMs.coerceAtLeast(0L)
+        notifyListeners()
+    }
+
     fun play() = player.play()
     fun pause() = player.pause()
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
