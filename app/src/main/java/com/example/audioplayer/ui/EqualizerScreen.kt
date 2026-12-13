@@ -60,6 +60,12 @@ fun EqualizerScreen() {
             style = ZR7Theme.type.headline,
             modifier = Modifier.padding(start = 4.dp)
         )
+        Text(
+            "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+        )
 
         if (!supported) {
             Spacer(Modifier.height(6.dp))
