@@ -757,6 +757,7 @@ class MainViewModel @Inject constructor(
             genre = genre,
             dateAdded = dateAdded,
             isFavorite = isFavorite,
+            relativePath = relativePath,
             artistSource = correctedArtist?.source,
             titleSource = correctedTitle?.source,
             albumSource = correctedAlbum?.source
