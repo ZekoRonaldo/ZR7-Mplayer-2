@@ -1,0 +1,340 @@
+package com.example.audioplayer.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.audioplayer.domain.LibraryBrowse
+import com.example.audioplayer.domain.Track
+
+/**
+ * The library by album, by artist and by folder, instead of one long list.
+ *
+ * Every level ends in the same thing: a list of tracks he can tap, which plays inside that list so
+ * next and previous stay inside the album, artist or folder he opened.
+ */
+@Composable
+fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
+    val tracks by viewModel.tracks.collectAsState()
+    var mode by remember { mutableStateOf(BrowseMode.ALBUMS) }
+    var openAlbum by remember { mutableStateOf<LibraryBrowse.AlbumGroup?>(null) }
+    var openArtist by remember { mutableStateOf<LibraryBrowse.ArtistGroup?>(null) }
+    var openFolder by remember { mutableStateOf<LibraryBrowse.FolderNode?>(null) }
+
+    val albums = remember(tracks) { LibraryBrowse.albums(tracks) }
+    val artists = remember(tracks) { LibraryBrowse.artists(tracks) }
+    val folders = remember(tracks) { LibraryBrowse.folders(tracks) }
+
+    fun goUp() {
+        when {
+            openAlbum != null && openArtist != null -> openAlbum = null
+            openAlbum != null -> openAlbum = null
+            openArtist != null -> openArtist = null
+            openFolder != null -> openFolder = null
+            else -> onBack()
+        }
+    }
+
+    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    when {
+                        openAlbum != null -> openAlbum?.album.orEmpty()
+                        openArtist != null -> openArtist?.artist.orEmpty()
+                        openFolder != null -> openFolder?.name.orEmpty()
+                        else -> "Browse"
+                    },
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                TextButton(onClick = { goUp() }) { Text("Back") }
+            }
+
+            val album = openAlbum
+            val artist = openArtist
+            val folder = openFolder
+            when {
+                album != null -> TrackList(album.tracks, viewModel)
+                artist != null -> AlbumList(
+                    artist.albums,
+                    onOpen = { openAlbum = it }
+                )
+                folder != null -> FolderContents(
+                    folder,
+                    onOpenFolder = { openFolder = it },
+                    viewModel = viewModel
+                )
+                else -> {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        BrowseMode.values().forEach { candidate ->
+                            TextButton(onClick = { mode = candidate }) {
+                                Text(
+                                    candidate.label,
+                                    fontWeight = if (mode == candidate) {
+                                        FontWeight.Bold
+                                    } else {
+                                        FontWeight.Normal
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    when (mode) {
+                        BrowseMode.ALBUMS -> AlbumList(albums, onOpen = { openAlbum = it })
+                        BrowseMode.ARTISTS -> ArtistList(artists, onOpen = { openArtist = it })
+                        BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
+                    }
+                }
+            }
+        }
+    }
+}
+
+private enum class BrowseMode(val label: String) {
+    ALBUMS("Albums"),
+    ARTISTS("Artists"),
+    FOLDERS("Folders")
+}
+
+@Composable
+private fun AlbumList(albums: List<LibraryBrowse.AlbumGroup>, onOpen: (LibraryBrowse.AlbumGroup) -> Unit) {
+    if (albums.isEmpty()) {
+        EmptyLine("No albums yet.")
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(albums, key = { it.key }) { album ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(album) }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (album.coverUri != null) {
+                    CoverArt(
+                        model = album.coverUri,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp))
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Album,
+                        contentDescription = null,
+                        tint = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.size(56.dp)
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        album.album,
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${album.artist} · ${album.trackCount} tracks",
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistList(artists: List<LibraryBrowse.ArtistGroup>, onOpen: (LibraryBrowse.ArtistGroup) -> Unit) {
+    if (artists.isEmpty()) {
+        EmptyLine("No artists yet.")
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(artists, key = { it.artist }) { artist ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onOpen(artist) }
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        artist.artist,
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${artist.albums.size} albums · ${artist.trackCount} tracks",
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderList(folders: List<LibraryBrowse.FolderNode>, onOpen: (LibraryBrowse.FolderNode) -> Unit) {
+    if (folders.isEmpty()) {
+        EmptyLine("No folders yet.")
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(folders, key = { it.path }) { folder ->
+            FolderRow(folder, onOpen)
+        }
+    }
+}
+
+@Composable
+private fun FolderContents(
+    folder: LibraryBrowse.FolderNode,
+    onOpenFolder: (LibraryBrowse.FolderNode) -> Unit,
+    viewModel: MainViewModel
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(folder.children, key = { it.path }) { child ->
+            FolderRow(child, onOpenFolder)
+        }
+        if (folder.tracks.isNotEmpty()) {
+            items(folder.tracks, key = { "track-${it.id}" }) { track ->
+                TrackLine(track) { viewModel.playTrack(track, folder.tracks) }
+            }
+        }
+        if (folder.children.isEmpty() && folder.tracks.isEmpty()) {
+            item { EmptyLine("This folder is empty.") }
+        }
+    }
+}
+
+@Composable
+private fun FolderRow(folder: LibraryBrowse.FolderNode, onOpen: (LibraryBrowse.FolderNode) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onOpen(folder) }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.Folder, contentDescription = null, tint = ZR7Theme.tokens.textMuted)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                folder.name,
+                style = ZR7Theme.type.rowTitle,
+                color = ZR7Theme.tokens.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                "${folder.trackCount} tracks",
+                style = ZR7Theme.type.rowSubtitle,
+                color = ZR7Theme.tokens.textMuted
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackList(tracks: List<Track>, viewModel: MainViewModel) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        items(tracks, key = { it.id }) { track ->
+            TrackLine(track) { viewModel.playTrack(track, tracks) }
+        }
+    }
+}
+
+@Composable
+private fun TrackLine(track: Track, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+    ) {
+        Text(
+            track.title,
+            style = ZR7Theme.type.rowTitle,
+            color = ZR7Theme.tokens.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            track.artist,
+            style = ZR7Theme.type.rowSubtitle,
+            color = ZR7Theme.tokens.textMuted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun EmptyLine(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = ZR7Theme.tokens.textMuted,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    )
+}
