@@ -33,20 +33,27 @@ class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
     override suspend fun insertTracks(tracks: List<TrackEntity>): List<Long> = trackDao.insertTracks(tracks)
 
     /**
-     * Replaces the stored library with a fresh scan, keeping the favourite flag of any track that
-     * is still on the device.
+     * Replaces the stored library with a fresh scan.
+     *
+     * This is the merge with pruning: tracks the scan still sees are updated in place, so their
+     * favourite flag and their playlist entries survive, and only tracks that are gone are removed.
+     * It used to clear the table and re-insert, which deleted every row and, through the cascade,
+     * every playlist entry with it.
      */
     override suspend fun replaceAllTracks(tracks: List<TrackEntity>) {
-        val favourites = trackDao.getAllTracksOnce().filter { it.isFavorite }.map { it.filePath }.toSet()
-        trackDao.clearAllTracks()
-        trackDao.insertTracks(tracks.map { if (it.filePath in favourites) it.copy(isFavorite = true) else it })
+        mergeTracks(tracks, prune = true)
     }
 
     override suspend fun mergeTracks(scanned: List<TrackEntity>, prune: Boolean): MergePlan {
         val existing = trackDao.getAllTracksOnce()
         val plan = LibraryMergePolicy.plan(existing, scanned, prune)
         if (plan.refused) return plan
-        if (plan.toInsert.isNotEmpty()) trackDao.insertTracks(plan.toInsert)
+        val storedIds = existing.associate { it.filePath to it.id }
+        val (stored, fresh) = plan.toInsert.partition { storedIds.containsKey(it.filePath) }
+        // Rows that are already there are updated, never re-inserted: an insert with REPLACE would
+        // delete the row first, and the cascade would take the track's playlist entries with it.
+        if (stored.isNotEmpty()) trackDao.updateTracks(stored)
+        if (fresh.isNotEmpty()) trackDao.insertTracks(fresh)
         plan.idsToDelete.forEach { trackDao.deleteTrack(it) }
         return plan
     }

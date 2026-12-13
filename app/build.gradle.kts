@@ -76,6 +76,16 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+            // Robolectric normally downloads its android-all jar while the tests run. The jar comes
+            // in as a Gradle dependency instead and Robolectric is pointed at that copy, so the
+            // tests never depend on that download at run time.
+            all {
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty(
+                    "robolectric.dependency.dir",
+                    layout.buildDirectory.dir("robolectric-deps").get().asFile.absolutePath
+                )
+            }
         }
     }
 
@@ -88,6 +98,18 @@ android {
 
 kapt { correctErrorTypes = true }
 
+
+// The framework jar Robolectric would otherwise fetch at test time.
+val robolectricAndroidAll: Configuration by configurations.creating
+
+val copyRobolectricAndroidAll by tasks.registering(Copy::class) {
+    from(robolectricAndroidAll)
+    into(layout.buildDirectory.dir("robolectric-deps"))
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricAndroidAll)
+}
 
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
@@ -144,6 +166,8 @@ dependencies {
     // Robolectric supplies the real framework classes where a test needs them, such as Uri for the
     // media item mapping; the rest of the suite still runs against the stubs configured above.
     testImplementation("org.robolectric:robolectric:4.11.1")
+    // Must match the SDK the Robolectric tests run on, which is targetSdk (34).
+    robolectricAndroidAll("org.robolectric:android-all-instrumented:14-robolectric-10818077-i4")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")

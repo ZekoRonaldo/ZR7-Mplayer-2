@@ -20,6 +20,15 @@ interface TrackDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTracks(tracks: List<TrackEntity>): List<Long>
 
+    /**
+     * Updates rows that are already stored, in place.
+     *
+     * Not an insert with REPLACE: SQLite implements REPLACE as a delete followed by an insert, and
+     * the delete cascades into playlist_track, which silently emptied playlists on every scan.
+     */
+    @Update
+    suspend fun updateTracks(tracks: List<TrackEntity>)
+
     @Query("DELETE FROM tracks")
     suspend fun clearAllTracks()
 
