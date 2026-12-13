@@ -93,7 +93,11 @@ import com.example.audioplayer.lyrics.LyricsRepository
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
+fun NowPlayingScreen(
+    viewModel: MainViewModel,
+    track: Track? = null,
+    onOpenQueue: () -> Unit = {}
+) {
     val context = LocalContext.current
     // The visualizer needs the audio session id, which a MediaController does not expose, so it
     // keeps the in-process player the service owns. Transport and state go through the view model.
@@ -287,6 +291,9 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                             TextButton(onClick = { viewModel.clearArtwork(currentTrack) }) {
                                 Text("Drop cover", style = MaterialTheme.typography.labelMedium)
                             }
+                        }
+                        TextButton(onClick = onOpenQueue) {
+                            Text("Queue", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     if (artworkPreviews.isNotEmpty()) {

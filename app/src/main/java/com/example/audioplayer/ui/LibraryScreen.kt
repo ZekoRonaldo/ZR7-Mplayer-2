@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -202,7 +205,8 @@ fun LibraryScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {})
                                 track = track,
                                 isPlaying = track.id == playingTrackId,
                                 onClick = { viewModel.playTrack(track) },
-                                onToggleFavourite = { viewModel.toggleFavourite(track) }
+                                onToggleFavourite = { viewModel.toggleFavourite(track) },
+                                onPlayNext = { viewModel.playNext(track) }
                             )
                         }
                     }
@@ -264,8 +268,10 @@ private fun TrackRow(
     track: Track,
     isPlaying: Boolean,
     onClick: () -> Unit,
-    onToggleFavourite: () -> Unit
+    onToggleFavourite: () -> Unit,
+    onPlayNext: () -> Unit
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth()
             .editorialRule()
@@ -317,6 +323,20 @@ private fun TrackRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Default.MoreVert, contentDescription = "More actions")
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Play next") },
+                    onClick = {
+                        menuOpen = false
+                        onPlayNext()
+                    }
+                )
+            }
         }
         IconButton(onClick = onToggleFavourite) {
             Icon(

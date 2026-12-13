@@ -1,0 +1,119 @@
+package com.example.audioplayer.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+/**
+ * What is queued, in order, and the three things he can do to it: move it up, move it down, drop it.
+ *
+ * The list comes from the player, not from a copy, so a track that ends on its own moves the
+ * highlight with it, and an edit here is the same queue the app restores on the next launch.
+ */
+@Composable
+fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
+    val queue by viewModel.queue.collectAsState()
+    val queueIndex by viewModel.queueIndex.collectAsState()
+
+    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Queue", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onBack) { Text("Back") }
+            }
+            if (queue.isEmpty()) {
+                Text(
+                    "Nothing is queued yet. Play something and it appears here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    itemsIndexed(queue, key = { index, track -> "$index-${track.id}" }) { index, track ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    track.title,
+                                    style = ZR7Theme.type.rowTitle,
+                                    color = if (index == queueIndex) {
+                                        ZR7Theme.tokens.accent
+                                    } else {
+                                        ZR7Theme.tokens.textPrimary
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    if (index == queueIndex) "Playing · ${track.artist}" else track.artist,
+                                    style = ZR7Theme.type.rowSubtitle,
+                                    color = ZR7Theme.tokens.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.moveInQueue(index, index - 1) },
+                                enabled = index > 0
+                            ) {
+                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up")
+                            }
+                            IconButton(
+                                onClick = { viewModel.moveInQueue(index, index + 1) },
+                                enabled = index < queue.lastIndex
+                            ) {
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down")
+                            }
+                            IconButton(onClick = { viewModel.removeFromQueue(index) }) {
+                                Icon(Icons.Default.Close, contentDescription = "Remove from queue")
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Removing what is playing moves on to the next track. The order here is the order " +
+                    "the app restores when it opens again.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+    }
+}

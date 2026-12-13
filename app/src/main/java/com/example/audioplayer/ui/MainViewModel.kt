@@ -111,6 +111,12 @@ class MainViewModel @Inject constructor(
 
 
     val positionMs: StateFlow<Long> = exoPlayer.positionMs
+
+    /** The queue as the player holds it, so a screen can show what is coming next. */
+    val queue: StateFlow<List<Track>> = exoPlayer.queue
+
+    /** Which item of the queue is playing, or -1 when nothing is. */
+    val queueIndex: StateFlow<Int> = exoPlayer.queueIndex
     val durationMs: StateFlow<Long> = exoPlayer.durationMs
 
 
@@ -206,6 +212,7 @@ class MainViewModel @Inject constructor(
                 .onSuccess { stored -> _sortOrder.value = LibrarySort.Order.fromStored(stored) }
         }
         rememberPosition()
+        rememberQueue()
         restoreQueueOnce()
         viewModelScope.launch {
             playlistRepository.getAllPlaylists().collect { _playlists.value = it }
@@ -364,7 +371,6 @@ class MainViewModel @Inject constructor(
      */
     fun playTrack(track: Track, queue: List<Track> = visibleTracks.value) {
         val index = startIndexFor(queue, track)
-        rememberQueue(queue, index)
         if (queue.size <= 1) {
             exoPlayer.loadTrack(track, autoPlay = true)
             return
@@ -387,11 +393,44 @@ class MainViewModel @Inject constructor(
     }
 
 
-    /** Writes the queue down, so the next launch can bring it back. */
-    private fun rememberQueue(queue: List<Track>, index: Int) {
+    /**
+     * Writes the queue down whenever the player's queue changes, so what is restored is the queue
+     * he actually has, including one he reordered or added to by hand. There is no second copy to
+     * drift: the player's queue is the queue.
+     */
+    private fun rememberQueue() {
         viewModelScope.launch {
-            runCatching { SettingsDataStore.saveQueue(context, queue.map { it.filePath }, index) }
+            // A player double may hand back no queue at all; then there is nothing to write down.
+            val queueFlow: StateFlow<List<Track>>? = exoPlayer.queue
+            val indexFlow: StateFlow<Int>? = exoPlayer.queueIndex
+            if (queueFlow == null || indexFlow == null) return@launch
+            combine(queueFlow, indexFlow) { queue, index -> queue to index }
+                .collect { (queue, index) ->
+                    if (queue.isNotEmpty()) {
+                        runCatching {
+                            SettingsDataStore.saveQueue(context, queue.map { it.filePath }, index)
+                        }
+                    }
+                }
         }
+    }
+
+
+    /** Puts a track straight after the one playing. */
+    fun playNext(track: Track) {
+        exoPlayer.playNext(track)
+    }
+
+
+    /** Drops one item from the queue. */
+    fun removeFromQueue(index: Int) {
+        exoPlayer.removeFromQueue(index)
+    }
+
+
+    /** Moves one item of the queue. */
+    fun moveInQueue(from: Int, to: Int) {
+        exoPlayer.moveInQueue(from, to)
     }
 
 

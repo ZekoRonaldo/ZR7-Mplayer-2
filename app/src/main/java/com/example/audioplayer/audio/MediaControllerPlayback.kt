@@ -10,6 +10,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.example.audioplayer.crash.PlaybackLog
 import com.example.audioplayer.domain.PlaybackState
+import com.example.audioplayer.domain.QueueEdits
 import com.example.audioplayer.domain.Track
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
@@ -50,6 +51,12 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     private val _durationMs = MutableStateFlow(0L)
     override val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
+
+    private val _queue = MutableStateFlow<List<Track>>(emptyList())
+    override val queue: StateFlow<List<Track>> = _queue.asStateFlow()
+
+    private val _queueIndex = MutableStateFlow(-1)
+    override val queueIndex: StateFlow<Int> = _queueIndex.asStateFlow()
 
     private val _diagnostics = MutableStateFlow("path=none")
     override val diagnostics: StateFlow<String> = _diagnostics.asStateFlow()
@@ -98,8 +105,10 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // The queue moved: the track the UI shows has to move with it.
+            // The queue moved: the track the UI shows has to move with it, and so does the index
+            // the queue screen highlights.
             trackForMediaId(queuedTracks, mediaItem?.mediaId)?.let { requestedTrack = it }
+            controller?.let { _queueIndex.value = it.currentMediaItemIndex }
             PlaybackLog.record(
                 appContext,
                 "session media item -> ${mediaItem?.mediaId ?: "none"} (reason $reason)"
@@ -116,6 +125,8 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     override fun loadTrack(track: Track, autoPlay: Boolean) {
         requestedTrack = track
         queuedTracks = listOf(track)
+        _queue.value = listOf(track)
+        _queueIndex.value = 0
         queueStartIndex = 0
         lastAutoPlay = autoPlay
         if (usingLocalPlayer) {
@@ -144,6 +155,8 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         val index = startIndex.coerceIn(0, tracks.lastIndex)
         queueStartIndex = index
         queuedTracks = tracks
+        _queue.value = tracks
+        _queueIndex.value = index
         requestedTrack = tracks[index]
         lastAutoPlay = autoPlay
         if (usingLocalPlayer) {
@@ -161,6 +174,55 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         PlaybackLog.record(appContext, "queue of ${tracks.size} queued at $index, connecting")
         connect()
         scheduleFallback()
+    }
+
+
+    override fun playNext(track: Track) {
+        applyEditedQueue(QueueEdits.insertNext(queuedTracks, _queueIndex.value, track))
+    }
+
+
+    override fun removeFromQueue(index: Int) {
+        applyEditedQueue(QueueEdits.remove(queuedTracks, _queueIndex.value, index))
+    }
+
+
+    override fun moveInQueue(from: Int, to: Int) {
+        applyEditedQueue(QueueEdits.move(queuedTracks, _queueIndex.value, from, to))
+    }
+
+
+    /**
+     * Applies an edited queue without losing his place.
+     *
+     * The same track is loaded again at the position he was at, so an edit changes the order around
+     * him and not what he is listening to. The play or pause state is left exactly as it was.
+     */
+    private fun applyEditedQueue(edited: QueueEdits.Edited) {
+        if (edited.queue.isEmpty()) {
+            queuedTracks = emptyList()
+            _queue.value = emptyList()
+            _queueIndex.value = -1
+            return
+        }
+        val position = _positionMs.value
+        queuedTracks = edited.queue
+        _queue.value = edited.queue
+        _queueIndex.value = edited.currentIndex
+        queueStartIndex = edited.currentIndex
+        requestedTrack = edited.queue[edited.currentIndex]
+        if (usingLocalPlayer) {
+            localPlayer.setQueue(edited.queue, edited.currentIndex, position)
+            return
+        }
+        withController("queue edit") { player ->
+            player.setMediaItems(
+                edited.queue.map { it.toMediaItem() },
+                edited.currentIndex,
+                position
+            )
+            player.prepare()
+        }
     }
 
 
