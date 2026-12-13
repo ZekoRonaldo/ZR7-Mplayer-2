@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -54,10 +55,12 @@ import com.example.audioplayer.domain.Track
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(viewModel: MainViewModel) {
+fun LibraryScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}) {
     val tracks by viewModel.tracks.collectAsState()
     val visibleTracks by viewModel.visibleTracks.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
+    val sortOrder by viewModel.sortOrder.collectAsState()
+    val playlistMatches by viewModel.playlistMatches.collectAsState()
     val favouritesOnly by viewModel.favouritesOnly.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
@@ -140,15 +143,60 @@ fun LibraryScreen(viewModel: MainViewModel) {
                 }
 
 
+                // The order the list is in, so a long library can be read the way he thinks of it.
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    com.example.audioplayer.domain.LibrarySort.Order.values().toList().chunked(2).forEach { pair ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            pair.forEach { order ->
+                                FilterChip(
+                                    selected = sortOrder == order,
+                                    onClick = { viewModel.setSortOrder(order) },
+                                    label = { Text(order.label) }
+                                )
+                            }
+                        }
+                    }
+                }
+
+
                 when {
                     isLoading -> SkeletonRows()
                     tracks.isEmpty() -> EmptyState(hasAudioPermission)
-                    visibleTracks.isEmpty() -> NoMatchesState(favouritesOnly, searchQuery)
+                    visibleTracks.isEmpty() && playlistMatches.isEmpty() ->
+                        NoMatchesState(favouritesOnly, searchQuery)
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        // A matching playlist comes first, and opening it goes to the playlist
+                        // rather than just narrowing the list he is already looking at.
+                        if (playlistMatches.isNotEmpty()) {
+                            item(key = "playlist-heading") {
+                                Text(
+                                    "Playlists",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ZR7Theme.tokens.textMuted,
+                                    modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 2.dp)
+                                )
+                            }
+                            items(playlistMatches, key = { "playlist-${it.id}" }) { playlist ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clickable { onOpenPlaylist(playlist.id) }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.PlaylistPlay, contentDescription = null)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(playlist.name, style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                        }
                         items(visibleTracks, key = { it.id.toString() }) { track ->
                             TrackRow(
                                 track = track,
