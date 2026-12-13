@@ -27,6 +27,8 @@ object SettingsDataStore {
     private val REPEAT_MODE = intPreferencesKey("repeat_mode")
     private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
     private val VISUALIZER_STYLE = stringPreferencesKey("visualizer_style")
+    private val QUEUE_PATHS = stringPreferencesKey("queue_paths")
+    private val QUEUE_INDEX = intPreferencesKey("queue_index")
 
     /** Which design language the app wears. Defaults to the first theme. */
     private val THEME_ID = stringPreferencesKey("theme_id")
@@ -98,6 +100,27 @@ object SettingsDataStore {
 
     suspend fun saveVisualizerStyle(context: Context, style: String) {
         context.audioPlayerDataStore.edit { it[VISUALIZER_STYLE] = style }
+    }
+
+    /**
+     * The queue as it was: one file path per line, and which of them was playing.
+     *
+     * Paths rather than database ids, because a scan rebuilds the ids and a path still names the
+     * file. A path that is gone from the library is simply not in the restored queue.
+     */
+    fun getQueuePathsFlow(context: Context): Flow<List<String>> =
+        context.audioPlayerDataStore.data.map { stored ->
+            stored[QUEUE_PATHS].orEmpty().split('\n').filter { it.isNotBlank() }
+        }
+
+    fun getQueueIndexFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[QUEUE_INDEX] ?: 0 }
+
+    suspend fun saveQueue(context: Context, paths: List<String>, index: Int) {
+        context.audioPlayerDataStore.edit {
+            it[QUEUE_PATHS] = paths.joinToString("\n")
+            it[QUEUE_INDEX] = index
+        }
     }
 
     fun getLastPositionFlow(context: Context): Flow<Long> =

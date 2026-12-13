@@ -49,7 +49,8 @@ fun SleepTimerScreen() {
         Text(panelHeading("Sleep timer"), style = ZR7Theme.type.headline)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Playback fades out and pauses when the timer reaches zero.",
+            "The volume fades out over the last " + sleepTimer.fadeSeconds +
+                " seconds, then playback pauses. You will hear it coming down.",
             style = MaterialTheme.typography.bodySmall
         )
         Spacer(Modifier.height(20.dp))
@@ -94,6 +95,14 @@ fun SleepTimerScreen() {
                 "Time remaining ${formatRemaining(remainingSeconds)}",
                 style = MaterialTheme.typography.headlineSmall
             )
+            if (remainingSeconds in 1..sleepTimer.fadeSeconds.toLong()) {
+                Text(
+                    "Fading out now",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { sleepTimer.stop() },

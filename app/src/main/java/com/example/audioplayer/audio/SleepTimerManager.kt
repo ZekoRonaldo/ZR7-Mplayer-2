@@ -2,6 +2,7 @@ package com.example.audioplayer.audio
 
 import android.content.Context
 import com.example.audioplayer.data.SettingsDataStore
+import com.example.audioplayer.domain.SleepFade
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -79,13 +80,27 @@ class SleepTimerManager private constructor(
         job?.cancel()
         job = scope.launch {
             _running.value = true
+            var fading = false
             while (true) {
                 val remaining = ((endsAt - System.currentTimeMillis()) / 1000).coerceAtLeast(0L)
                 _remainingSeconds.value = remaining
                 listener?.onTimerTick(remaining)
+                // The last few seconds are the fade itself, so the stop is heard as the volume
+                // coming down rather than as the music being cut off.
+                val target = SleepFade.volumeFor(remaining, fadeSeconds)
+                if (target < 1f) {
+                    exoPlayer.setVolume(target)
+                    fading = true
+                } else if (fading) {
+                    exoPlayer.setVolume(1f)
+                    fading = false
+                }
                 if (remaining <= 0L) break
-                delay(1000)
+                delay(FADE_STEP_MS)
             }
+            exoPlayer.setVolume(0f)
+            exoPlayer.pause()
+            exoPlayer.setVolume(1f)
             _running.value = false
             SettingsDataStore.saveSleepTimerEnd(context, 0L)
             SettingsDataStore.saveSleepTimer(context, 0)
@@ -96,6 +111,8 @@ class SleepTimerManager private constructor(
     fun stop() {
         job?.cancel()
         job = null
+        // A timer stopped in the middle of the fade leaves the volume where the fade had got to.
+        exoPlayer.setVolume(1f)
         _running.value = false
         _remainingSeconds.value = 0L
         listener?.onTimerTick(0L)
@@ -105,27 +122,25 @@ class SleepTimerManager private constructor(
         }
     }
 
+    /** The fade already happened during the countdown, so this only tells the screen it is over. */
     private fun finishTimer() {
-        // Fade the volume out over three seconds so the stop is not abrupt.
-        scope.launch {
-            val steps = 30
-            val stepDelay = 100L
-            for (i in steps downTo 0) {
-                val volume = i.toFloat() / steps
-                exoPlayer.setVolume(volume)
-                delay(stepDelay)
-            }
-            exoPlayer.pause()
-            exoPlayer.setVolume(1f)
-            listener?.onTimerFinished()
-        }
+        listener?.onTimerFinished()
     }
+
+    /** How long the volume takes to come down before the timer stops playback. */
+    val fadeSeconds: Int get() = FADE_SECONDS
 
     fun release() {
         stop()
     }
 
     companion object {
+        /** Ten seconds is long enough to hear, and short enough not to swallow a whole track. */
+        const val FADE_SECONDS = 10
+
+        /** Half-second steps, so the fade follows the countdown evenly. */
+        private const val FADE_STEP_MS = 500L
+
         @Volatile
         private var INSTANCE: SleepTimerManager? = null
 

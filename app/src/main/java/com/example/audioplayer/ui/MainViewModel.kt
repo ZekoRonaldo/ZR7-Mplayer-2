@@ -32,6 +32,8 @@ import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -174,6 +176,8 @@ class MainViewModel @Inject constructor(
             }
         }
         loadTracks()
+        rememberPosition()
+        restoreQueueOnce()
         viewModelScope.launch {
             playlistRepository.getAllPlaylists().collect { _playlists.value = it }
         }
@@ -331,6 +335,7 @@ class MainViewModel @Inject constructor(
      */
     fun playTrack(track: Track, queue: List<Track> = visibleTracks.value) {
         val index = startIndexFor(queue, track)
+        rememberQueue(queue, index)
         if (queue.size <= 1) {
             exoPlayer.loadTrack(track, autoPlay = true)
             return
@@ -341,6 +346,64 @@ class MainViewModel @Inject constructor(
 
     fun seekTo(positionMs: Long) {
         exoPlayer.seekTo(positionMs)
+    }
+
+
+    /** Writes the queue down, so the next launch can bring it back. */
+    private fun rememberQueue(queue: List<Track>, index: Int) {
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveQueue(context, queue.map { it.filePath }, index) }
+        }
+    }
+
+
+    /**
+     * Remembers where in the track he is, so a resume lands in the same place rather than at the
+     * start. Driven by the player's own position updates, saved about every ten seconds, so it
+     * costs one write per ten seconds of listening rather than a timer of its own.
+     */
+    private fun rememberPosition() {
+        viewModelScope.launch {
+            // A player double can hand back no position flow at all; then there is nothing to save.
+            val positions: StateFlow<Long>? = exoPlayer.positionMs
+            if (positions == null) return@launch
+            var ticks = 0
+            positions.collect { position ->
+                ticks++
+                if (position > 0L && ticks % POSITION_SAVE_TICKS == 0) {
+                    runCatching { SettingsDataStore.saveLastPosition(context, position) }
+                }
+            }
+        }
+    }
+
+
+    /**
+     * Brings the queue back exactly where it was, and stays paused.
+     *
+     * Nothing starts playing on its own: the queue is loaded with playback off and the position is
+     * put back, so pressing play continues the album instead of starting it. A track that is no
+     * longer in the library is skipped rather than failing the whole restore.
+     */
+    private fun restoreQueueOnce() {
+        viewModelScope.launch {
+            val paths = runCatching { SettingsDataStore.getQueuePathsFlow(context).first() }
+                .getOrDefault(emptyList())
+            if (paths.isEmpty()) return@launch
+            val index = runCatching { SettingsDataStore.getQueueIndexFlow(context).first() }
+                .getOrDefault(0)
+            val position = runCatching { SettingsDataStore.getLastPositionFlow(context).first() }
+                .getOrDefault(0L)
+            // The library arrives after this runs, so wait for it, but not forever.
+            val library = withTimeoutOrNull(8_000) { _tracks.first { it.isNotEmpty() } } ?: return@launch
+            val byPath = library.associateBy { it.filePath }
+            val restored = paths.mapNotNull { byPath[it] }
+            if (restored.isEmpty()) return@launch
+            val playingPath = paths.getOrNull(index)
+            val startIndex = restored.indexOfFirst { it.filePath == playingPath }.coerceAtLeast(0)
+            exoPlayer.loadQueue(restored, startIndex, autoPlay = false)
+            if (position > 0L) exoPlayer.seekTo(position)
+        }
     }
 
 
@@ -615,6 +678,11 @@ class MainViewModel @Inject constructor(
 
     fun dismissBackupMessage() {
         _backupMessage.value = null
+    }
+
+    private companion object {
+        /** One save per ten position updates, which the player emits about once a second. */
+        const val POSITION_SAVE_TICKS = 10
     }
 
     private fun writeArtist(track: Track, artist: String) {
