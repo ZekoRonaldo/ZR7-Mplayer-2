@@ -76,9 +76,9 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
-            // Robolectric normally downloads its android-all jar while the tests run, which the CI
-            // runner cannot reach. The jar comes in as a Gradle dependency instead and Robolectric
-            // is pointed at that copy, so a test that needs the real framework still runs offline.
+            // Robolectric normally downloads its android-all jar while the tests run. The jar comes
+            // in as a Gradle dependency instead and Robolectric is pointed at that copy, so the
+            // tests never depend on that download at run time.
             all {
                 it.systemProperty("robolectric.offline", "true")
                 it.systemProperty(
@@ -166,7 +166,8 @@ dependencies {
     // Robolectric supplies the real framework classes where a test needs them, such as Uri for the
     // media item mapping; the rest of the suite still runs against the stubs configured above.
     testImplementation("org.robolectric:robolectric:4.11.1")
-    robolectricAndroidAll("org.robolectric:android-all-instrumented:13-robolectric-9030017-i4")
+    // Must match the SDK the Robolectric tests run on, which is targetSdk (34).
+    robolectricAndroidAll("org.robolectric:android-all-instrumented:14-robolectric-10818077-i4")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
