@@ -1,5 +1,6 @@
 package com.example.audioplayer.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -14,5 +15,14 @@ data class TrackEntity(
     val albumArtUri: String?,
     val genre: String?,
     val dateAdded: Long,
-    val isFavorite: Boolean
+    val isFavorite: Boolean,
+    /**
+     * The volume the file sits on, in MediaStore's naming ("external_primary" for internal
+     * storage), and its path inside that volume ("Music/WhatsApp Audio"). Together they decide
+     * whether the track falls inside the folders the user chose to scan.
+     *
+     * Both default to empty, which is what a row stored before this was recorded looks like.
+     */
+    @ColumnInfo(defaultValue = "") val volumeName: String = "",
+    @ColumnInfo(defaultValue = "") val relativePath: String = ""
 )
