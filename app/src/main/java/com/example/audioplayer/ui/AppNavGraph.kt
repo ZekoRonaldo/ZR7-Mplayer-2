@@ -121,7 +121,12 @@ fun AppNavGraph() {
             },
             popExitTransition = { fadeOut(animationSpec = tween(140)) }
         ) {
-            composable(Screens.Library) { LibraryScreen(viewModel) }
+            composable(Screens.Library) {
+                LibraryScreen(
+                    viewModel,
+                    onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") }
+                )
+            }
             composable(Screens.NowPlaying) { NowPlayingScreen(viewModel) }
             composable(Screens.Playlists) {
                 PlaylistScreen(viewModel, onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") })
