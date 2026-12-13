@@ -200,98 +200,6 @@ val ConceptLight = ZR7Design(
 )
 
 
-private val EditorialType = ZR7Type(
-    headline = TextStyle(fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.8).sp),
-    sectionLabel = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 2.2.sp),
-    rowTitle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp),
-    rowSubtitle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.3.sp),
-    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
-)
-
-/** Theme two, light: paper, rules instead of cards, serif hierarchy, one brick accent mark. */
-val EditorialLight = ZR7Design(
-    id = "editorial",
-    name = "Editorial",
-    palette = ZR7Palette(
-        page = Color(0xFFFAF6EE),
-        card = Color(0xFFFAF6EE),
-        elevated = Color(0xFFFFFDF8),
-        border = Color(0xFFCFC6B4),
-        accent = Color(0xFF9B3B2E),
-        onAccent = Color(0xFFFFFDF8),
-        accentSoft = Color(0x149B3B2E),
-        textPrimary = Color(0xFF17140F),
-        textMuted = Color(0xFF5B5347)
-    ),
-    shape = ZR7Shape(card = 4.dp, artwork = 2.dp, chip = 4.dp, border = 1.dp, showCardBorder = false),
-    type = EditorialType,
-    accentRole = AccentRole.RULE,
-    artworkStyle = ArtworkStyle.FLAT,
-    artHueFrom = 12f,
-    artHueTo = 34f,
-    containerStyle = ContainerStyle.RULE,
-    glassCards = false
-)
-
-/** Theme two, dark: the same page after dark, still ruled rather than boxed. */
-val EditorialDark = ZR7Design(
-    id = "editorial",
-    name = "Editorial",
-    palette = ZR7Palette(
-        page = Color(0xFF14120F),
-        card = Color(0xFF14120F),
-        elevated = Color(0xFF1E1A15),
-        border = Color(0xFF3B352C),
-        accent = Color(0xFFE0715C),
-        onAccent = Color(0xFF14120F),
-        accentSoft = Color(0x1FE0715C),
-        textPrimary = Color(0xFFF6F0E5),
-        textMuted = Color(0xFFB5AA97)
-    ),
-    shape = ZR7Shape(card = 4.dp, artwork = 2.dp, chip = 4.dp, border = 1.dp, showCardBorder = false),
-    type = EditorialType,
-    accentRole = AccentRole.RULE,
-    artworkStyle = ArtworkStyle.FLAT,
-    artHueFrom = 12f,
-    artHueTo = 34f,
-    containerStyle = ContainerStyle.RULE,
-    glassCards = false
-)
-
-private val InstrumentType = ZR7Type(
-    headline = TextStyle(fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp,
-        textGeometricTransform = TextGeometricTransform(scaleX = 0.80f)),
-    sectionLabel = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp,
-        textGeometricTransform = TextGeometricTransform(scaleX = 0.83f)),
-    rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-    rowSubtitle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)
-)
-
-private fun instrumentDesign(dark: Boolean): ZR7Design {
-    val page = if (dark) Color.Black else Color.White
-    val ink = if (dark) Color.White else Color.Black
-    return ZR7Design(
-        id = "instrument", name = "Instrument",
-        palette = ZR7Palette(
-            page = page, card = page,
-            elevated = if (dark) Color(0xFF1B1B1B) else Color(0xFFE5E5E5),
-            border = ink,
-            accent = if (dark) Color(0xFFFF632D) else Color(0xFFB83100),
-            onAccent = if (dark) Color.Black else Color.White,
-            accentSoft = if (dark) Color(0xFF1B1B1B) else Color(0xFFE5E5E5),
-            textPrimary = ink,
-            textMuted = if (dark) Color(0xFFC7C7C7) else Color(0xFF474747)
-        ),
-        shape = ZR7Shape(card = 0.dp, artwork = 0.dp, chip = 0.dp, border = 2.dp, showCardBorder = true),
-        type = InstrumentType, accentRole = AccentRole.ACTIVE_ONLY, artworkStyle = ArtworkStyle.FLAT,
-        artHueFrom = 0f, artHueTo = 0f, containerStyle = ContainerStyle.BLOCK, glassCards = false
-    )
-}
-
-private val InstrumentDark = instrumentDesign(true)
-private val InstrumentLight = instrumentDesign(false)
-
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
@@ -375,10 +283,11 @@ fun AudioPlayerTheme(
 }
 
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
-fun designFor(designId: String, darkTheme: Boolean): ZR7Design = when (designId) {
-    "instrument" -> if (darkTheme) InstrumentDark else InstrumentLight
-    "editorial" -> if (darkTheme) EditorialDark else EditorialLight
-    else -> if (darkTheme) ConceptDark else ConceptLight
+fun designFor(designId: String, darkTheme: Boolean): ZR7Design {
+    // Only the main theme is offered now. Anything else - including an install that still has
+    // "editorial" or "instrument" stored from an earlier build - lands on it rather than on a
+    // design that no longer exists.
+    return if (darkTheme) ConceptDark else ConceptLight
 }
 
 /**
