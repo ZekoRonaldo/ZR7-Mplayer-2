@@ -1,29 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    The mark the app already had: a ring, a play triangle and an accent arc.
+
+    Redrawn on the adaptive-icon grid instead of the plain 108 canvas. The visible safe zone is the
+    centre 66dp of the 108dp layer, so everything here is drawn inside a 66dp circle centred on 54
+    and the group is translated by 21 to put the 66-unit artwork in the middle. Nothing is clipped
+    by a round, squircle or teardrop mask, and the launcher's own parallax keeps the mark inside
+    the visible area.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:translateX="27"
-        android:translateY="27"
-        android:scaleX="0.75"
-        android:scaleY="0.75">
-        <!-- Outer music ring gradient -->
+        android:translateX="21"
+        android:translateY="21"
+        android:scaleX="0.6111"
+        android:scaleY="0.6111">
+        <!-- Outer music ring -->
         <path
             android:pathData="M54,54 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"
             android:fillColor="#00000000"
             android:strokeWidth="6"
             android:strokeColor="#FFFFFF"/>
-        <!-- Inner play triangle -->
+        <!-- Inner play triangle, nudged right so it reads as centred inside the ring -->
         <path
-            android:pathData="M34,34 l24,14 l-24,14 z"
+            android:pathData="M45,38 l22,16 l-22,16 z"
             android:fillColor="#FFFFFF"/>
-        <!-- Glow accent -->
+        <!-- Accent arc -->
         <path
             android:pathData="M54,16 a38,38 0 0,1 38,38"
             android:fillColor="#00000000"
             android:strokeWidth="4"
-            android:strokeColor="#03DAC6"/>
+            android:strokeColor="#B7A0FF"/>
     </group>
 </vector>
