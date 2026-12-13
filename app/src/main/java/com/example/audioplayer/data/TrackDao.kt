@@ -43,4 +43,26 @@ interface TrackDao {
 
     @Query("SELECT * FROM tracks WHERE title LIKE :query OR artist LIKE :query ORDER BY dateAdded DESC")
     fun searchTracks(query: String): Flow<List<TrackEntity>>
+
+    /**
+     * Counts one play.
+     *
+     * A single UPDATE, so the playback path never waits on a read first and two plays arriving at
+     * once cannot lose a count.
+     */
+    @Query("UPDATE tracks SET playCount = playCount + 1, lastPlayedAt = :at WHERE id = :id")
+    suspend fun recordPlay(id: Long, at: Long)
+
+    /** Forgets the history without touching the tracks themselves. */
+    @Query("UPDATE tracks SET playCount = 0, lastPlayedAt = 0")
+    suspend fun clearPlayHistory()
+
+    @Query("SELECT * FROM tracks WHERE lastPlayedAt > 0 ORDER BY lastPlayedAt DESC LIMIT :limit")
+    fun getRecentlyPlayed(limit: Int): Flow<List<TrackEntity>>
+
+    @Query(
+        "SELECT * FROM tracks WHERE playCount > 0 " +
+            "ORDER BY playCount DESC, lastPlayedAt DESC LIMIT :limit"
+    )
+    fun getMostPlayed(limit: Int): Flow<List<TrackEntity>>
 }

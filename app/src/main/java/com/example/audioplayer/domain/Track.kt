@@ -18,5 +18,9 @@ data class Track(
      */
     val artistSource: String? = null,
     val titleSource: String? = null,
-    val albumSource: String? = null
+    val albumSource: String? = null,
+
+    /** How many times it has been played, and when it last was. Zero until it is played. */
+    val playCount: Int = 0,
+    val lastPlayedAt: Long = 0
 )

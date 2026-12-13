@@ -23,6 +23,16 @@ interface TrackRepository {
     suspend fun setFavorite(id: Long, favorite: Boolean)
     fun getFavoriteTracks(): Flow<List<TrackEntity>>
     fun searchTracks(query: String): Flow<List<TrackEntity>>
+
+    /** Counts one play of a track, and remembers when. */
+    suspend fun recordPlay(id: Long, at: Long)
+
+    /** Forgets the play counts and last-played times, leaving the tracks in place. */
+    suspend fun clearPlayHistory()
+
+    fun getRecentlyPlayed(limit: Int = 50): Flow<List<TrackEntity>>
+
+    fun getMostPlayed(limit: Int = 50): Flow<List<TrackEntity>>
 }
 
 class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
@@ -62,4 +72,10 @@ class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
     override suspend fun setFavorite(id: Long, favorite: Boolean) = trackDao.setFavorite(id, favorite)
     override fun getFavoriteTracks(): Flow<List<TrackEntity>> = trackDao.getFavoriteTracks()
     override fun searchTracks(query: String): Flow<List<TrackEntity>> = trackDao.searchTracks(query)
+
+    override suspend fun recordPlay(id: Long, at: Long) = trackDao.recordPlay(id, at)
+    override suspend fun clearPlayHistory() = trackDao.clearPlayHistory()
+    override fun getRecentlyPlayed(limit: Int): Flow<List<TrackEntity>> =
+        trackDao.getRecentlyPlayed(limit)
+    override fun getMostPlayed(limit: Int): Flow<List<TrackEntity>> = trackDao.getMostPlayed(limit)
 }

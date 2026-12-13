@@ -46,7 +46,11 @@ import kotlinx.coroutines.launch
  * sleep timer button, the version line and the build stamp. Nothing was added and nothing removed.
  */
 @Composable
-fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {}) {
+fun SettingsScreen(
+    viewModel: MainViewModel,
+    onSleepTimerClick: () -> Unit = {},
+    onHistoryClick: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(context).collectAsState(initial = null)
@@ -256,6 +260,22 @@ fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {})
             Spacer(Modifier.height(12.dp))
             Button(onClick = onSleepTimerClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open sleep timer")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "What you played recently, and what you play most. Clearing it leaves the tracks " +
+                    "and your playlists alone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onHistoryClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Open history")
             }
         }
 

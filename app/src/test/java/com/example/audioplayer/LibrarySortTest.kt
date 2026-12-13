@@ -67,8 +67,20 @@ class LibrarySortTest {
     }
 
     @Test
+    fun `most played puts the most played first`() {
+        val played = listOf(
+            track(1, "Nour El Ain", "Amr Diab", "Nour El Ain", added = 30).copy(playCount = 2),
+            track(2, "Li Beirut", "Fairuz", "Live", added = 10).copy(playCount = 9),
+            track(3, "Bahebbak", "Amr Diab", "Amarain", added = 20).copy(playCount = 0)
+        )
+        val ordered = LibrarySort.apply(played, LibrarySort.Order.MOST_PLAYED)
+        assertEquals(listOf(2L, 1L, 3L), ordered.map { it.id })
+    }
+
+    @Test
     fun `an unusable stored order falls back to artist`() {
-        assertEquals(LibrarySort.Order.ARTIST, LibrarySort.Order.fromStored("most-played"))
+        assertEquals(LibrarySort.Order.ARTIST, LibrarySort.Order.fromStored("shuffled"))
         assertEquals(LibrarySort.Order.ALBUM, LibrarySort.Order.fromStored("album"))
+        assertEquals(LibrarySort.Order.MOST_PLAYED, LibrarySort.Order.fromStored("most-played"))
     }
 }

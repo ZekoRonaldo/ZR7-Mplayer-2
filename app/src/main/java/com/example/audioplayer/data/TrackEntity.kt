@@ -24,5 +24,14 @@ data class TrackEntity(
      * Both default to empty, which is what a row stored before this was recorded looks like.
      */
     @ColumnInfo(defaultValue = "") val volumeName: String = "",
-    @ColumnInfo(defaultValue = "") val relativePath: String = ""
+    @ColumnInfo(defaultValue = "") val relativePath: String = "",
+
+    /**
+     * How many times he has played this track, and when he last did.
+     *
+     * Both are zero until he plays it, which is also what a row stored before this was recorded
+     * looks like, so nothing has to be guessed for the tracks already in his library.
+     */
+    @ColumnInfo(defaultValue = "0") val playCount: Int = 0,
+    @ColumnInfo(defaultValue = "0") val lastPlayedAt: Long = 0
 )

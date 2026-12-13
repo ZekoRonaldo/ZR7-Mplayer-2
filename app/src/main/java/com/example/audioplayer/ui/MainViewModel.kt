@@ -16,6 +16,7 @@ import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.LibrarySort
+import com.example.audioplayer.domain.PlayCounts
 import com.example.audioplayer.data.TagReader
 import com.example.audioplayer.data.TrackOverrideEntity
 import com.example.audioplayer.data.ScanReport
@@ -32,6 +33,7 @@ import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
@@ -41,6 +43,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -167,6 +170,9 @@ class MainViewModel @Inject constructor(
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
 
+    /** The last track a play was counted for, so one listen is not counted twice. */
+    private var lastCountedTrackId = -1L
+
     private val _backupMessage = MutableStateFlow<String?>(null)
 
     /** What the last backup or restore did, in words he can act on. */
@@ -190,7 +196,18 @@ class MainViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            exoPlayer.playbackState.collect { _playbackState.value = it }
+            exoPlayer.playbackState.collect { state ->
+                _playbackState.value = state
+                // A play is counted the moment it starts, off the main thread, so nothing on the
+                // playback path ever waits for the database.
+                val id = PlayCounts.trackToCount(state, lastCountedTrackId)
+                if (id != null) {
+                    lastCountedTrackId = id
+                    viewModelScope.launch(Dispatchers.IO) {
+                        runCatching { trackRepository.recordPlay(id, System.currentTimeMillis()) }
+                    }
+                }
+            }
         }
         viewModelScope.launch {
             // A context without a preferences file (a test double) simply keeps the defaults.
@@ -413,6 +430,24 @@ class MainViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+
+    /** The tracks he played most recently, newest first. */
+    fun recentlyPlayed(): Flow<List<Track>> = historyFlow { trackRepository.getRecentlyPlayed() }
+
+    /** The tracks he has played the most. */
+    fun mostPlayed(): Flow<List<Track>> = historyFlow { trackRepository.getMostPlayed() }
+
+    /** Forgets the play history, leaving the tracks themselves untouched. */
+    fun clearPlayHistory() {
+        lastCountedTrackId = -1L
+        viewModelScope.launch { runCatching { trackRepository.clearPlayHistory() } }
+    }
+
+    private fun historyFlow(source: () -> Flow<List<TrackEntity>>): Flow<List<Track>> = flow {
+        val rows = runCatching { source().first() }.getOrDefault(emptyList())
+        emit(rows.map { it.toTrack() })
     }
 
 
