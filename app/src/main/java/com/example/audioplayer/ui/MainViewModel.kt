@@ -15,6 +15,7 @@ import com.example.audioplayer.data.AlbumArtworkEntity
 import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
+import com.example.audioplayer.domain.LibrarySort
 import com.example.audioplayer.data.TagReader
 import com.example.audioplayer.data.TrackOverrideEntity
 import com.example.audioplayer.data.ScanReport
@@ -82,11 +83,17 @@ class MainViewModel @Inject constructor(
      * What the library screen shows: the whole library, narrowed by the search text and by the
      * favourites filter when either is on.
      */
+    private val _sortOrder = MutableStateFlow(LibrarySort.Order.ARTIST)
+
+    /** The order the library is shown in, restored from the store and saved when he changes it. */
+    val sortOrder: StateFlow<LibrarySort.Order> = _sortOrder.asStateFlow()
+
+
     val visibleTracks: StateFlow<List<Track>> =
-        combine(_tracks, _searchQuery, _favouritesOnly) { tracks, query, favouritesOnly ->
+        combine(_tracks, _searchQuery, _favouritesOnly, _sortOrder) { tracks, query, favouritesOnly, order ->
             val filtered = if (favouritesOnly) tracks.filter { it.isFavorite } else tracks
             val text = query.trim()
-            if (text.isEmpty()) {
+            val matched = if (text.isEmpty()) {
                 filtered
             } else {
                 filtered.filter { track ->
@@ -95,6 +102,7 @@ class MainViewModel @Inject constructor(
                         track.album.contains(text, ignoreCase = true)
                 }
             }
+            LibrarySort.apply(matched, order)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
 
@@ -112,6 +120,23 @@ class MainViewModel @Inject constructor(
 
     private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
     val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
+
+
+    /**
+     * Playlists whose name matches what he is typing.
+     *
+     * Search reaching only the tracks would leave a playlist he named himself unfindable, so the
+     * library screen shows these above the track results and opens one when it is tapped.
+     */
+    val playlistMatches: StateFlow<List<PlaylistEntity>> =
+        combine(_playlists, _searchQuery) { playlists, query ->
+            val text = query.trim()
+            if (text.isEmpty()) {
+                emptyList()
+            } else {
+                playlists.filter { it.name.contains(text, ignoreCase = true) }
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
 
     private var playlistTracksJob: Job? = null
@@ -176,6 +201,10 @@ class MainViewModel @Inject constructor(
             }
         }
         loadTracks()
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.getSortOrderFlow(context).first() }
+                .onSuccess { stored -> _sortOrder.value = LibrarySort.Order.fromStored(stored) }
+        }
         rememberPosition()
         restoreQueueOnce()
         viewModelScope.launch {
@@ -346,6 +375,15 @@ class MainViewModel @Inject constructor(
 
     fun seekTo(positionMs: Long) {
         exoPlayer.seekTo(positionMs)
+    }
+
+
+    /** Changes the library order and remembers it, so the next launch opens the way he left it. */
+    fun setSortOrder(order: LibrarySort.Order) {
+        _sortOrder.value = order
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveSortOrder(context, order.stored) }
+        }
     }
 
 
