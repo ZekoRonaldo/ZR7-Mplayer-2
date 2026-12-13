@@ -81,7 +81,7 @@ class LyricsRepository(private val context: Context) {
             // Fall back to online API
             try {
                 val lyrics = withContext(Dispatchers.IO) {
-                    fetchOnlineLyrics(track.artist, track.title)
+                    fetchOnlineLyrics(track.artist, track.title, track.durationMs)
                 }
                 if (lyrics.isNotEmpty()) {
                     val timed = parser.parse(lyrics)
@@ -170,9 +170,9 @@ class LyricsRepository(private val context: Context) {
     }.getOrNull()
 
 
-    private suspend fun fetchOnlineLyrics(artist: String, title: String): String {
+    private suspend fun fetchOnlineLyrics(artist: String, title: String, durationMs: Long): String {
         var result = ""
-        apiService.searchLyrics(artist, title) { lyrics, source ->
+        apiService.searchLyrics(artist, title, durationMs) { lyrics, source ->
             result = lyrics
             _lyricsSource.value = source
         }
