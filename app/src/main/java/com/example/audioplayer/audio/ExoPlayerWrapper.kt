@@ -1,4 +1,3 @@
-
 package com.example.audioplayer.audio
 
 import android.content.Context
@@ -7,7 +6,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import android.content.Intent
 import androidx.media3.common.PlaybackException
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.datasource.DataSource
@@ -30,7 +28,7 @@ class ExoPlayerWrapper private constructor(
         // Audio offload hands decoding to the hardware and the mix never reaches this process, so a
         // Visualizer on the session reads silence while the user hears sound. Off, so the
         // visualiser has real data to draw.
-        DefaultRenderersFactory(context).setEnableAudioOffload(false)
+        WaveformRenderersFactory(context).setEnableAudioOffload(false)
     )
         .setAudioAttributes(
             AudioAttributes.Builder()
@@ -62,6 +60,14 @@ class ExoPlayerWrapper private constructor(
     private val _volume = MutableStateFlow(1f)
     val volume: StateFlow<Float> = _volume.asStateFlow()
 
+    private val _repeatMode = MutableStateFlow(player.repeatMode)
+    /** How the queue repeats: 0 off, 2 all, 1 one. */
+    val repeatMode: StateFlow<Int> = _repeatMode.asStateFlow()
+
+    private val _shuffleEnabled = MutableStateFlow(player.shuffleModeEnabled)
+    /** Whether the queue plays shuffled. */
+    val shuffleEnabled: StateFlow<Boolean> = _shuffleEnabled.asStateFlow()
+
     private val _audioSessionId = MutableStateFlow(player.audioSessionId)
     /** The player's audio session, or 0 until it has an audio track. */
     val audioSessionId: StateFlow<Int> = _audioSessionId.asStateFlow()
@@ -74,6 +80,14 @@ class ExoPlayerWrapper private constructor(
     init {
         AudioEffectController.getInstance(context).bind(player.audioSessionId)
         player.addListener(object : Player.Listener {
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                _repeatMode.value = repeatMode
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                _shuffleEnabled.value = shuffleModeEnabled
+            }
+
             override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
                 _playbackState.value = PlaybackStateResolver.forPlaybackState(
                     playbackState = playbackState,
@@ -204,12 +218,17 @@ class ExoPlayerWrapper private constructor(
     fun seekToNext() = player.seekToNextMediaItem()
     fun seekToPrevious() = player.seekToPreviousMediaItem()
 
+    /** Empties the drawn waveform so a new track does not start with the last one's shape. */
+    fun resetWaveform() = WaveformTap.reset()
+
     fun setRepeatMode(repeatMode: Int) {
         player.repeatMode = repeatMode
+        _repeatMode.value = repeatMode
     }
 
     fun setShuffleModeEnabled(enabled: Boolean) {
         player.shuffleModeEnabled = enabled
+        _shuffleEnabled.value = enabled
     }
 
     fun setPlaybackSpeed(speed: Float) {

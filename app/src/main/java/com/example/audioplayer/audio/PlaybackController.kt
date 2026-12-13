@@ -59,4 +59,20 @@ interface PlaybackController {
 
 
     fun seekToPrevious()
+
+
+    /** How the queue repeats, using the values in the companion below. */
+    fun setRepeatMode(repeatMode: Int)
+
+
+    /** Whether the queue plays shuffled. */
+    fun setShuffleModeEnabled(enabled: Boolean)
+
+
+    companion object {
+        /** Same values the player uses, so the view model never has to import media3. */
+        const val REPEAT_OFF = 0
+        const val REPEAT_ONE = 1
+        const val REPEAT_ALL = 2
+    }
 }

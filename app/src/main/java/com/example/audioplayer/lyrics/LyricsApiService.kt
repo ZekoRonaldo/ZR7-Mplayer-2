@@ -7,6 +7,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import org.json.JSONArray
 import org.json.JSONObject
 
 
@@ -27,6 +28,7 @@ class LyricsApiService private constructor(
     private val GENIUS_SEARCH_URL = "https://api.genius.com/search"
     private val GENIUS_SONG_URL = "https://api.genius.com/songs/"
     private val LRCLIB_GET_URL = "https://lrclib.net/api/get"
+    private val LRCLIB_SEARCH_URL = "https://lrclib.net/api/search"
 
 
     interface Listener {
@@ -36,8 +38,13 @@ class LyricsApiService private constructor(
     }
 
 
-    suspend fun searchLyrics(artist: String, title: String, onResult: (String, String) -> Unit) {
-        searchLyrics(artist, title, object : Listener {
+    suspend fun searchLyrics(
+        artist: String,
+        title: String,
+        durationMs: Long = 0L,
+        onResult: (String, String) -> Unit
+    ) {
+        searchLyrics(artist, title, durationMs, object : Listener {
             override fun onLyricsFound(lyrics: String, source: String) = onResult(lyrics, source)
             override fun onLyricsNotFound() = onResult("", "")
             override fun onError(throwable: Throwable) = onResult("", "")
@@ -48,6 +55,7 @@ class LyricsApiService private constructor(
     suspend fun searchLyrics(
         artist: String,
         title: String,
+        durationMs: Long,
         listener: Listener
     ) {
         // Try Genius API if a token is configured.
@@ -66,7 +74,7 @@ class LyricsApiService private constructor(
 
         // LRCLIB is free and needs no key, so online lyrics work without any setup.
         try {
-            val result = searchLrclib(artist, title)
+            val result = searchLrclib(artist, title, durationMs)
             if (result.isNotEmpty()) {
                 listener.onLyricsFound(result, "LRCLIB")
                 return
@@ -110,31 +118,84 @@ class LyricsApiService private constructor(
     /**
      * Looks the track up on lrclib.net, which returns synced lyrics when it has them and plain
      * lyrics otherwise. No API key, so this is the path that works out of the box.
+     *
+     * The exact endpoint needs the artist and the title to match what the site stored, and real
+     * tags rarely do ("Artist feat. Someone", "Song - Remastered 2011"), so a failed exact lookup
+     * falls back to the search endpoint and picks the closest result, preferring synced lyrics and
+     * then the length that matches the file.
      */
-    private suspend fun searchLrclib(artist: String, title: String): String {
-        val url = URL(
-            "$LRCLIB_GET_URL?artist_name=" + URLEncoder.encode(artist, "UTF-8") +
-                "&track_name=" + URLEncoder.encode(title, "UTF-8")
-        )
-        val connection = url.openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        connection.setRequestProperty("User-Agent", "ModernAudioPlayer/1.0")
-        connection.connectTimeout = 10000
-        connection.readTimeout = 10000
+    private suspend fun searchLrclib(artist: String, title: String, durationMs: Long): String {
+        val cleanArtist = LyricsMatching.artist(artist)
+        val cleanTitle = LyricsMatching.title(title)
+        val exact = lrclibGet(cleanArtist, cleanTitle, durationMs)
+        if (exact.isNotEmpty()) return exact
+        return lrclibSearch(cleanArtist, cleanTitle, durationMs)
+    }
 
+
+    private suspend fun lrclibGet(artist: String, title: String, durationMs: Long): String {
+        val seconds = durationMs / 1000L
+        var url = "$LRCLIB_GET_URL?artist_name=" + URLEncoder.encode(artist, "UTF-8") +
+            "&track_name=" + URLEncoder.encode(title, "UTF-8")
+        if (seconds > 0) url += "&duration=$seconds"
+        val body = httpGet(url)
+        if (body.isEmpty()) return ""
+        val json = runCatching { JSONObject(body) }.getOrNull() ?: return ""
+        return lyricsFrom(json)
+    }
+
+
+    private suspend fun lrclibSearch(artist: String, title: String, durationMs: Long): String {
+        val url = "$LRCLIB_SEARCH_URL?q=" + URLEncoder.encode("$artist $title", "UTF-8")
+        val body = httpGet(url)
+        if (body.isEmpty()) return ""
+        val results = runCatching { JSONArray(body) }.getOrNull() ?: return ""
+        var best: JSONObject? = null
+        var bestScore = Long.MAX_VALUE
+        for (index in 0 until results.length()) {
+            val item = results.optJSONObject(index) ?: continue
+            val synced = item.optString("syncedLyrics", "")
+            val plain = item.optString("plainLyrics", "")
+            if (synced.isBlank() && plain.isBlank()) continue
+            // A plain match only wins when nothing synced comes back at all.
+            var score = if (synced.isBlank()) 5000L else 0L
+            val seconds = item.optLong("duration", 0L)
+            if (durationMs > 0 && seconds > 0) {
+                score += kotlin.math.abs(seconds * 1000L - durationMs).coerceAtMost(4000L)
+            }
+            if (score < bestScore) {
+                bestScore = score
+                best = item
+            }
+        }
+        return best?.let { lyricsFrom(it) } ?: ""
+    }
+
+
+    private fun lyricsFrom(json: JSONObject): String {
+        val synced = json.optString("syncedLyrics", "")
+        return if (synced.isNotBlank()) synced else json.optString("plainLyrics", "")
+    }
+
+
+    private fun httpGet(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
         return try {
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("User-Agent", "ZR7-Mplayer/1.0 (Android music player)")
+            connection.setRequestProperty("Accept", "application/json")
+            connection.connectTimeout = 10000
+            connection.readTimeout = 10000
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 ""
             } else {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                val json = JSONObject(response)
-                val synced = json.optString("syncedLyrics", "")
-                if (synced.isNotBlank()) synced else json.optString("plainLyrics", "")
+                connection.inputStream.bufferedReader().use { it.readText() }
             }
         } finally {
             connection.disconnect()
         }
     }
+
 
     private suspend fun parseGeniusSearchResponse(json: String, artist: String, title: String): String {
         // Minimal JSON parsing without external dependencies

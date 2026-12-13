@@ -223,6 +223,22 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         }
     }
 
+    override fun setRepeatMode(repeatMode: Int) {
+        if (usingLocalPlayer) {
+            localPlayer.setRepeatMode(repeatMode)
+            return
+        }
+        withController("repeat $repeatMode") { player -> player.repeatMode = repeatMode }
+    }
+
+    override fun setShuffleModeEnabled(enabled: Boolean) {
+        if (usingLocalPlayer) {
+            localPlayer.setShuffleModeEnabled(enabled)
+            return
+        }
+        withController("shuffle $enabled") { player -> player.shuffleModeEnabled = enabled }
+    }
+
     /** Releases the controller connection; the session and its player keep running. */
     fun release() {
         tickerJob?.cancel()
