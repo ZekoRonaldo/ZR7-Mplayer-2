@@ -10,6 +10,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.example.audioplayer.crash.PlaybackLog
 import com.example.audioplayer.domain.PlaybackState
+import com.example.audioplayer.domain.Crossfade
 import com.example.audioplayer.domain.QueueEdits
 import com.example.audioplayer.domain.Track
 import com.google.common.util.concurrent.ListenableFuture
@@ -92,6 +93,14 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
 
     @Volatile
     private var lastAutoPlay = true
+
+    /** Fade length between tracks, in seconds. Zero turns it off. */
+    @Volatile
+    private var crossfadeSeconds = 0
+
+    /** The gain the current track's tags ask for, so the fade and the levelling multiply. */
+    @Volatile
+    private var trackGain = 1f
 
     private var fallbackJob: Job? = null
 
@@ -250,6 +259,41 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         }
         withController("seekTo $positionMs") { it.seekTo(positionMs) }
     }
+
+    override fun setCrossfadeSeconds(seconds: Int) {
+        crossfadeSeconds = seconds.coerceIn(0, 15)
+    }
+
+
+    override fun setGain(gain: Float) {
+        trackGain = gain.coerceIn(0.1f, 4f)
+        val player = controller
+        if (player != null) {
+            applyVolume(player.currentPosition.coerceAtLeast(0L), player.duration.coerceAtLeast(0L))
+        }
+    }
+
+
+    /**
+     * Applies the fade and the track's gain to the player's volume.
+     *
+     * Called from the ticker, so the fade follows the position rather than being scheduled in
+     * advance and lost when a track is skipped.
+     */
+    private fun applyVolume(positionMs: Long, durationMs: Long) {
+        if (usingLocalPlayer) {
+            localPlayer.setVolume(1f)
+            return
+        }
+        val fadeMs = crossfadeSeconds * 1000
+        val fade = Crossfade.volumeFor(positionMs, durationMs, fadeMs, fadeMs)
+        val target = (fade * trackGain).coerceIn(0f, 1f)
+        val player = controller ?: return
+        if (kotlin.math.abs(player.volume - target) > 0.01f) {
+            player.volume = target
+        }
+    }
+
 
     override fun seekToNext() {
         if (usingLocalPlayer) {
@@ -484,8 +528,13 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
                 val player = controller
                 if (player != null && player.isPlaying) {
                     _positionMs.value = player.currentPosition.coerceAtLeast(0L)
+                    applyVolume(
+                        player.currentPosition.coerceAtLeast(0L),
+                        player.duration.coerceAtLeast(0L)
+                    )
                 }
-                delay(1000L)
+                // Four times a second, which is fine enough for a fade of a few seconds.
+                delay(250L)
             }
         }
     }
