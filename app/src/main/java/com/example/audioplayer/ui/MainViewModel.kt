@@ -13,6 +13,7 @@ import com.example.audioplayer.data.MetadataOverrides
 import com.example.audioplayer.data.MetadataOverridesRepository
 import com.example.audioplayer.data.AlbumArtworkEntity
 import com.example.audioplayer.data.ArtworkRepository
+import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.data.TagReader
 import com.example.audioplayer.data.TrackOverrideEntity
@@ -131,6 +132,12 @@ class MainViewModel @Inject constructor(
         MetadataEnricher(context, TagReader(context), metadataOverrides)
     }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
+    private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
+
+    private val _backupMessage = MutableStateFlow<String?>(null)
+
+    /** What the last backup or restore did, in words he can act on. */
+    val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
 
     private val _artworkPreviews = MutableStateFlow<List<ArtworkPreview>>(emptyList())
 
@@ -268,6 +275,9 @@ class MainViewModel @Inject constructor(
                 } else {
                     mediaStoreScanner.scanFolders(folders)
                 }
+                // A scan can change the library, so his playlists and favourites are written down
+                // before it runs rather than after, when a bad scan has already cost him them.
+                runCatching { backupRepository.backupNow() }
                 val plan = trackRepository.mergeTracks(result.tracks, prune = folders.isEmpty())
                 _scanReport.value = ScanReport.of(result, plan)
                 // Fill in the artists the scan could not find. The file's own tag is read first and
@@ -565,6 +575,46 @@ class MainViewModel @Inject constructor(
             val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
             runCatching { artworkRepository.clear(key) }
         }
+    }
+
+    /** Writes his playlists and favourites down now, without waiting for a scan. */
+    fun backupLibrary() {
+        viewModelScope.launch {
+            val file = runCatching { backupRepository.backupNow() }.getOrNull()
+            _backupMessage.value = if (file == null) {
+                "Nothing to back up yet"
+            } else {
+                "Backed up to " + file.name
+            }
+        }
+    }
+
+    /** Puts the newest backup back, beside anything that already exists. */
+    fun restoreLibrary() {
+        viewModelScope.launch {
+            val snapshot = runCatching { backupRepository.latest() }.getOrNull()
+            if (snapshot == null) {
+                _backupMessage.value = "No backup found yet"
+                return@launch
+            }
+            val report = runCatching { backupRepository.restore(snapshot) }.getOrNull()
+            _backupMessage.value = when {
+                report == null -> "The backup could not be restored"
+                report.playlistsCreated == 0 && report.favouritesRestored == 0 ->
+                    "Nothing in the backup matched the library"
+                report.tracksMissing > 0 ->
+                    "Restored " + report.playlistsCreated + " playlists and " +
+                        report.favouritesRestored + " favourites, " + report.tracksMissing +
+                        " tracks are not in the library any more"
+                else ->
+                    "Restored " + report.playlistsCreated + " playlists and " +
+                        report.favouritesRestored + " favourites"
+            }
+        }
+    }
+
+    fun dismissBackupMessage() {
+        _backupMessage.value = null
     }
 
     private fun writeArtist(track: Track, artist: String) {
