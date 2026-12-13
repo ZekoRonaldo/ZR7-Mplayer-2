@@ -80,6 +80,14 @@ interface PlaybackController {
     fun moveInQueue(from: Int, to: Int)
 
 
+    /** The speed playback runs at, with the pitch left natural. */
+    val speed: StateFlow<Float>
+
+
+    /** Sets the speed. The pitch stays natural so voices do not go up with it. */
+    fun setSpeed(speed: Float)
+
+
     /** The fade between tracks in seconds. Zero turns it off. */
     fun setCrossfadeSeconds(seconds: Int)
 

@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -143,6 +144,8 @@ fun NowPlayingScreen(
     val artworkPreviews by viewModel.artworkPreviews.collectAsState()
     val findingArtwork by viewModel.findingArtwork.collectAsState()
     var showArtistEditor by remember { mutableStateOf(false) }
+    var showSpeedPicker by remember { mutableStateOf(false) }
+    val playbackSpeed by viewModel.speed.collectAsState()
     var artistDraft by remember { mutableStateOf("") }
 
 
@@ -294,6 +297,12 @@ fun NowPlayingScreen(
                         }
                         TextButton(onClick = onOpenQueue) {
                             Text("Queue", style = MaterialTheme.typography.labelMedium)
+                        }
+                        TextButton(onClick = { showSpeedPicker = true }) {
+                            Text(
+                                "Speed " + com.example.audioplayer.domain.PlaybackSpeed.label(playbackSpeed),
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                     if (artworkPreviews.isNotEmpty()) {
@@ -452,6 +461,41 @@ fun NowPlayingScreen(
                             }
                         }
                     }
+                }
+
+
+                if (showSpeedPicker) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showSpeedPicker = false },
+                        title = { Text("Speed") },
+                        text = {
+                            Column {
+                                com.example.audioplayer.domain.PlaybackSpeed.CHOICES.forEach { choice ->
+                                    Text(
+                                        com.example.audioplayer.domain.PlaybackSpeed.label(choice) +
+                                            if (choice == 1.0f) " (normal)" else "",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clickable {
+                                                viewModel.setSpeed(choice)
+                                                showSpeedPicker = false
+                                            }
+                                            .padding(vertical = 10.dp)
+                                    )
+                                }
+                                Text(
+                                    "The speed lasts until the app is closed, so it always opens at " +
+                                        "normal speed. The pitch stays natural.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ZR7Theme.tokens.textMuted,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showSpeedPicker = false }) { Text("Close") }
+                        }
+                    )
                 }
 
 

@@ -53,6 +53,9 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     override val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
 
+    private val _speed = MutableStateFlow(1f)
+    override val speed: StateFlow<Float> = _speed.asStateFlow()
+
     private val _queue = MutableStateFlow<List<Track>>(emptyList())
     override val queue: StateFlow<List<Track>> = _queue.asStateFlow()
 
@@ -259,6 +262,20 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         }
         withController("seekTo $positionMs") { it.seekTo(positionMs) }
     }
+
+    override fun setSpeed(speed: Float) {
+        val safe = speed.coerceIn(0.25f, 3f)
+        _speed.value = safe
+        if (usingLocalPlayer) {
+            localPlayer.setSpeed(safe)
+            return
+        }
+        // PlaybackParameters keeps the pitch at 1, so a faster track does not turn into a chipmunk.
+        withController("speed") { player ->
+            player.playbackParameters = androidx.media3.common.PlaybackParameters(safe, 1f)
+        }
+    }
+
 
     override fun setCrossfadeSeconds(seconds: Int) {
         crossfadeSeconds = seconds.coerceIn(0, 15)

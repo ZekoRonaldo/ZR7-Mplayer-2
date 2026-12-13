@@ -18,6 +18,7 @@ import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySort
+import com.example.audioplayer.domain.PlaybackSpeed
 import com.example.audioplayer.domain.PlaylistAdd
 import com.example.audioplayer.domain.PlayCounts
 import com.example.audioplayer.data.TagReader
@@ -117,6 +118,9 @@ class MainViewModel @Inject constructor(
 
 
     val positionMs: StateFlow<Long> = exoPlayer.positionMs
+
+    /** The speed playback is running at. It lasts for the session and is never written down. */
+    val speed: StateFlow<Float> = exoPlayer.speed
 
     /** The queue as the player holds it, so a screen can show what is coming next. */
     val queue: StateFlow<List<Track>> = exoPlayer.queue
@@ -590,6 +594,17 @@ class MainViewModel @Inject constructor(
 
     fun dismissPlaylistMessage() {
         _playlistMessage.value = null
+    }
+
+
+    /**
+     * Changes the speed for this session only.
+     *
+     * Deliberately not saved: opening the app at 0.8 speed because of something set days ago is
+     * exactly the surprise this avoids.
+     */
+    fun setSpeed(speed: Float) {
+        exoPlayer.setSpeed(PlaybackSpeed.clamp(speed))
     }
 
 
