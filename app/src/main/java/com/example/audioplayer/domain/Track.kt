@@ -10,5 +10,13 @@ data class Track(
     val albumArtUri: String? = null,
     val genre: String? = null,
     val dateAdded: Long = System.currentTimeMillis(),
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    /**
+     * Where the artist, title and album came from, when the app is showing something other than
+     * what the scan read: "tag" for the file's own tag, "inferred" for a guess, "user" for a
+     * correction he made. Null means the scan's own value, which is the normal case.
+     */
+    val artistSource: String? = null,
+    val titleSource: String? = null,
+    val albumSource: String? = null
 )

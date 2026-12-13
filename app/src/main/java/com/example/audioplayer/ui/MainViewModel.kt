@@ -8,6 +8,11 @@ import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.MetadataEnricher
+import com.example.audioplayer.data.MetadataOverrides
+import com.example.audioplayer.data.MetadataOverridesRepository
+import com.example.audioplayer.data.TagReader
+import com.example.audioplayer.data.TrackOverrideEntity
 import com.example.audioplayer.data.ScanReport
 import com.example.audioplayer.data.MusicFolderStore
 import com.example.audioplayer.data.PlaylistEntity
@@ -114,6 +119,15 @@ class MainViewModel @Inject constructor(
     private val _shuffleEnabled = MutableStateFlow(false)
     val shuffleEnabled: StateFlow<Boolean> = _shuffleEnabled.asStateFlow()
 
+    // Built from the context rather than injected, so the view model's constructor stays what the
+    // tests already build, and nothing opens the database until something asks for a correction.
+    private val metadataOverrides: MetadataOverridesRepository by lazy {
+        MetadataOverridesRepository(context)
+    }
+    private val metadataEnricher: MetadataEnricher by lazy {
+        MetadataEnricher(context, TagReader(context), metadataOverrides)
+    }
+
     /** How the visualiser card draws the tapped audio. */
     private val _visualizerStyle = MutableStateFlow(VisualizerStyle.BARS)
     val visualizerStyle: StateFlow<VisualizerStyle> = _visualizerStyle.asStateFlow()
@@ -158,18 +172,22 @@ class MainViewModel @Inject constructor(
             // cannot be read must never look like an empty library.
             val foldersFlow = runCatching { MusicFolderStore.getFoldersFlow(context) }
                 .getOrElse { flowOf(emptyList()) }
+            // A context without a database (a test double) simply has no corrections.
+            val correctionsFlow = runCatching { metadataOverrides.overrides() }
+                .getOrElse { flowOf(emptyList()) }
             combine(
                 trackRepository.getAllTracks(),
-                foldersFlow
-            ) { stored, folders -> stored to folders }
-                .collect { (stored, folders) ->
+                foldersFlow,
+                correctionsFlow
+            ) { stored, folders, corrections -> Triple(stored, folders, corrections) }
+                .collect { (stored, folders, corrections) ->
                     val scope = folders.mapNotNull { mediaStoreScanner.scopeOf(it) }
                     val visible = if (folders.isEmpty()) {
                         stored
                     } else {
                         stored.filter { FolderScope.contains(scope, it.volumeName, it.relativePath) }
                     }
-                    _tracks.value = visible.map { it.toTrack() }
+                    _tracks.value = visible.map { it.toTrack(corrections) }
                     _isLoading.value = false
                 }
         }
@@ -226,6 +244,12 @@ class MainViewModel @Inject constructor(
                 }
                 val plan = trackRepository.mergeTracks(result.tracks, prune = folders.isEmpty())
                 _scanReport.value = ScanReport.of(result, plan)
+                // Fill in the artists the scan could not find. The file's own tag is read first and
+                // only a file with nothing to say gets a guess; both land as corrections, and the
+                // library redraws itself through the corrections flow.
+                viewModelScope.launch {
+                    runCatching { metadataEnricher.enrich(result.tracks) }
+                }
             } catch (failure: Exception) {
                 _scanReport.value = ScanReport(
                     scannedCount = 0,
@@ -425,18 +449,63 @@ class MainViewModel @Inject constructor(
     }
 
 
-    private fun TrackEntity.toTrack(): Track = Track(
-        id = id,
-        title = title,
-        artist = artist,
-        album = album,
-        durationMs = durationMs,
-        filePath = filePath,
-        albumArtUri = albumArtUri,
-        genre = genre,
-        dateAdded = dateAdded,
-        isFavorite = isFavorite
-    )
+    private fun TrackEntity.toTrack(corrections: List<TrackOverrideEntity> = emptyList()): Track {
+        val resolved = MetadataOverrides.resolve(
+            overrides = corrections,
+            path = filePath,
+            documentId = metadataOverrides.documentIdOf(filePath),
+            title = title,
+            artist = artist,
+            durationMs = durationMs
+        )
+        val correctedArtist = resolved[TrackOverrideEntity.FIELD_ARTIST]
+        val correctedTitle = resolved[TrackOverrideEntity.FIELD_TITLE]
+        val correctedAlbum = resolved[TrackOverrideEntity.FIELD_ALBUM]
+        return Track(
+            id = id,
+            title = correctedTitle?.value ?: title,
+            artist = correctedArtist?.value ?: artist,
+            album = correctedAlbum?.value ?: album,
+            durationMs = durationMs,
+            filePath = filePath,
+            albumArtUri = albumArtUri,
+            genre = genre,
+            dateAdded = dateAdded,
+            isFavorite = isFavorite,
+            artistSource = correctedArtist?.source,
+            titleSource = correctedTitle?.source,
+            albumSource = correctedAlbum?.source
+        )
+    }
+
+
+    /** Keeps a suggested artist as it stands, so it stops being a suggestion. */
+    fun keepSuggestedArtist(track: Track) {
+        writeArtist(track, track.artist)
+    }
+
+
+    /** Replaces a suggested artist with what he typed. */
+    fun correctArtist(track: Track, artist: String) {
+        val trimmed = artist.trim()
+        if (trimmed.isEmpty()) return
+        writeArtist(track, trimmed)
+    }
+
+
+    private fun writeArtist(track: Track, artist: String) {
+        viewModelScope.launch {
+            runCatching {
+                val stored = trackRepository.getTrackById(track.id) ?: return@runCatching
+                metadataOverrides.put(
+                    stored,
+                    TrackOverrideEntity.FIELD_ARTIST,
+                    artist,
+                    TrackOverrideEntity.SOURCE_USER
+                )
+            }
+        }
+    }
 
 
     fun togglePlayback() {
