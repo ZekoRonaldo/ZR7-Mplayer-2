@@ -1,11 +1,15 @@
 package com.example.audioplayer.audio
 
 import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.PresetReverb
 import android.media.audiofx.Virtualizer
 import com.example.audioplayer.data.SettingsDataStore
+import com.example.audioplayer.domain.OutputRoute
 import com.example.audioplayer.domain.EqualizerPreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +62,22 @@ class AudioEffectController private constructor(private val context: Context) {
     private val _virtualizerEnabled = MutableStateFlow(false)
     val virtualizerEnabled: StateFlow<Boolean> = _virtualizerEnabled.asStateFlow()
 
+    private val audioManager: AudioManager? =
+        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+
+    private val _route = MutableStateFlow(OutputRoute.Route.OTHER)
+
+    /** Which output the audio is going to, and therefore which curve is loaded. */
+    val route: StateFlow<OutputRoute.Route> = _route.asStateFlow()
+
+    private var watchingOutput = false
+
+    private val deviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = refreshRoute()
+
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refreshRoute()
+    }
+
     /** Index into [EqualizerPreset.BUILT_IN], or -1 when the bands were set by hand. */
     private val _presetIndex = MutableStateFlow(-1)
     val presetIndex: StateFlow<Int> = _presetIndex.asStateFlow()
@@ -89,6 +109,7 @@ class AudioEffectController private constructor(private val context: Context) {
         applyVirtualizer()
         applyReverb()
         restoreSavedPreset()
+        startWatchingOutput()
     }
 
     private fun restoreSavedPreset() {
@@ -99,6 +120,69 @@ class AudioEffectController private constructor(private val context: Context) {
             }
         }
     }
+
+    /**
+     * Starts following the output, so a curve follows him from the speaker to headphones.
+     *
+     * Safe to call more than once: the callback is registered once, and the first call loads the
+     * curve for whatever the phone is outputting to now.
+     */
+    fun startWatchingOutput() {
+        if (watchingOutput) return
+        watchingOutput = true
+        runCatching { audioManager?.registerAudioDeviceCallback(deviceCallback, null) }
+        refreshRoute(force = true)
+    }
+
+    private fun refreshRoute(force: Boolean = false) {
+        val types = runCatching {
+            audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.map { it.type }?.toSet()
+        }.getOrNull() ?: emptySet()
+        val next = OutputRoute.resolve(types)
+        val previous = _route.value
+        if (!force && next == previous) return
+        if (next != previous) {
+            saveBands(previous)
+        }
+        _route.value = next
+        loadBands(next)
+    }
+
+    /** Writes the current curve down for the output it was set on. */
+    private fun saveBands(route: OutputRoute.Route) {
+        if (route == OutputRoute.Route.OTHER) return
+        val levels = _bandLevels.value.joinToString(",")
+        scope.launch {
+            runCatching {
+                SettingsDataStore.saveBands(context, OutputRoute.storageKey(route), levels)
+            }
+        }
+    }
+
+    /**
+     * Loads the curve for this output, or the shared one when he has never set a curve for it.
+     *
+     * The shared curve is what the equaliser already had, so a route he has never touched sounds
+     * the way the app sounded before this existed.
+     */
+    private fun loadBands(route: OutputRoute.Route) {
+        scope.launch {
+            val own = runCatching {
+                SettingsDataStore.getBandsFlow(context, OutputRoute.storageKey(route)).first()
+            }.getOrNull()
+            val stored = own ?: runCatching {
+                SettingsDataStore.getBandsFlow(context, OutputRoute.storageKey(SHARED_KEY)).first()
+            }.getOrNull()
+            val levels = stored?.let { parseBands(it) } ?: return@launch
+            if (levels.size != _bandLevels.value.size) return@launch
+            levels.forEachIndexed { index, level -> writeBand(index, level) }
+            _bandLevels.value = levels
+            _presetIndex.value = -1
+        }
+    }
+
+    private fun parseBands(stored: String): IntArray =
+        stored.split(',').mapNotNull { it.trim().toIntOrNull() }.toIntArray()
 
     fun setEnabled(enabled: Boolean) {
         _enabled.value = enabled
@@ -112,6 +196,7 @@ class AudioEffectController private constructor(private val context: Context) {
         if (band !in 0 until bandCount) return
         writeBand(band, level)
         _presetIndex.value = -1
+        saveBands(_route.value)
     }
 
     private fun writeBand(band: Int, level: Int) {
@@ -210,6 +295,8 @@ class AudioEffectController private constructor(private val context: Context) {
     }
 
     companion object {
+        /** The curve used for an output he has never set one for. */
+        private const val SHARED_KEY = "shared"
         @Volatile
         private var instance: AudioEffectController? = null
 
