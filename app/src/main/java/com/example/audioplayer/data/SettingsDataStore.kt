@@ -28,6 +28,7 @@ object SettingsDataStore {
     private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
     private val VISUALIZER_STYLE = stringPreferencesKey("visualizer_style")
     private val QUEUE_PATHS = stringPreferencesKey("queue_paths")
+    private val SORT_ORDER = stringPreferencesKey("sort_order")
     private val QUEUE_INDEX = intPreferencesKey("queue_index")
 
     /** Which design language the app wears. Defaults to the first theme. */
@@ -108,6 +109,14 @@ object SettingsDataStore {
      * Paths rather than database ids, because a scan rebuilds the ids and a path still names the
      * file. A path that is gone from the library is simply not in the restored queue.
      */
+    /** How the library is ordered. Artist until he picks another order. */
+    fun getSortOrderFlow(context: Context): Flow<String> =
+        context.audioPlayerDataStore.data.map { it[SORT_ORDER] ?: "artist" }
+
+    suspend fun saveSortOrder(context: Context, order: String) {
+        context.audioPlayerDataStore.edit { it[SORT_ORDER] = order }
+    }
+
     fun getQueuePathsFlow(context: Context): Flow<List<String>> =
         context.audioPlayerDataStore.data.map { stored ->
             stored[QUEUE_PATHS].orEmpty().split('\n').filter { it.isNotBlank() }
