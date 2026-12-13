@@ -69,6 +69,10 @@ fun LibraryScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val sortOrder by viewModel.sortOrder.collectAsState()
     val playlistMatches by viewModel.playlistMatches.collectAsState()
+    val playlists by viewModel.playlists.collectAsState()
+    val playlistMessage by viewModel.playlistMessage.collectAsState()
+    var addTarget by remember { mutableStateOf<com.example.audioplayer.domain.Track?>(null) }
+    var newPlaylistName by remember { mutableStateOf("") }
     val favouritesOnly by viewModel.favouritesOnly.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
@@ -220,11 +224,67 @@ fun LibraryScreen(
                                 isPlaying = track.id == playingTrackId,
                                 onClick = { viewModel.playTrack(track) },
                                 onToggleFavourite = { viewModel.toggleFavourite(track) },
-                                onPlayNext = { viewModel.playNext(track) }
+                                onPlayNext = { viewModel.playNext(track) },
+                                onAddToPlaylist = { addTarget = track }
                             )
                         }
                     }
                 }
+            }
+            val target = addTarget
+            if (target != null) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = {
+                        addTarget = null
+                        viewModel.dismissPlaylistMessage()
+                    },
+                    title = { Text("Add to playlist") },
+                    text = {
+                        Column {
+                            if (playlists.isEmpty()) {
+                                Text("No playlists yet. Name one below.")
+                            }
+                            playlists.forEach { playlist ->
+                                Text(
+                                    playlist.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.fillMaxWidth()
+                                        .clickable {
+                                            viewModel.addToPlaylist(target, playlist.id)
+                                        }
+                                        .padding(vertical = 10.dp)
+                                )
+                            }
+                            playlistMessage?.let { message ->
+                                Text(
+                                    message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ZR7Theme.tokens.textMuted,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
+                            androidx.compose.material3.OutlinedTextField(
+                                value = newPlaylistName,
+                                onValueChange = { newPlaylistName = it },
+                                singleLine = true,
+                                label = { Text("New playlist") },
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.createPlaylistAndAdd(newPlaylistName, target)
+                            newPlaylistName = ""
+                        }) { Text("Create and add") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            addTarget = null
+                            viewModel.dismissPlaylistMessage()
+                        }) { Text("Close") }
+                    }
+                )
             }
             FloatingActionButton(
                 onClick = {
@@ -283,7 +343,8 @@ private fun TrackRow(
     isPlaying: Boolean,
     onClick: () -> Unit,
     onToggleFavourite: () -> Unit,
-    onPlayNext: () -> Unit
+    onPlayNext: () -> Unit,
+    onAddToPlaylist: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
@@ -348,6 +409,13 @@ private fun TrackRow(
                     onClick = {
                         menuOpen = false
                         onPlayNext()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Add to playlist") },
+                    onClick = {
+                        menuOpen = false
+                        onAddToPlaylist()
                     }
                 )
             }
