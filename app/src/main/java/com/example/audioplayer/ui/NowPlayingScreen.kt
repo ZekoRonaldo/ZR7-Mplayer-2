@@ -38,9 +38,7 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -91,7 +89,7 @@ import com.example.audioplayer.lyrics.LyricsLine
 import com.example.audioplayer.lyrics.LyricsRepository
 
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val context = LocalContext.current
@@ -359,16 +357,19 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             VisualizerStyle.values().forEach { style ->
-                                androidx.compose.material3.FilterChip(
-                                    selected = visualizerStyle == style,
+                                val selected = visualizerStyle == style
+                                TextButton(
                                     onClick = { viewModel.setVisualizerStyle(style) },
-                                    label = {
-                                        Text(
-                                            style.label,
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
-                                    }
-                                )
+                                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                                        contentColor = if (selected) ZR7Theme.tokens.accent
+                                        else ZR7Theme.tokens.textMuted
+                                    )
+                                ) {
+                                    Text(
+                                        style.label,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
                             }
                         }
                     }
