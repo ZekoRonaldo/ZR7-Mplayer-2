@@ -15,6 +15,7 @@ import com.example.audioplayer.data.PlaylistRepository
 import com.example.audioplayer.data.SettingsDataStore
 import com.example.audioplayer.data.PlaylistTrackCrossRef
 import com.example.audioplayer.domain.PlaybackOptions
+import com.example.audioplayer.domain.VisualizerStyle
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.data.TrackEntity
@@ -113,6 +114,10 @@ class MainViewModel @Inject constructor(
     private val _shuffleEnabled = MutableStateFlow(false)
     val shuffleEnabled: StateFlow<Boolean> = _shuffleEnabled.asStateFlow()
 
+    /** How the visualiser card draws the tapped audio. */
+    private val _visualizerStyle = MutableStateFlow(VisualizerStyle.BARS)
+    val visualizerStyle: StateFlow<VisualizerStyle> = _visualizerStyle.asStateFlow()
+
 
     init {
         viewModelScope.launch {
@@ -121,11 +126,15 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             // A context without a preferences file (a test double) simply keeps the defaults.
             runCatching {
-                SettingsDataStore.getRepeatModeFlow(context).first() to
-                    SettingsDataStore.getShuffleFlow(context).first()
-            }.onSuccess { (storedRepeat, storedShuffle) ->
+                Triple(
+                    SettingsDataStore.getRepeatModeFlow(context).first(),
+                    SettingsDataStore.getShuffleFlow(context).first(),
+                    SettingsDataStore.getVisualizerStyleFlow(context).first()
+                )
+            }.onSuccess { (storedRepeat, storedShuffle, storedStyle) ->
                 applyRepeatMode(storedRepeat)
                 applyShuffle(storedShuffle)
+                _visualizerStyle.value = VisualizerStyle.fromName(storedStyle)
             }
         }
         loadTracks()
@@ -291,6 +300,15 @@ class MainViewModel @Inject constructor(
         applyShuffle(next)
         viewModelScope.launch {
             runCatching { SettingsDataStore.saveShuffle(context, next) }
+        }
+    }
+
+
+    /** Remembers the visualiser style and applies it straight away. */
+    fun setVisualizerStyle(style: VisualizerStyle) {
+        _visualizerStyle.value = style
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveVisualizerStyle(context, style.name) }
         }
     }
 

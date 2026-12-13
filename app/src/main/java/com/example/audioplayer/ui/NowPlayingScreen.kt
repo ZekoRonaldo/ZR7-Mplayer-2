@@ -46,6 +46,7 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -80,6 +81,7 @@ import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.VisualizerReader
 import com.example.audioplayer.audio.WaveformTap
+import com.example.audioplayer.domain.VisualizerStyle
 import com.example.audioplayer.audio.waveformAmplitudes
 import com.example.audioplayer.audio.visualizerStatusName
 import com.example.audioplayer.domain.PlaybackState
@@ -131,6 +133,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val tapWaveform by WaveformTap.waveform.collectAsState()
     val repeatMode by viewModel.repeatMode.collectAsState()
     val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
+    val visualizerStyle by viewModel.visualizerStyle.collectAsState()
     var notSharingAudio by remember { mutableStateOf(false) }
 
 
@@ -331,7 +334,7 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                     // where the platform visualizer is starved by the output path.
                     val drawn = if (tapWaveform.isNotEmpty()) tapWaveform else waveform
                     when {
-                        drawn.isNotEmpty() -> VisualizerCanvas(drawn)
+                        drawn.isNotEmpty() -> VisualizerCanvas(drawn, visualizerStyle)
                         notSharingAudio -> Text(
                             "This device is not sharing its audio with the app, so there is nothing " +
                                 "to draw. Playback is not affected.",
@@ -345,6 +348,31 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                             color = ZR7Theme.tokens.textMuted,
                             modifier = Modifier.padding(top = 4.dp)
                         )
+                    }
+                    if (drawn.isNotEmpty()) {
+                        // The same audio, drawn four ways. The choice is remembered, so the card
+                        // opens in the style that was last picked.
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            VisualizerStyle.values().forEach { style ->
+                                val selected = visualizerStyle == style
+                                TextButton(
+                                    onClick = { viewModel.setVisualizerStyle(style) },
+                                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                                        contentColor = if (selected) ZR7Theme.tokens.accent
+                                        else ZR7Theme.tokens.textMuted
+                                    )
+                                ) {
+                                    Text(
+                                        style.label,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -535,20 +563,102 @@ private fun LyricsWindow(lyrics: List<LyricsLine>, positionMs: Long) {
 
 
 @Composable
-private fun VisualizerCanvas(waveform: ByteArray) {
-    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(84.dp)) {
+private fun VisualizerCanvas(waveform: ByteArray, style: VisualizerStyle) {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(96.dp)) {
         val amplitudes = waveformAmplitudes(waveform)
         if (amplitudes.isEmpty()) return@Canvas
-        val centerY = size.height / 2f
-        val step = size.width / amplitudes.size
-        amplitudes.forEachIndexed { index, amplitude ->
-            val x = index * step
-            drawLine(
-                color = Color(0xFF9B82F3),
-                start = androidx.compose.ui.geometry.Offset(x, centerY),
-                end = androidx.compose.ui.geometry.Offset(x, centerY + amplitude * size.height * 0.45f),
-                strokeWidth = 2.dp.toPx()
-            )
+        val accent = Color(0xFFB7A0FF)
+        val centreY = size.height / 2f
+        when (style) {
+            VisualizerStyle.BARS -> {
+                // Discrete bars hanging from the centre line.
+                val step = size.width / amplitudes.size
+                amplitudes.forEachIndexed { index, amplitude ->
+                    val x = index * step
+                    drawLine(
+                        color = accent,
+                        start = androidx.compose.ui.geometry.Offset(x, centreY),
+                        end = androidx.compose.ui.geometry.Offset(
+                            x,
+                            centreY + amplitude * size.height * 0.45f
+                        ),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                }
+            }
+
+            VisualizerStyle.MIRROR -> {
+                // The same bars reflected above the line, so the card reads as one waveform.
+                val step = size.width / amplitudes.size
+                amplitudes.forEachIndexed { index, amplitude ->
+                    val x = index * step
+                    val half = amplitude * size.height * 0.42f
+                    drawLine(
+                        color = accent,
+                        start = androidx.compose.ui.geometry.Offset(x, centreY - half),
+                        end = androidx.compose.ui.geometry.Offset(x, centreY + half),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                }
+            }
+
+            VisualizerStyle.ENVELOPE -> {
+                // A smooth filled shape instead of bars: the points are joined with curves and the
+                // whole thing is mirrored around the centre line.
+                val step = size.width / (amplitudes.size - 1).coerceAtLeast(1)
+                val height = size.height * 0.40f
+                val envelope = androidx.compose.ui.graphics.Path()
+                val firstY = centreY - amplitudes.first() * height
+                envelope.moveTo(0f, firstY)
+                var previousX = 0f
+                var previousY = firstY
+                amplitudes.forEachIndexed { index, amplitude ->
+                    if (index == 0) return@forEachIndexed
+                    val x = index * step
+                    val y = centreY - amplitude * height
+                    val midX = (previousX + x) / 2f
+                    envelope.quadraticBezierTo(previousX, previousY, midX, (previousY + y) / 2f)
+                    previousX = x
+                    previousY = y
+                }
+                envelope.lineTo(size.width, previousY)
+                envelope.lineTo(size.width, centreY + (centreY - previousY))
+                for (index in amplitudes.indices.reversed()) {
+                    envelope.lineTo(index * step, centreY + amplitudes[index] * height)
+                }
+                envelope.close()
+                drawPath(envelope, accent.copy(alpha = 0.30f))
+                drawPath(
+                    path = envelope,
+                    color = accent,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+                )
+            }
+
+            VisualizerStyle.RADIAL -> {
+                // Spokes around a small circle, their length following the audio.
+                val centre = androidx.compose.ui.geometry.Offset(size.width / 2f, centreY)
+                val innerRadius = size.minDimension * 0.16f
+                val spokeCount = amplitudes.size
+                amplitudes.forEachIndexed { index, amplitude ->
+                    val angle = (index.toFloat() / spokeCount) * (2f * Math.PI.toFloat())
+                    val cos = kotlin.math.cos(angle)
+                    val sin = kotlin.math.sin(angle)
+                    val outerRadius = innerRadius + amplitude * size.minDimension * 0.22f
+                    drawLine(
+                        color = accent,
+                        start = androidx.compose.ui.geometry.Offset(
+                            centre.x + cos * innerRadius,
+                            centre.y + sin * innerRadius
+                        ),
+                        end = androidx.compose.ui.geometry.Offset(
+                            centre.x + cos * outerRadius,
+                            centre.y + sin * outerRadius
+                        ),
+                        strokeWidth = 2.dp.toPx()
+                    )
+                }
+            }
         }
     }
 }

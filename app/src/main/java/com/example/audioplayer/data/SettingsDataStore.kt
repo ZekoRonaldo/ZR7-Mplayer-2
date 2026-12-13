@@ -26,6 +26,7 @@ object SettingsDataStore {
     private val LAST_POSITION = longPreferencesKey("last_position_ms")
     private val REPEAT_MODE = intPreferencesKey("repeat_mode")
     private val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+    private val VISUALIZER_STYLE = stringPreferencesKey("visualizer_style")
 
     /** Which design language the app wears. Defaults to the first theme. */
     private val THEME_ID = stringPreferencesKey("theme_id")
@@ -89,6 +90,14 @@ object SettingsDataStore {
 
     suspend fun saveShuffle(context: Context, enabled: Boolean) {
         context.audioPlayerDataStore.edit { it[SHUFFLE_ENABLED] = enabled }
+    }
+
+    /** How the visualiser card draws the audio. Bars until the user picks another style. */
+    fun getVisualizerStyleFlow(context: Context): Flow<String> =
+        context.audioPlayerDataStore.data.map { it[VISUALIZER_STYLE] ?: "BARS" }
+
+    suspend fun saveVisualizerStyle(context: Context, style: String) {
+        context.audioPlayerDataStore.edit { it[VISUALIZER_STYLE] = style }
     }
 
     fun getLastPositionFlow(context: Context): Flow<Long> =
