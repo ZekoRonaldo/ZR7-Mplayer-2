@@ -112,6 +112,15 @@ fun EqualizerScreen() {
                     enabled = supported
                 )
             }
+            // Shown last and never applied by a tap: it is the state the bands are in once any
+            // slider is moved, not a preset of its own.
+            FilterChip(
+                selected = presetIndex !in EqualizerPreset.BUILT_IN.indices,
+                onClick = { },
+                label = { Text("Custom") },
+                shape = RoundedCornerShape(editorialRadius(8.dp)),
+                enabled = supported
+            )
         }
 
         Spacer(Modifier.height(14.dp))
