@@ -16,7 +16,9 @@ import com.example.audioplayer.data.AlbumArtworkEntity
 import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
+import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySort
+import com.example.audioplayer.domain.PlaylistAdd
 import com.example.audioplayer.domain.PlayCounts
 import com.example.audioplayer.data.TagReader
 import com.example.audioplayer.data.TrackOverrideEntity
@@ -519,6 +521,75 @@ class MainViewModel @Inject constructor(
     private fun historyFlow(source: () -> Flow<List<TrackEntity>>): Flow<List<Track>> = flow {
         val rows = runCatching { source().first() }.getOrDefault(emptyList())
         emit(rows.map { it.toTrack() })
+    }
+
+
+    private val _playlistMessage = MutableStateFlow<String?>(null)
+
+    /** What the last add-to-playlist did, in words he can act on. */
+    val playlistMessage: StateFlow<String?> = _playlistMessage.asStateFlow()
+
+
+    /**
+     * Adds a track to a playlist he already has.
+     *
+     * If the playlist already holds it, nothing is added and the message says so: a duplicate in a
+     * playlist is a mistake he would only notice much later.
+     */
+    fun addToPlaylist(track: Track, playlistId: Long) {
+        viewModelScope.launch {
+            val playlist = runCatching { playlistRepository.getPlaylistById(playlistId) }.getOrNull()
+            val name = playlist?.name ?: "the playlist"
+            val refs = runCatching { playlistRepository.getPlaylistTrackRefs(playlistId) }
+                .getOrDefault(emptyList())
+            val outcome = PlaylistAdd.outcome(refs.any { it.trackId == track.id })
+            if (outcome == PlaylistAdd.Outcome.ADDED) {
+                runCatching {
+                    playlistRepository.insertPlaylistTrack(
+                        PlaylistTrackCrossRef(
+                            playlistId = playlistId,
+                            trackId = track.id,
+                            position = PlaylistAdd.nextPosition(refs.map { it.position })
+                        )
+                    )
+                }
+            }
+            _playlistMessage.value = PlaylistAdd.message(outcome, name)
+        }
+    }
+
+
+    /** Creates a playlist named here and puts the track in it. */
+    fun createPlaylistAndAdd(name: String, track: Track) {
+        val wanted = name.trim()
+        if (wanted.isEmpty()) {
+            _playlistMessage.value = "A playlist needs a name"
+            return
+        }
+        viewModelScope.launch {
+            val taken = _playlists.value.map { it.name }.toSet()
+            val finalName = LibraryBackup.freeName(wanted, taken)
+            val id = runCatching {
+                playlistRepository.insertPlaylist(
+                    PlaylistEntity(
+                        name = finalName,
+                        coverArtUri = null,
+                        createdAt = System.currentTimeMillis()
+                    )
+                )
+            }.getOrNull() ?: return@launch
+            runCatching {
+                playlistRepository.insertPlaylistTrack(
+                    PlaylistTrackCrossRef(playlistId = id, trackId = track.id, position = 0)
+                )
+            }
+            _playlistMessage.value = PlaylistAdd.message(PlaylistAdd.Outcome.ADDED, finalName)
+        }
+    }
+
+
+    fun dismissPlaylistMessage() {
+        _playlistMessage.value = null
     }
 
 
