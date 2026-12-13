@@ -26,19 +26,19 @@ class PlayCountsTest {
 
     @Test
     fun `a track starting to play is counted`() {
-        val state = PlaybackState.Playing(track(7))
+        val state = PlaybackState.Playing(track(7), 0L)
         assertEquals(7L, PlayCounts.trackToCount(state, lastCountedTrackId = -1))
     }
 
     @Test
     fun `the same track is not counted twice`() {
-        val state = PlaybackState.Playing(track(7))
+        val state = PlaybackState.Playing(track(7), 0L)
         assertNull(PlayCounts.trackToCount(state, lastCountedTrackId = 7))
     }
 
     @Test
     fun `a paused track is not counted`() {
-        val state = PlaybackState.Paused(track(7))
+        val state = PlaybackState.Paused(track(7), 0L)
         assertNull(PlayCounts.trackToCount(state, lastCountedTrackId = -1))
     }
 
@@ -49,6 +49,6 @@ class PlayCountsTest {
 
     @Test
     fun `a track with no id yet is not counted`() {
-        assertNull(PlayCounts.trackToCount(PlaybackState.Playing(track(0)), lastCountedTrackId = -1))
+        assertNull(PlayCounts.trackToCount(PlaybackState.Playing(track(0), 0L), lastCountedTrackId = -1))
     }
 }
