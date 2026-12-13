@@ -45,6 +45,19 @@
             </intent-filter>
         </service>
 
+        <!-- The quick settings tile. It drives the same player the widget does, so the shade
+             shows what is actually playing rather than a second opinion. -->
+        <service
+            android:name=".ui.PlaybackTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_play"
+            android:label="ZR7 play"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <receiver android:name=".audio.MediaButtonReceiver" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MEDIA_BUTTON" /></intent-filter>
         </receiver>
