@@ -136,6 +136,8 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
     val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
     val visualizerStyle by viewModel.visualizerStyle.collectAsState()
     var notSharingAudio by remember { mutableStateOf(false) }
+    val artworkPreviews by viewModel.artworkPreviews.collectAsState()
+    val findingArtwork by viewModel.findingArtwork.collectAsState()
     var showArtistEditor by remember { mutableStateOf(false) }
     var artistDraft by remember { mutableStateOf("") }
 
@@ -264,6 +266,49 @@ fun NowPlayingScreen(viewModel: MainViewModel, track: Track? = null) {
                         }
                         TextButton(onClick = { artistDraft = currentTrack.artist; showArtistEditor = true }) {
                             Text("Change", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                // A cover found online is a suggestion like any other: he sees it, chooses it or
+                // turns it down, and the whole album takes the one he picks.
+                if (currentTrack != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        TextButton(onClick = { viewModel.findArtwork(currentTrack) }) {
+                            Text(
+                                if (findingArtwork) "Looking for a cover" else "Find cover",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                        if (currentTrack.albumArtUri != null) {
+                            TextButton(onClick = { viewModel.clearArtwork(currentTrack) }) {
+                                Text("Drop cover", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                    if (artworkPreviews.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                        ) {
+                            artworkPreviews.forEach { preview ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    CoverArt(
+                                        model = preview.path,
+                                        contentDescription = "Cover suggestion",
+                                        modifier = Modifier.size(76.dp).clip(RoundedCornerShape(10.dp))
+                                    )
+                                    TextButton(onClick = { viewModel.chooseArtwork(preview) }) {
+                                        Text("Use", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    TextButton(onClick = { viewModel.rejectArtwork(preview) }) {
+                                        Text("No", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
