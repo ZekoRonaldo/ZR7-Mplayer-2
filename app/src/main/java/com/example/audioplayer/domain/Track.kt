@@ -20,6 +20,14 @@ data class Track(
     val titleSource: String? = null,
     val albumSource: String? = null,
 
+    /**
+     * The folder the file sits in, as the scan recorded it ("Music/Amr Diab/Nour El Ain").
+     *
+     * Empty for a track stored before this was recorded, which the folder tree treats as no folder
+     * rather than as a folder called "".
+     */
+    val relativePath: String = "",
+
     /** How many times it has been played, and when it last was. Zero until it is played. */
     val playCount: Int = 0,
     val lastPlayedAt: Long = 0
