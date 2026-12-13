@@ -80,6 +80,14 @@ interface PlaybackController {
     fun moveInQueue(from: Int, to: Int)
 
 
+    /** The fade between tracks in seconds. Zero turns it off. */
+    fun setCrossfadeSeconds(seconds: Int)
+
+
+    /** The gain the current track's own tags ask for. 1 when it asks for nothing. */
+    fun setGain(gain: Float)
+
+
     fun seekToNext()
 
 

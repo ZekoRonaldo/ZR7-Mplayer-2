@@ -11,6 +11,7 @@ import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
 import com.example.audioplayer.data.MetadataOverridesRepository
+import com.example.audioplayer.data.ReplayGainReader
 import com.example.audioplayer.data.AlbumArtworkEntity
 import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
@@ -169,6 +170,20 @@ class MainViewModel @Inject constructor(
     }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
+    private val replayGainReader: ReplayGainReader by lazy { ReplayGainReader(context) }
+
+    private val _crossfadeSeconds = MutableStateFlow(0)
+
+    /** The fade between tracks in seconds. Off until he turns it on. */
+    val crossfadeSeconds: StateFlow<Int> = _crossfadeSeconds.asStateFlow()
+
+    private val _levelling = MutableStateFlow(false)
+
+    /** Whether a track's own ReplayGain tags are applied. Off until he turns it on. */
+    val levelling: StateFlow<Boolean> = _levelling.asStateFlow()
+
+    /** The last track a gain was read for, so the tags are read once per track, not per tick. */
+    private var lastGainTrackId = -1L
 
     /** The last track a play was counted for, so one listen is not counted twice. */
     private var lastCountedTrackId = -1L
@@ -200,6 +215,7 @@ class MainViewModel @Inject constructor(
                 _playbackState.value = state
                 // A play is counted the moment it starts, off the main thread, so nothing on the
                 // playback path ever waits for the database.
+                applyTrackGain(state)
                 val id = PlayCounts.trackToCount(state, lastCountedTrackId)
                 if (id != null) {
                     lastCountedTrackId = id
@@ -227,6 +243,17 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { SettingsDataStore.getSortOrderFlow(context).first() }
                 .onSuccess { stored -> _sortOrder.value = LibrarySort.Order.fromStored(stored) }
+        }
+        viewModelScope.launch {
+            runCatching {
+                val fade = SettingsDataStore.getCrossfadeSecondsFlow(context).first()
+                val level = SettingsDataStore.getLevellingFlow(context).first()
+                fade to level
+            }.onSuccess { (fade, level) ->
+                _crossfadeSeconds.value = fade
+                _levelling.value = level
+                exoPlayer.setCrossfadeSeconds(fade)
+            }
         }
         rememberPosition()
         rememberQueue()
@@ -430,6 +457,50 @@ class MainViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+
+    /**
+     * Applies the current track's ReplayGain, reading the tags once when the track changes.
+     *
+     * With levelling off the gain is reset to 1, so turning it off takes effect on the track
+     * playing rather than the next one.
+     */
+    private fun applyTrackGain(state: PlaybackState) {
+        val playing = state as? PlaybackState.Playing ?: return
+        if (playing.track.id == lastGainTrackId) return
+        lastGainTrackId = playing.track.id
+        if (!_levelling.value) {
+            exoPlayer.setGain(1f)
+            return
+        }
+        val path = playing.track.filePath
+        viewModelScope.launch {
+            val gain = runCatching { replayGainReader.gainFor(path) }.getOrDefault(1f)
+            exoPlayer.setGain(gain)
+        }
+    }
+
+
+    /** Sets the fade between tracks and remembers it. */
+    fun setCrossfadeSeconds(seconds: Int) {
+        val clamped = seconds.coerceIn(0, 15)
+        _crossfadeSeconds.value = clamped
+        exoPlayer.setCrossfadeSeconds(clamped)
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveCrossfadeSeconds(context, clamped) }
+        }
+    }
+
+
+    /** Turns ReplayGain levelling on or off and remembers it. */
+    fun setLevelling(enabled: Boolean) {
+        _levelling.value = enabled
+        lastGainTrackId = -1L
+        viewModelScope.launch {
+            runCatching { SettingsDataStore.saveLevelling(context, enabled) }
+        }
+        applyTrackGain(_playbackState.value)
     }
 
 
