@@ -4,8 +4,7 @@ package com.example.audioplayer.domain
  * The orders the library can be shown in.
  *
  * Kept pure and separate from the screen so each order can be checked against a list of tracks
- * without a database or a device. "Most played" is deliberately absent until the play counts
- * exist: an order that sorts everything equally would look like a feature and be none.
+ * without a database or a device.
  */
 object LibrarySort {
 
@@ -13,7 +12,8 @@ object LibrarySort {
         ARTIST("Artist", "artist"),
         ALBUM("Album", "album"),
         TITLE("Title", "title"),
-        RECENTLY_ADDED("Recently added", "recent");
+        RECENTLY_ADDED("Recently added", "recent"),
+        MOST_PLAYED("Most played", "most-played");
 
         companion object {
             /** The order saved last time, or artist when there is nothing usable stored. */
@@ -38,5 +38,11 @@ object LibrarySort {
         )
         // Newest first, which is the order a scan adds them in.
         Order.RECENTLY_ADDED -> tracks.sortedByDescending { track: Track -> track.dateAdded }
+        // Most played first, and among equals the one played most recently.
+        Order.MOST_PLAYED -> tracks.sortedWith(
+            compareByDescending<Track> { track -> track.playCount }
+                .thenByDescending { track -> track.lastPlayedAt }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { track -> track.title }
+        )
     }
 }
