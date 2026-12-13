@@ -357,17 +357,19 @@ class MainViewModel @Inject constructor(
     }
 
 
-    /** Remembers where in the track he is, so a resume lands in the same place rather than at the start. */
+    /**
+     * Remembers where in the track he is, so a resume lands in the same place rather than at the
+     * start. Driven by the player's own position updates, saved about every ten seconds, so it
+     * costs one write per ten seconds of listening rather than a timer of its own.
+     */
     private fun rememberPosition() {
         viewModelScope.launch {
-            var last = -1L
-            while (true) {
-                val position = exoPlayer.positionMs.value
-                if (position > 0L && position != last) {
-                    last = position
+            var ticks = 0
+            exoPlayer.positionMs.collect { position ->
+                ticks++
+                if (position > 0L && ticks % POSITION_SAVE_TICKS == 0) {
                     runCatching { SettingsDataStore.saveLastPosition(context, position) }
                 }
-                delay(10_000)
             }
         }
     }
@@ -673,6 +675,11 @@ class MainViewModel @Inject constructor(
 
     fun dismissBackupMessage() {
         _backupMessage.value = null
+    }
+
+    private companion object {
+        /** One save per ten position updates, which the player emits about once a second. */
+        const val POSITION_SAVE_TICKS = 10
     }
 
     private fun writeArtist(track: Track, artist: String) {
