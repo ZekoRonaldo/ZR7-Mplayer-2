@@ -106,7 +106,7 @@ class WaveformTapProcessor : AudioProcessor {
         output = inputBuffer
     }
 
-    override fun onQueueEndOfStream() {
+    override fun queueEndOfStream() {
         inputEnded = true
     }
 
