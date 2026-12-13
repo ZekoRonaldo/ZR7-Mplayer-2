@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.startIndexFor
+import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.ScanReport
 import com.example.audioplayer.data.MusicFolderStore
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -111,13 +113,34 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /**
+     * Fills the library, showing only the tracks inside the folders the user chose.
+     *
+     * Nothing is deleted here. A track outside the chosen folders stays in the database with its
+     * favourite flag and its playlist entries, and comes back the moment the folders are cleared.
+     */
     fun loadTracks() {
         viewModelScope.launch {
             _isLoading.value = true
-            trackRepository.getAllTracks().collect { entities ->
-                _tracks.value = entities.map { it.toTrack() }
-                _isLoading.value = false
-            }
+            // If the chosen folders cannot be read - a context without a preferences file, a
+            // broken profile - the library shows everything rather than nothing: a folder that
+            // cannot be read must never look like an empty library.
+            val foldersFlow = runCatching { MusicFolderStore.getFoldersFlow(context) }
+                .getOrElse { flowOf(emptyList()) }
+            combine(
+                trackRepository.getAllTracks(),
+                foldersFlow
+            ) { stored, folders -> stored to folders }
+                .collect { (stored, folders) ->
+                    val scope = folders.mapNotNull { mediaStoreScanner.scopeOf(it) }
+                    val visible = if (folders.isEmpty()) {
+                        stored
+                    } else {
+                        stored.filter { FolderScope.contains(scope, it.volumeName, it.relativePath) }
+                    }
+                    _tracks.value = visible.map { it.toTrack() }
+                    _isLoading.value = false
+                }
         }
     }
 

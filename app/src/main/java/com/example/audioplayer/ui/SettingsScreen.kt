@@ -128,14 +128,14 @@ fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {})
             val folders by foldersFlow.collectAsState(initial = emptyList())
             Text(
                 if (folders.isEmpty()) "Scanning the whole device"
-                else "Scanning ${'$'}{folders.size} folder" + if (folders.size == 1) "" else "s",
+                else "Scanning ${folders.size} " + if (folders.size == 1) "folder" else "folders",
                 style = MaterialTheme.typography.bodyLarge
             )
             Text(
                 if (folders.isEmpty())
                     "Nothing chosen yet, so a scan reads every music file on the device."
                 else
-                    "A scan reads only these folders. Tracks outside them are left alone.",
+                    "A scan reads only these folders, and the library shows only their tracks. Nothing is deleted: clear the folders to see everything again.",
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 2.dp)
@@ -169,6 +169,32 @@ fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {})
                         Text("Remove")
                     }
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(onClick = { viewModel.scanLibrary() }, modifier = Modifier.weight(1f)) {
+                    Text("Scan now")
+                }
+                Text(
+                    if (folders.isEmpty()) "Whole device"
+                    else if (folders.size == 1) "1 folder"
+                    else "${folders.size} folders",
+                    style = ZR7Theme.type.rowTitle,
+                    color = ZR7Theme.tokens.textMuted
+                )
+            }
+            val scanReport by viewModel.scanReport.collectAsState()
+            scanReport?.let { report ->
+                Text(
+                    report.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
             Spacer(Modifier.height(8.dp))
             Button(onClick = { picker.launch(null) }, modifier = Modifier.fillMaxWidth()) {
