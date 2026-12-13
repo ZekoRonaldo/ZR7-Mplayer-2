@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Concept page colour, so the splash and the first frame of the app are the same. -->
+    <color name="splash_background">#0B0B10</color>
+</resources>
