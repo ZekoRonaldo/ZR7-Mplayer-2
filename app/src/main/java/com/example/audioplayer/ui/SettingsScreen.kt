@@ -212,6 +212,40 @@ fun SettingsScreen(viewModel: MainViewModel, onSleepTimerClick: () -> Unit = {})
 
         Spacer(Modifier.height(14.dp))
         SettingsCard {
+            Text("Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Your playlists and favourites are written down before every scan and kept in the " +
+                    "app. Restoring adds a playlist beside one you already have rather than " +
+                    "replacing it, and nothing here touches your audio files.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            val backupMessage by viewModel.backupMessage.collectAsState()
+            backupMessage?.let { message ->
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Button(onClick = { viewModel.backupLibrary() }, modifier = Modifier.weight(1f)) {
+                    Text("Back up now")
+                }
+                TextButton(onClick = { viewModel.restoreLibrary() }, modifier = Modifier.weight(1f)) {
+                    Text("Restore")
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
             Text("Playback", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
