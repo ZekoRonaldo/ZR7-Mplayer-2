@@ -29,6 +29,8 @@ object SettingsDataStore {
     private val VISUALIZER_STYLE = stringPreferencesKey("visualizer_style")
     private val QUEUE_PATHS = stringPreferencesKey("queue_paths")
     private val SORT_ORDER = stringPreferencesKey("sort_order")
+    private val CROSSFADE_SECONDS = intPreferencesKey("crossfade_seconds")
+    private val LEVELLING_ENABLED = booleanPreferencesKey("levelling_enabled")
     private val QUEUE_INDEX = intPreferencesKey("queue_index")
 
     /** Which design language the app wears. Defaults to the first theme. */
@@ -109,6 +111,22 @@ object SettingsDataStore {
      * Paths rather than database ids, because a scan rebuilds the ids and a path still names the
      * file. A path that is gone from the library is simply not in the restored queue.
      */
+    /** The fade between tracks in seconds. Off until he turns it on. */
+    fun getCrossfadeSecondsFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[CROSSFADE_SECONDS] ?: 0 }
+
+    suspend fun saveCrossfadeSeconds(context: Context, seconds: Int) {
+        context.audioPlayerDataStore.edit { it[CROSSFADE_SECONDS] = seconds }
+    }
+
+    /** Whether ReplayGain tags are applied. Off until he turns it on. */
+    fun getLevellingFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[LEVELLING_ENABLED] ?: false }
+
+    suspend fun saveLevelling(context: Context, enabled: Boolean) {
+        context.audioPlayerDataStore.edit { it[LEVELLING_ENABLED] = enabled }
+    }
+
     /** How the library is ordered. Artist until he picks another order. */
     fun getSortOrderFlow(context: Context): Flow<String> =
         context.audioPlayerDataStore.data.map { it[SORT_ORDER] ?: "artist" }
