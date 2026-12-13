@@ -48,6 +48,7 @@ fun EqualizerScreen() {
     val presetIndex by effects.presetIndex.collectAsState()
     val bassBoostEnabled by effects.bassBoostEnabled.collectAsState()
     val bassBoostStrength by effects.bassBoostStrength.collectAsState()
+    val outputRoute by effects.route.collectAsState()
 
     Column(
         Modifier
@@ -59,6 +60,12 @@ fun EqualizerScreen() {
             panelHeading("Equalizer"),
             style = ZR7Theme.type.headline,
             modifier = Modifier.padding(start = 4.dp)
+        )
+        Text(
+            "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
         )
 
         if (!supported) {
