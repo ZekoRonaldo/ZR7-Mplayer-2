@@ -218,6 +218,17 @@ class ExoPlayerWrapper private constructor(
      * Play or pause is untouched: the player keeps its own playWhenReady, so an edit never starts
      * or stops playback on its own.
      */
+    /**
+     * Sets the speed with the pitch left natural, so a faster track does not sound like a cartoon.
+     */
+    fun setSpeed(speed: Float) {
+        player.playbackParameters = androidx.media3.common.PlaybackParameters(
+            speed.coerceIn(0.25f, 3f),
+            1f
+        )
+        notifyListeners()
+    }
+
     fun setQueue(tracks: List<Track>, startIndex: Int, positionMs: Long) {
         if (tracks.isEmpty()) return
         val index = startIndex.coerceIn(0, tracks.lastIndex)
