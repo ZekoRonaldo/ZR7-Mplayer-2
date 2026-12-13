@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.audio.startIndexFor
+import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.ScanReport
 import com.example.audioplayer.data.MusicFolderStore
@@ -111,13 +112,29 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /**
+     * Fills the library, showing only the tracks inside the folders the user chose.
+     *
+     * Nothing is deleted here. A track outside the chosen folders stays in the database with its
+     * favourite flag and its playlist entries, and comes back the moment the folders are cleared.
+     */
     fun loadTracks() {
         viewModelScope.launch {
             _isLoading.value = true
-            trackRepository.getAllTracks().collect { entities ->
-                _tracks.value = entities.map { it.toTrack() }
-                _isLoading.value = false
-            }
+            combine(
+                trackRepository.getAllTracks(),
+                MusicFolderStore.getFoldersFlow(context)
+            ) { stored, folders -> stored to folders }
+                .collect { (stored, folders) ->
+                    val scope = folders.mapNotNull { mediaStoreScanner.scopeOf(it) }
+                    val visible = if (folders.isEmpty()) {
+                        stored
+                    } else {
+                        stored.filter { FolderScope.contains(scope, it.volumeName, it.relativePath) }
+                    }
+                    _tracks.value = visible.map { it.toTrack() }
+                    _isLoading.value = false
+                }
         }
     }
 
