@@ -265,6 +265,57 @@ fun SettingsScreen(
 
         Spacer(Modifier.height(14.dp))
         SettingsCard {
+            Text("Between tracks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Fades the end of a track down and the next one up. This is a fade out and in, not " +
+                    "an overlap: two tracks are never heard at once.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            val crossfadeSeconds by viewModel.crossfadeSeconds.collectAsState()
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(0, 3, 5, 8).forEach { seconds ->
+                    TextButton(onClick = { viewModel.setCrossfadeSeconds(seconds) }) {
+                        Text(
+                            if (seconds == 0) "Off" else "${seconds}s",
+                            fontWeight = if (crossfadeSeconds == seconds) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Volume levelling", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Uses the ReplayGain value a file carries in its own tags. Nothing is measured: a " +
+                    "file with no ReplayGain plays at its own level, so this evens out the tracks " +
+                    "that carry the tag and leaves the rest alone.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            val levelling by viewModel.levelling.collectAsState()
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (levelling) "On" else "Off", style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = levelling, onCheckedChange = { viewModel.setLevelling(it) })
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
             Text("History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
