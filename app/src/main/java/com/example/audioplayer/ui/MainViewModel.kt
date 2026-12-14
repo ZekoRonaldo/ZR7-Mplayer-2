@@ -1104,13 +1104,23 @@ class MainViewModel @Inject constructor(
      */
     fun importPlaylist(source: android.net.Uri) {
         viewModelScope.launch {
+            // A picked file is not necessarily a playlist: it can be a video, an album of photos,
+            // or something enormous. Only a text file up to a sane size is read into memory.
             val text = runCatching {
-                context.contentResolver.openInputStream(source)?.use {
-                    it.readBytes().decodeToString()
+                context.contentResolver.openInputStream(source)?.use { input ->
+                    val buffer = ByteArray(MAX_M3U_BYTES)
+                    var read = 0
+                    while (read < buffer.size) {
+                        val count = input.read(buffer, read, buffer.size - read)
+                        if (count <= 0) break
+                        read += count
+                    }
+                    if (input.read() != -1) null else String(buffer, 0, read)
                 }
             }.getOrNull()
             if (text == null) {
-                _playlistMessage.value = "That file could not be read."
+                _playlistMessage.value = "That file could not be read as a playlist. Only a .m3u text " +
+                    "file up to " + (MAX_M3U_BYTES / (1024 * 1024)) + " MB can be imported."
                 return@launch
             }
             val lines = M3uPlaylist.parse(text)
@@ -1121,9 +1131,21 @@ class MainViewModel @Inject constructor(
             val stored = runCatching { trackRepository.getAllTracksOnce() }.getOrDefault(emptyList())
             val known = stored.map { LibraryBackup.KnownTrack(it.filePath, it.title, it.durationMs) }
             val matched = mutableListOf<Long>()
+            val byFileName = stored
+                .mapIndexed { index, track -> M3uPlaylist.fileNameOf(track.filePath) to index }
+                .groupBy({ it.first.lowercase() }, { it.second })
             lines.forEach { line ->
                 val ref = LibraryBackup.TrackRef(path = line, title = "", artist = "", durationMs = 0)
-                val index = LibraryBackup.matchIndex(ref, known)
+                val exact = LibraryBackup.matchIndex(ref, known)
+                // A file written on a computer names a drive the phone does not have, so the full
+                // path matches nothing; the name at the end is what survives that, and it is only
+                // used when exactly one track carries it.
+                val index = if (exact >= 0) {
+                    exact
+                } else {
+                    val candidates = byFileName[M3uPlaylist.fileNameOf(line).lowercase()].orEmpty()
+                    if (candidates.size == 1) candidates.first() else -1
+                }
                 if (index >= 0 && stored[index].id !in matched) matched.add(stored[index].id)
             }
             if (matched.isEmpty()) {
@@ -1432,6 +1454,9 @@ class MainViewModel @Inject constructor(
     private companion object {
         /** One save per ten position updates, which the player emits about once a second. */
         const val POSITION_SAVE_TICKS = 10
+
+        /** The most a .m3u file can be and still be read in one go. A playlist is text and tiny. */
+        const val MAX_M3U_BYTES = 4 * 1024 * 1024
     }
 
     private fun writeArtist(track: Track, artist: String) {
