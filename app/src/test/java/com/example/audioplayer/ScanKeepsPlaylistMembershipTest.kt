@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -105,10 +106,14 @@ class ScanKeepsPlaylistMembershipTest {
 
         repository.mergeTracks(listOf(track("/music/kept.mp3", "Kept")), prune = true)
 
+        // Changed deliberately: a scan no longer deletes the row of a file it did not see, so the
+        // entry stays too. The library's clean-up is the only thing that removes a row, and only on
+        // his tap; PruningScanKeepsRowsTest holds that side.
         assertEquals(
-            listOf(kept),
+            listOf(gone, kept),
             playlistDao.getPlaylistTrackRefs(playlistId).map { it.trackId },
-            "removing a track should still clean up its playlist entry"
+            "a scan must leave the playlist entry of a file it did not see where it is"
         )
+        assertNotNull(trackDao.getTrackById(gone), "the row of a missing file stays until he removes it")
     }
 }
