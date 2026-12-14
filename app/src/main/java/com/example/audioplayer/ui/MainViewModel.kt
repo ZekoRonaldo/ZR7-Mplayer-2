@@ -23,6 +23,7 @@ import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryNames
 import com.example.audioplayer.domain.Loudness
+import com.example.audioplayer.domain.SmartShuffle
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.LibrarySort
@@ -1021,6 +1022,31 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /** What shuffle keeps together: single tracks, albums or artists. */
+    private val _shuffleMode = MutableStateFlow(
+        SmartShuffle.Mode.of(
+            context.getSharedPreferences(PREFERENCES, android.content.Context.MODE_PRIVATE)
+                .getString(KEY_SHUFFLE_MODE, null)
+        )
+    )
+
+    val shuffleMode: StateFlow<SmartShuffle.Mode> = _shuffleMode.asStateFlow()
+
+    /** Chooses what shuffle keeps together, and reshuffles straight away if shuffle is on. */
+    fun setShuffleMode(mode: SmartShuffle.Mode) {
+        _shuffleMode.value = mode
+        runCatching {
+            context.getSharedPreferences(PREFERENCES, android.content.Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_SHUFFLE_MODE, mode.id)
+                .apply()
+        }
+        if (_shuffleEnabled.value) {
+            queueBeforeShuffle = queueBeforeShuffle ?: exoPlayer.queue.value
+            applyShuffle(true)
+        }
+    }
+
     /** Cycles repeat: off, all, one, off. */
     fun cycleRepeatMode() {
         val next = PlaybackOptions.nextRepeatMode(_repeatMode.value)
@@ -1056,10 +1082,44 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /**
+     * Shuffle that keeps an album or an artist together.
+     *
+     * The order is worked out here and handed to the player as an ordinary queue, so what plays is
+     * exactly what the queue shows and next and previous still move through it in order. The
+     * player's own shuffle stays off for that reason.
+     */
     private fun applyShuffle(enabled: Boolean) {
         _shuffleEnabled.value = enabled
-        exoPlayer.setShuffleModeEnabled(enabled)
+        val current = exoPlayer.queue.value
+        val playing = exoPlayer.currentTrack.value
+        val position = exoPlayer.positionMs.value
+        val wasPlaying = _playbackState.value is PlaybackState.Playing
+        if (!enabled) {
+            val original = queueBeforeShuffle
+            queueBeforeShuffle = null
+            exoPlayer.setShuffleModeEnabled(false)
+            if (original != null && original.isNotEmpty()) {
+                val index = original.indexOfFirst { it.id == playing?.id }.coerceAtLeast(0)
+                exoPlayer.loadQueue(original, index, autoPlay = wasPlaying)
+                if (position > 0L) exoPlayer.seekTo(position)
+            }
+            return
+        }
+        if (current.isEmpty()) {
+            exoPlayer.setShuffleModeEnabled(false)
+            return
+        }
+        if (queueBeforeShuffle == null) queueBeforeShuffle = current
+        val ordered = SmartShuffle.order(current, _shuffleMode.value, startWith = playing)
+        val index = ordered.indexOfFirst { it.id == playing?.id }.coerceAtLeast(0)
+        exoPlayer.setShuffleModeEnabled(false)
+        exoPlayer.loadQueue(ordered, index, autoPlay = wasPlaying)
+        if (position > 0L) exoPlayer.seekTo(position)
     }
+
+    /** The order the queue had before a shuffle, so turning it off puts his order back. */
+    private var queueBeforeShuffle: List<Track>? = null
 
 
     fun seekToNext() {
@@ -1519,6 +1579,11 @@ class MainViewModel @Inject constructor(
 
         /** The most a .m3u file can be and still be read in one go. A playlist is text and tiny. */
         const val MAX_M3U_BYTES = 4 * 1024 * 1024
+
+        /** Where the small settings that have no screen of their own are kept. */
+        const val PREFERENCES = "zr7_settings"
+
+        const val KEY_SHUFFLE_MODE = "shuffle_mode"
     }
 
     private fun writeArtist(track: Track, artist: String) {
