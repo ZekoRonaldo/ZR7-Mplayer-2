@@ -1092,7 +1092,7 @@ class MainViewModel @Inject constructor(
     private fun applyShuffle(enabled: Boolean) {
         _shuffleEnabled.value = enabled
         val current = exoPlayer.queue.value
-        val playing = exoPlayer.currentTrack.value
+        val playing = exoPlayer.queue.value.getOrNull(exoPlayer.queueIndex.value)
         val position = exoPlayer.positionMs.value
         val wasPlaying = _playbackState.value is PlaybackState.Playing
         if (!enabled) {
