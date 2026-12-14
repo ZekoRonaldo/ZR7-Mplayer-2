@@ -1061,7 +1061,8 @@ class MainViewModel @Inject constructor(
                 ?: return@launch
             val path = playlistCoverStore.copy(playlistId, source)
             if (path == null) {
-                _playlistMessage.value = "That picture could not be read, so the cover is unchanged."
+                _playlistMessage.value = "That picture could not be read, so the cover is unchanged. " +
+                    "Only a picture up to " + (PlaylistCoverStore.MAX_BYTES / (1024 * 1024)) + " MB can be used."
                 return@launch
             }
             playlistRepository.updatePlaylist(playlistId, playlist.name, path)
