@@ -2,6 +2,8 @@ package com.example.audioplayer.ui
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +41,12 @@ import androidx.compose.ui.unit.dp
 fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}) {
     var playlistName by remember { mutableStateOf("") }
     val playlists by viewModel.playlists.collectAsState()
+    val playlistMessage by viewModel.playlistMessage.collectAsState()
+    // A .m3u can arrive as any of these, depending on the app that wrote it, so the picker is
+    // opened for all of them rather than guessing one.
+    val playlistImport = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { picked -> if (picked != null) viewModel.importPlaylist(picked) }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp)
@@ -73,6 +82,25 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Create Playlist")
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = {
+                    playlistImport.launch(
+                        arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/octet-stream", "text/plain")
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Import a .m3u")
+            }
+            playlistMessage?.let { message ->
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
 
