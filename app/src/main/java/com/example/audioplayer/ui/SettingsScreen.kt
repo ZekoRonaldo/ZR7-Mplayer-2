@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.audioplayer.domain.SmartShuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -393,6 +394,49 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onHistoryClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open history")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Shuffle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "What a shuffle keeps together. Albums and artists stay in their own order instead " +
+                    "of being cut across, and one pass of the queue never plays a track twice.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            val shuffleMode by viewModel.shuffleMode.collectAsState()
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                listOf(
+                    SmartShuffle.Mode.TRACKS,
+                    SmartShuffle.Mode.ALBUMS,
+                    SmartShuffle.Mode.ARTISTS
+                ).forEach { mode ->
+                    val chosen = shuffleMode == mode
+                    FilterChip(
+                        selected = chosen,
+                        onClick = { viewModel.setShuffleMode(mode) },
+                        label = { Text(mode.label) },
+                        leadingIcon = if (chosen) {
+                            {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
+                }
             }
         }
 
