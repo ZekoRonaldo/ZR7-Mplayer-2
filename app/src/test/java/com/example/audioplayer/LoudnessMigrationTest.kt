@@ -71,7 +71,10 @@ class LoudnessStorageTest {
         assertEquals(1, store.all().size)
 
         database = open()
-        assertEquals(1, database.trackDao().getAllOnce().size)
+        database.openHelper.readableDatabase.query("SELECT COUNT(*) FROM tracks").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(1, cursor.getInt(0))
+        }
         database.close()
     }
 
