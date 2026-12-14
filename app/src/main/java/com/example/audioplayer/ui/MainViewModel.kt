@@ -120,21 +120,6 @@ class MainViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
 
-    /**
-     * Everything the search box can reach, in one place: tracks, albums, artists, folders and
-     * playlists. The library list itself keeps its own filtering, so an empty box behaves exactly as
-     * it did before.
-     */
-    val searchResults: StateFlow<LibrarySearch.Results> =
-        combine(_tracks, _searchQuery, _playlists) { tracks, query, playlists ->
-            LibrarySearch.search(
-                query = query,
-                tracks = tracks,
-                playlists = playlists.map { LibrarySearch.Named(it.id, it.name) }
-            )
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, LibrarySearch.Results())
-
-
     /** The playback route and what it holds, shown on the Now Playing screen. */
     val diagnostics: StateFlow<String> = exoPlayer.diagnostics
 
@@ -158,6 +143,21 @@ class MainViewModel @Inject constructor(
 
     private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
     val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
+
+
+    /**
+     * Everything the search box can reach, in one place: tracks, albums, artists, folders and
+     * playlists. The library list itself keeps its own filtering, so an empty box behaves exactly as
+     * it did before.
+     */
+    val searchResults: StateFlow<LibrarySearch.Results> =
+        combine(_tracks, _searchQuery, _playlists) { tracks, query, playlists ->
+            LibrarySearch.search(
+                query = query,
+                tracks = tracks,
+                playlists = playlists.map { LibrarySearch.Named(it.id, it.name) }
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, LibrarySearch.Results())
 
 
     /**
