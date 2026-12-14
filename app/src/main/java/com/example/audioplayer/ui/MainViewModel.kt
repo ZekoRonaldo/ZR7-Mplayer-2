@@ -10,6 +10,8 @@ import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.AlbumEnricher
+import com.example.audioplayer.data.LoudnessMeter
+import com.example.audioplayer.data.LoudnessRepository
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
 import com.example.audioplayer.data.MetadataOverridesRepository
@@ -20,6 +22,7 @@ import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryNames
+import com.example.audioplayer.domain.Loudness
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.LibrarySort
@@ -207,6 +210,18 @@ class MainViewModel @Inject constructor(
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
     private val playlistCoverStore: PlaylistCoverStore by lazy { PlaylistCoverStore(context) }
     private val replayGainReader: ReplayGainReader by lazy { ReplayGainReader(context) }
+
+    private val loudnessMeter: LoudnessMeter by lazy { LoudnessMeter(context) }
+
+    private val loudnessRepository: LoudnessRepository by lazy { LoudnessRepository(context) }
+
+    /** How far the loudness measurement has got, so the switch has something to show for itself. */
+    data class LoudnessProgress(val done: Int, val total: Int, val measuring: Boolean)
+
+    private val _loudnessProgress = MutableStateFlow(LoudnessProgress(0, 0, false))
+    val loudnessProgress: StateFlow<LoudnessProgress> = _loudnessProgress.asStateFlow()
+
+    private var loudnessJob: kotlinx.coroutines.Job? = null
 
     private val _crossfadeSeconds = MutableStateFlow(0)
 
@@ -766,9 +781,55 @@ class MainViewModel @Inject constructor(
         }
         val path = playing.track.filePath
         viewModelScope.launch {
-            val gain = runCatching { replayGainReader.gainFor(path) }.getOrDefault(1f)
+            // The file's own ReplayGain wins when it carries one. A file that carries none falls back
+            // to what the app measured itself, which is the case for almost all of his library.
+            val fromTag = runCatching { replayGainReader.gainFor(path) }.getOrDefault(1f)
+            val gain = if (fromTag != 1f) {
+                fromTag
+            } else {
+                val measured = runCatching { loudnessRepository.forPath(path) }.getOrNull()
+                if (measured == null) 1f else Loudness.gainFor(measured.lufs)
+            }
             exoPlayer.setGain(gain)
         }
+    }
+
+    /**
+     * Measures the tracks that have never been measured, one at a time.
+     *
+     * Runs in the app, not in a tag: a track is measured once and remembered, so a second run only
+     * touches what is new. The window it decodes is a few seconds from the middle of each track, so
+     * a library of a few hundred takes minutes rather than hours, and nothing is written to his
+     * audio files.
+     */
+    fun measureLoudness(tracks: List<Track>) {
+        if (loudnessJob?.isActive == true) return
+        loudnessJob = viewModelScope.launch {
+            val measured = runCatching { loudnessRepository.all() }.getOrDefault(emptyMap())
+            val remaining = tracks.filter { it.filePath !in measured }
+            var done = tracks.size - remaining.size
+            _loudnessProgress.value = LoudnessProgress(done, tracks.size, true)
+            for (track in remaining) {
+                val lufs = runCatching { loudnessMeter.measure(track.filePath) }
+                    .getOrDefault(Double.NEGATIVE_INFINITY)
+                if (lufs.isFinite() && lufs > Loudness.SILENCE_LUFS) {
+                    runCatching { loudnessRepository.save(track.filePath, lufs) }
+                }
+                done++
+                _loudnessProgress.value = LoudnessProgress(done, tracks.size, true)
+            }
+            _loudnessProgress.value = LoudnessProgress(done, tracks.size, false)
+            // The track playing now may be one of the ones just measured.
+            lastGainTrackId = -1L
+            applyTrackGain(_playbackState.value)
+        }
+    }
+
+    /** Stops measuring where it got to; everything already measured is kept. */
+    fun cancelLoudnessMeasurement() {
+        loudnessJob?.cancel()
+        loudnessJob = null
+        _loudnessProgress.value = _loudnessProgress.value.copy(measuring = false)
     }
 
 
