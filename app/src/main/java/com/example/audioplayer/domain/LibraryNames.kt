@@ -75,7 +75,11 @@ object LibraryNames {
         if (relative.isNotEmpty()) {
             return relative.split('/').map { it.trim() }.filter { it.isNotEmpty() }
         }
-        val path = filePath.replace('\\', '/').substringBeforeLast('/', "").trim('/')
+        val path = filePath
+            .replace('\\', '/')
+            .substringAfter("://", filePath.replace('\\', '/'))
+            .substringBeforeLast('/', "")
+            .trim('/')
         if (path.isEmpty()) return emptyList()
         return path.split('/').map { it.trim() }.filter { it.isNotEmpty() }.drop(1)
     }
