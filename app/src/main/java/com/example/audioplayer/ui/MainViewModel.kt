@@ -1024,10 +1024,12 @@ class MainViewModel @Inject constructor(
 
     /** What shuffle keeps together: single tracks, albums or artists. */
     private val _shuffleMode = MutableStateFlow(
-        SmartShuffle.Mode.of(
-            context.getSharedPreferences(PREFERENCES, android.content.Context.MODE_PRIVATE)
-                .getString(KEY_SHUFFLE_MODE, null)
-        )
+        runCatching {
+            SmartShuffle.Mode.of(
+                context.getSharedPreferences(PREFERENCES, android.content.Context.MODE_PRIVATE)
+                    .getString(KEY_SHUFFLE_MODE, null)
+            )
+        }.getOrDefault(SmartShuffle.Mode.OFF)
     )
 
     val shuffleMode: StateFlow<SmartShuffle.Mode> = _shuffleMode.asStateFlow()
