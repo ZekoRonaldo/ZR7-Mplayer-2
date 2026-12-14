@@ -1,0 +1,32 @@
+package com.example.audioplayer
+
+import com.example.audioplayer.ui.Motion
+import org.junit.Test
+import kotlin.test.assertEquals
+
+/**
+ * The rule every animation in the app is held to: it moves only when the system is moving, and it
+ * never asks for a duration that would make Compose misbehave.
+ */
+class MotionTest {
+
+    @Test
+    fun `a duration is the one asked for when the system animates`() {
+        assertEquals(220, Motion.durationMs(Motion.TRACK_CHANGE_MS))
+    }
+
+    @Test
+    fun `reduced motion means no duration at all`() {
+        assertEquals(0, Motion.durationMs(Motion.TRACK_CHANGE_MS, enabled = false))
+    }
+
+    @Test
+    fun `a negative duration is never handed to an animation`() {
+        assertEquals(0, Motion.durationMs(-50))
+    }
+
+    @Test
+    fun `the track change is short enough not to feel slow`() {
+        assertEquals(true, Motion.TRACK_CHANGE_MS in 120..300)
+    }
+}

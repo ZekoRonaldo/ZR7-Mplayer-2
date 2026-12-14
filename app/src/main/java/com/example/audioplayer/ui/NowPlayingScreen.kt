@@ -9,6 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -156,6 +158,15 @@ fun NowPlayingScreen(
         else -> track
     }
 
+    // One motion in the app so far: the cover and the title fade into the next track instead of
+    // snapping. Zero when the system has animations turned off, so the screen cuts instead.
+    val changeMs = Motion.durationMs(Motion.TRACK_CHANGE_MS, rememberMotionEnabled())
+    // Only what the cover and the title show, so marking a track a favourite does not set the
+    // track-change fade running again.
+    val showing = currentTrack?.let {
+        NowShowing(it.id, it.albumArtUri, it.filePath, it.title, it.artist)
+    }
+
 
     LaunchedEffect(currentTrack?.id) {
         player.resetWaveform()
@@ -228,7 +239,15 @@ fun NowPlayingScreen(
             )
 
 
-            ArtworkPanel(currentTrack?.albumArtUri, currentTrack?.filePath.orEmpty())
+            // A Crossfade rather than a queued animation: skipping three tracks in a row starts
+            // the next fade from wherever the last one had got to, so nothing piles up behind it.
+            Crossfade(
+                targetState = showing,
+                animationSpec = tween(changeMs),
+                label = "artwork-change"
+            ) { shown ->
+                ArtworkPanel(shown?.artUri, shown?.path.orEmpty())
+            }
 
 
             Column(
@@ -236,23 +255,31 @@ fun NowPlayingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Spacer(Modifier.height(20.dp))
-                Text(
-                    text = panelHeading(currentTrack?.title ?: "No track selected"),
-                    style = ZR7Theme.type.headline,
-                    fontWeight = ZR7Theme.type.headline.fontWeight,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = currentTrack?.artist ?: "Choose music from your library",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = ZR7Theme.tokens.textMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
+                Crossfade(
+                    targetState = showing,
+                    animationSpec = tween(changeMs),
+                    label = "title-change"
+                ) { shown ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = panelHeading(shown?.title ?: "No track selected"),
+                            style = ZR7Theme.type.headline,
+                            fontWeight = ZR7Theme.type.headline.fontWeight,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = shown?.artist ?: "Choose music from your library",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = ZR7Theme.tokens.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
                 // A guessed artist says so, and can be kept or replaced in one tap. Nothing the app
                 // worked out is ever shown as if the file had said it.
                 if (currentTrack != null &&
@@ -809,6 +836,19 @@ private fun VisualizerCanvas(waveform: ByteArray, style: VisualizerStyle) {
         }
     }
 }
+
+
+/**
+ * What the cover and the title are showing, so the track-change fade runs when the track changes
+ * and not when anything else about it does.
+ */
+private data class NowShowing(
+    val id: Long,
+    val artUri: String?,
+    val path: String,
+    val title: String,
+    val artist: String
+)
 
 
 private fun formatMs(ms: Long): String {
