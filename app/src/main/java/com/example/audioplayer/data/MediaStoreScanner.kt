@@ -245,13 +245,18 @@ data class ScanResult(
     val artist: ArtistReport = ArtistReport.EMPTY
 )
 
-/** The changes a scan is allowed to make to the stored library. */
+/**
+ * The changes a scan is allowed to make to the stored library.
+ *
+ * There is no list of rows to delete, because a scan does not delete: a track the scan did not see
+ * stays where it is and is marked in the library, and the clean-up on the library screen is the one
+ * place a row is ever removed.
+ */
 data class MergePlan(
     val toInsert: List<TrackEntity>,
-    val idsToDelete: List<Long>,
     val added: Int,
     val updated: Int,
-    val keptMissing: Int,
+    val notFound: Int,
     val refused: Boolean,
     val refusalReason: String?
 )
@@ -261,8 +266,7 @@ data class ScanReport(
     val scannedCount: Int,
     val added: Int,
     val updated: Int,
-    val removed: Int,
-    val keptMissing: Int,
+    val notFound: Int,
     val folders: List<FolderStatus>,
     val refused: Boolean,
     val refusalReason: String?,
@@ -275,12 +279,17 @@ data class ScanReport(
             val empty = result.folders.filter { it.state == FolderState.EMPTY }
             val message = when {
                 plan.refused -> plan.refusalReason ?: "Nothing was changed."
-                result.folders.isEmpty() -> "Scanned the whole device: ${plan.added} added, ${plan.updated} already there."
+                result.folders.isEmpty() -> buildString {
+                    append("Scanned the whole device: ${plan.added} added, ${plan.updated} already there")
+                    if (plan.notFound > 0) {
+                        append(", ${plan.notFound} not found and kept, marked as missing")
+                    }
+                    append(".")
+                }
                 else -> buildString {
                     append("Scanned ${result.folders.size - unavailable.size} of ${result.folders.size} folders: ")
                     append("${plan.added} added, ${plan.updated} already there")
-                    if (plan.idsToDelete.isNotEmpty()) append(", ${plan.idsToDelete.size} removed")
-                    if (plan.keptMissing > 0) append(", ${plan.keptMissing} kept from before")
+                    if (plan.notFound > 0) append(", ${plan.notFound} not found and kept")
                     append(".")
                     if (unavailable.isNotEmpty()) append(" ${unavailable.size} folder(s) could not be read; their tracks were left alone.")
                     if (empty.isNotEmpty()) append(" ${empty.size} folder(s) had no music in them.")
@@ -291,8 +300,7 @@ data class ScanReport(
                 scannedCount = result.tracks.size,
                 added = plan.added,
                 updated = plan.updated,
-                removed = plan.idsToDelete.size,
-                keptMissing = plan.keptMissing,
+                notFound = plan.notFound,
                 folders = result.folders,
                 refused = plan.refused,
                 refusalReason = plan.refusalReason,
@@ -306,11 +314,15 @@ data class ScanReport(
 /**
  * Decides what a scan may change.
  *
- * The rule this file exists to enforce: a track that the scan did not see is never taken out of the
- * library unless the caller explicitly asked to prune, and even then a scan that would drop a large
- * share of the library is refused outright rather than applied. A folder that fails to resolve
- * produces no rows, which is indistinguishable from an empty folder, so the safe reading is always
- * "keep what is stored".
+ * The rule this file exists to enforce: a scan never takes a track out of the library. A track it
+ * did not see stays exactly where it is and is marked as missing, so a playlist place, a favourite
+ * or a play count is never lost to a scan that looked in the wrong place. The one place a row is
+ * ever deleted is the clean-up on the library screen, on his tap.
+ *
+ * The guard stays because a scan that sees far less than the library holds cannot be trusted to
+ * say what is missing either: it is refused outright, which changes nothing and marks nothing. A
+ * folder that fails to resolve produces no rows, which is indistinguishable from an empty folder,
+ * so the safe reading is always "keep what is stored".
  */
 object LibraryMergePolicy {
 
@@ -333,10 +345,9 @@ object LibraryMergePolicy {
         if (prune && existing.size >= GUARD_MIN_STORED && scannedByPath.size < floor) {
             return MergePlan(
                 toInsert = emptyList(),
-                idsToDelete = emptyList(),
                 added = 0,
                 updated = 0,
-                keptMissing = missing.size,
+                notFound = missing.size,
                 refused = true,
                 refusalReason = "Scan found ${scannedByPath.size} tracks against ${existing.size} stored, " +
                     "which is too few to trust. Nothing was changed and your library is intact."
@@ -349,14 +360,11 @@ object LibraryMergePolicy {
             } ?: fresh
         }
 
-        val idsToDelete = if (prune) missing.map { it.id } else emptyList()
-
         return MergePlan(
             toInsert = toInsert,
-            idsToDelete = idsToDelete,
             added = added,
             updated = updated,
-            keptMissing = if (prune) 0 else missing.size,
+            notFound = missing.size,
             refused = false,
             refusalReason = null
         )

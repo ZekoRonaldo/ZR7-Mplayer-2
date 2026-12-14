@@ -404,8 +404,7 @@ class MainViewModel @Inject constructor(
                     scannedCount = 0,
                     added = 0,
                     updated = 0,
-                    removed = 0,
-                    keptMissing = 0,
+                    notFound = 0,
                     folders = emptyList(),
                     refused = true,
                     refusalReason = "The scan could not run, so your library was left alone.",
@@ -518,17 +517,39 @@ class MainViewModel @Inject constructor(
 
 
     /**
-     * Forgets a track whose file is not there, and only when he taps it.
+     * The rows whose files are missing, so the library can show them before he decides.
      *
-     * The row goes, and with it every playlist entry that pointed at it, because playlist_track
-     * has a foreign key with cascade delete. No file of his is touched: there is no file there.
+     * Read from the library the screen already has rather than from the database, so the list he
+     * reviews is the list he is looking at.
      */
-    fun forgetTrack(track: Track) {
+    val missingTracks: StateFlow<List<Track>> =
+        combine(_tracks, _unavailableIds) { tracks, missing -> tracks.filter { it.id in missing } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+
+    /**
+     * Removes the rows whose files are not there, and only those.
+     *
+     * The one place in the app where a track row is deleted, and it happens on his tap after a
+     * question that says what goes with it: playlist_track has a foreign key with cascade delete, so
+     * a playlist entry that pointed at one of these goes too. No file of his is touched - there is
+     * no file there to touch.
+     */
+    fun removeMissingTracks() {
+        val missing = _unavailableIds.value
+        if (missing.isEmpty()) return
         viewModelScope.launch {
-            runCatching { trackRepository.deleteTrack(track.id) }
-            forgetUnavailable(track.id)
-            _fileMessage.value = "Removed from the library, and the playlist entries that pointed " +
-                "at it went with it."
+            var removed = 0
+            missing.forEach { id ->
+                if (runCatching { trackRepository.deleteTrack(id) }.isSuccess) removed++
+            }
+            _unavailableIds.value = emptySet()
+            _fileMessage.value = when (removed) {
+                0 -> "Nothing was removed."
+                1 -> "Removed 1 missing track, and any playlist entry that pointed at it."
+                else -> "Removed " + removed + " missing tracks, and any playlist entry that " +
+                    "pointed at them."
+            }
         }
     }
 

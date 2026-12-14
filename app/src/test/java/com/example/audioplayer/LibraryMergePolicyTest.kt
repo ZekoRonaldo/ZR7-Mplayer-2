@@ -8,8 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The rules a folder-scoped scan has to obey: it merges into the library instead of replacing it,
- * and it refuses to act at all when the scan looks too small to be believed.
+ * The rules a scan has to obey: it merges into the library instead of replacing it, it never takes a
+ * track out, and it refuses to act at all when the scan looks too small to be believed.
  */
 class LibraryMergePolicyTest {
 
@@ -32,8 +32,7 @@ class LibraryMergePolicyTest {
         val plan = LibraryMergePolicy.plan(existing, listOf(scanned("/a.mp3")), prune = false)
 
         assertFalse(plan.refused)
-        assertTrue(plan.idsToDelete.isEmpty(), "a merge never deletes")
-        assertEquals(2, plan.keptMissing)
+        assertEquals(2, plan.notFound)
         assertEquals(0, plan.added)
         assertEquals(1, plan.updated)
         assertEquals(1, plan.toInsert.size)
@@ -52,15 +51,16 @@ class LibraryMergePolicyTest {
     }
 
     @Test
-    fun `prune removes missing tracks when the scan keeps most of the library`() {
+    fun `a whole-device scan keeps the tracks it did not see`() {
         val existing = (1L..10L).map { stored(it, "/t$it.mp3") }
         val scan = (1L..9L).map { scanned("/t$it.mp3") }
 
         val plan = LibraryMergePolicy.plan(existing, scan, prune = true)
 
         assertFalse(plan.refused)
-        assertEquals(listOf(10L), plan.idsToDelete)
-        assertEquals(0, plan.keptMissing)
+        // The row stays, and the scan says it was not found rather than pretending it was removed.
+        assertEquals(1, plan.notFound)
+        assertEquals(9, plan.toInsert.size)
     }
 
     @Test
@@ -71,19 +71,19 @@ class LibraryMergePolicyTest {
         val plan = LibraryMergePolicy.plan(existing, scan, prune = true)
 
         assertTrue(plan.refused)
-        assertTrue(plan.idsToDelete.isEmpty(), "a refused scan deletes nothing")
         assertTrue(plan.toInsert.isEmpty(), "a refused scan inserts nothing")
-        assertEquals(20, plan.keptMissing)
+        assertEquals(20, plan.notFound)
         assertTrue(plan.refusalReason?.isNotBlank() == true)
     }
 
     @Test
-    fun `a small library is pruned without the guard stepping in`() {
+    fun `a small library keeps its missing tracks without the guard stepping in`() {
         val existing = (1L..5L).map { stored(it, "/t$it.mp3") }
 
         val plan = LibraryMergePolicy.plan(existing, listOf(scanned("/t1.mp3")), prune = true)
 
         assertFalse(plan.refused)
-        assertEquals(4, plan.idsToDelete.size)
+        assertEquals(4, plan.notFound)
+        assertEquals(1, plan.toInsert.size)
     }
 }

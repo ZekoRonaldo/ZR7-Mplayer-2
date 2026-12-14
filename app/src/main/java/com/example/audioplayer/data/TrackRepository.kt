@@ -14,9 +14,10 @@ interface TrackRepository {
     /**
      * Applies a scan to the stored library.
      *
-     * With [prune] false nothing is ever removed: tracks the scan did not see stay exactly where
-     * they were. With [prune] true the missing tracks are removed, but only if the scan passes the
-     * size guard in [LibraryMergePolicy].
+     * Nothing is ever removed here, whichever way [prune] goes: a track the scan did not see stays
+     * exactly where it was and is marked as missing by the caller. [prune] still decides whether the
+     * size guard in [LibraryMergePolicy] applies, which is what refuses a scan that saw far less
+     * than the library holds.
      */
     suspend fun mergeTracks(scanned: List<TrackEntity>, prune: Boolean): MergePlan
     suspend fun deleteTrack(id: Long)
@@ -49,12 +50,11 @@ class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
     override suspend fun insertTracks(tracks: List<TrackEntity>): List<Long> = trackDao.insertTracks(tracks)
 
     /**
-     * Replaces the stored library with a fresh scan.
+     * Merges a fresh scan into the stored library with the guard in force.
      *
-     * This is the merge with pruning: tracks the scan still sees are updated in place, so their
-     * favourite flag and their playlist entries survive, and only tracks that are gone are removed.
-     * It used to clear the table and re-insert, which deleted every row and, through the cascade,
-     * every playlist entry with it.
+     * Tracks the scan still sees are updated in place, so their favourite flag and their playlist
+     * entries survive. Tracks it no longer sees are kept, not removed. This used to clear the table
+     * and re-insert, which deleted every row and, through the cascade, every playlist entry with it.
      */
     override suspend fun replaceAllTracks(tracks: List<TrackEntity>) {
         mergeTracks(tracks, prune = true)
@@ -70,7 +70,6 @@ class TrackRepositoryImpl(private val trackDao: TrackDao) : TrackRepository {
         // delete the row first, and the cascade would take the track's playlist entries with it.
         if (stored.isNotEmpty()) trackDao.updateTracks(stored)
         if (fresh.isNotEmpty()) trackDao.insertTracks(fresh)
-        plan.idsToDelete.forEach { trackDao.deleteTrack(it) }
         return plan
     }
 

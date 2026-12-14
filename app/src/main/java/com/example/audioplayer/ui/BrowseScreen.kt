@@ -54,7 +54,6 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val tracks by viewModel.tracks.collectAsState()
     val unavailableIds by viewModel.unavailableIds.collectAsState()
     val fileMessage by viewModel.fileMessage.collectAsState()
-    var forgetTarget by remember { mutableStateOf<Track?>(null) }
     var mode by remember { mutableStateOf(BrowseMode.ALBUMS) }
     var openAlbum by remember { mutableStateOf<LibraryBrowse.AlbumGroup?>(null) }
     var openArtist by remember { mutableStateOf<LibraryBrowse.ArtistGroup?>(null) }
@@ -115,7 +114,7 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             val artist = openArtist
             val folder = openFolder
             when {
-                album != null -> TrackList(album.tracks, viewModel, unavailableIds, onForget = { forgetTarget = it })
+                album != null -> TrackList(album.tracks, viewModel, unavailableIds)
                 artist != null -> AlbumList(
                     artist.albums,
                     onOpen = { openAlbum = it }
@@ -124,8 +123,7 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     folder,
                     onOpenFolder = { openFolder = it },
                     viewModel = viewModel,
-                    unavailableIds = unavailableIds,
-                    onForget = { forgetTarget = it }
+                    unavailableIds = unavailableIds
                 )
                 else -> {
                     Row(
@@ -152,18 +150,6 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     }
                 }
             }
-        }
-        forgetTarget?.let { target ->
-            MissingFileDropDialog(
-                track = target,
-                consequence = "The entry goes, and every playlist entry that points at it goes " +
-                    "with it. Your file is not touched - it is not on the device.",
-                onConfirm = {
-                    viewModel.forgetTrack(target)
-                    forgetTarget = null
-                },
-                onDismiss = { forgetTarget = null }
-            )
         }
     }
 }
@@ -285,8 +271,7 @@ private fun FolderContents(
     folder: LibraryBrowse.FolderNode,
     onOpenFolder: (LibraryBrowse.FolderNode) -> Unit,
     viewModel: MainViewModel,
-    unavailableIds: Set<Long>,
-    onForget: (Track) -> Unit
+    unavailableIds: Set<Long>
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -308,8 +293,7 @@ private fun FolderContents(
                             viewModel.playTrack(track, folder.tracks)
                         }
                     },
-                    onLocate = { viewModel.locateTrack(track) },
-                    onForget = { onForget(track) }
+                    onLocate = { viewModel.locateTrack(track) }
                 )
             }
         }
@@ -349,8 +333,7 @@ private fun FolderRow(folder: LibraryBrowse.FolderNode, onOpen: (LibraryBrowse.F
 private fun TrackList(
     tracks: List<Track>,
     viewModel: MainViewModel,
-    unavailableIds: Set<Long>,
-    onForget: (Track) -> Unit
+    unavailableIds: Set<Long>
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -368,8 +351,7 @@ private fun TrackList(
                         viewModel.playTrack(track, tracks)
                     }
                 },
-                onLocate = { viewModel.locateTrack(track) },
-                onForget = { onForget(track) }
+                onLocate = { viewModel.locateTrack(track) }
             )
         }
     }
@@ -380,8 +362,7 @@ private fun TrackLine(
     track: Track,
     unavailable: Boolean,
     onClick: () -> Unit,
-    onLocate: () -> Unit,
-    onForget: () -> Unit
+    onLocate: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
@@ -412,16 +393,10 @@ private fun TrackLine(
                     Icon(Icons.Default.MoreVert, contentDescription = "More actions")
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    MissingFileMenuItems(
-                        onLocate = {
-                            menuOpen = false
-                            onLocate()
-                        },
-                        onDrop = {
-                            menuOpen = false
-                            onForget()
-                        }
-                    )
+                    MissingFileLocateItem {
+                        menuOpen = false
+                        onLocate()
+                    }
                 }
             }
         }
