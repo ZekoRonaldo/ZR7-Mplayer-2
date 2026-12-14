@@ -47,6 +47,7 @@ object Screens {
     const val History = "history"
     const val Browse = "browse"
     const val SelfCheck = "self_check"
+    const val Names = "names"
     const val BrowseTarget = "browse_target"
 }
 
@@ -150,7 +151,8 @@ fun AppNavGraph() {
                     viewModel = viewModel,
                     onSleepTimerClick = { navController.navigate(Screens.SleepTimer) },
                     onHistoryClick = { navController.navigateTo(Screens.History) },
-                    onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) }
+                    onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) },
+                    onNamesClick = { navController.navigateTo(Screens.Names) }
                 )
             }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
@@ -176,6 +178,9 @@ fun AppNavGraph() {
             }
             composable(Screens.SelfCheck) {
                 SelfCheckScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.Names) {
+                MetadataReviewScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.Queue) {
                 QueueScreen(viewModel, onBack = { navController.popBackStack() })
