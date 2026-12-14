@@ -38,6 +38,18 @@ object M3uPlaylist {
      * suggestion: the caller makes it unique before using it, so an import never overwrites a
      * playlist he already has.
      */
+    /**
+     * The last part of a path, which is how a track is found when the full path does not match.
+     *
+     * A file written on a computer names a drive the phone does not have ("D:\\Music\\song.mp3"),
+     * and a file written by another app may hold a relative path. The name at the end is the part
+     * that survives all of that.
+     */
+    fun fileNameOf(entry: String): String {
+        val normalised = entry.trim().replace('\\', '/')
+        return normalised.substringAfterLast('/').trim()
+    }
+
     fun nameFrom(fileName: String): String {
         val trimmed = fileName.trim()
         val withoutExtension = trimmed.substringBeforeLast('.', trimmed)
