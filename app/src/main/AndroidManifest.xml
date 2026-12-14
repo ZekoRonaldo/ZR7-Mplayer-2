@@ -58,7 +58,13 @@
             </intent-filter>
         </service>
 
-        <receiver android:name=".audio.MediaButtonReceiver" android:exported="true">
+        <!-- Headset, car and Bluetooth buttons go to Media3's receiver, which hands them to the
+             session the app already publishes. The app used to declare its own receiver here, and
+             that receiver had an empty body: every one of those buttons was swallowed before it
+             reached the session, so play/pause and next/previous did nothing. -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
             <intent-filter><action android:name="android.intent.action.MEDIA_BUTTON" /></intent-filter>
         </receiver>
 
@@ -76,5 +82,3 @@
         </receiver>
     </application>
 </manifest>
-
-
