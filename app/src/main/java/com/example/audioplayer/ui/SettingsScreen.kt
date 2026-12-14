@@ -49,7 +49,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     viewModel: MainViewModel,
     onSleepTimerClick: () -> Unit = {},
-    onHistoryClick: () -> Unit = {}
+    onHistoryClick: () -> Unit = {},
+    onSelfCheckClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -341,6 +342,17 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onSelfCheckClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Self-check")
+            }
+            Text(
+                "What the app knows about itself, in one block you can copy and send. No paths, " +
+                    "no folder names, no track titles.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
     }
