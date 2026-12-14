@@ -233,91 +233,106 @@ fun LibraryScreen(
                 }
 
 
-                when {
-                    isLoading -> SkeletonRows()
-                    tracks.isEmpty() -> EmptyState(hasAudioPermission)
-                    // A search that found an album, an artist or a folder but no track still has
-                    // something to show, so "no matches" is only for a search that found nothing.
+                // Which of the four states the screen is in, so the change from the loading rows
+                // to the list changes over instead of cutting.
+                val libraryState = when {
+                    isLoading -> LibraryState.LOADING
+                    tracks.isEmpty() -> LibraryState.EMPTY
                     visibleTracks.isEmpty() && playlistMatches.isEmpty() && searchResults.isEmpty ->
-                        NoMatchesState(favouritesOnly, searchQuery)
-                    else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        // The search box reaches the whole library now, so an album, an artist
-                        // or a folder he typed is one tap away instead of a screen he has to find.
-                        if (searchResults.albums.isNotEmpty()) {
-                            item(key = "search-albums") { SearchGroupHeading("ALBUMS") }
-                            items(searchResults.albums, key = { "search-album-${it.key}" }) { album ->
-                                SearchGroupRow(
-                                    title = album.album,
-                                    subtitle = album.artist + " · " + album.trackCount + " tracks",
-                                    onClick = { onOpenBrowseTarget(SEARCH_ALBUM, album.key) }
-                                )
-                            }
-                        }
-                        if (searchResults.artists.isNotEmpty()) {
-                            item(key = "search-artists") { SearchGroupHeading("ARTISTS") }
-                            items(searchResults.artists, key = { "search-artist-${it.artist}" }) { artist ->
-                                SearchGroupRow(
-                                    title = artist.artist,
-                                    subtitle = artist.trackCount.toString() + " tracks",
-                                    onClick = { onOpenBrowseTarget(SEARCH_ARTIST, artist.artist) }
-                                )
-                            }
-                        }
-                        if (searchResults.folders.isNotEmpty()) {
-                            item(key = "search-folders") { SearchGroupHeading("FOLDERS") }
-                            items(searchResults.folders, key = { "search-folder-${it.path}" }) { folder ->
-                                SearchGroupRow(
-                                    title = folder.name,
-                                    subtitle = folder.path,
-                                    onClick = { onOpenBrowseTarget(SEARCH_FOLDER, folder.path) }
-                                )
-                            }
-                        }
-                        // A matching playlist comes first, and opening it goes to the playlist
-                        // rather than just narrowing the list he is already looking at.
-                        if (playlistMatches.isNotEmpty()) {
-                            item(key = "playlist-heading") {
-                                Text(
-                                    "Playlists",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = ZR7Theme.tokens.textMuted,
-                                    modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 2.dp)
-                                )
-                            }
-                            items(playlistMatches, key = { "playlist-${it.id}" }) { playlist ->
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .clickable { onOpenPlaylist(playlist.id) }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.PlaylistPlay, contentDescription = null)
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(playlist.name, style = MaterialTheme.typography.bodyLarge)
+                        LibraryState.NO_MATCHES
+                    else -> LibraryState.LIST
+                }
+                Crossfade(
+                    targetState = libraryState,
+                    animationSpec = tween(
+                        Motion.durationMs(Motion.TRACK_CHANGE_MS, rememberMotionEnabled())
+                    ),
+                    label = "library-state"
+                ) { shownState ->
+                    when (shownState) {
+                        LibraryState.LOADING -> SkeletonRows()
+                        LibraryState.EMPTY -> EmptyState(hasAudioPermission)
+                        LibraryState.NO_MATCHES ->
+                            NoMatchesState(favouritesOnly, searchQuery)
+                        LibraryState.LIST -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            // The search box reaches the whole library now, so an album, an artist
+                            // or a folder he typed is one tap away instead of a screen he has to find.
+                            if (searchResults.albums.isNotEmpty()) {
+                                item(key = "search-albums") { SearchGroupHeading("ALBUMS") }
+                                items(searchResults.albums, key = { "search-album-${it.key}" }) { album ->
+                                    SearchGroupRow(
+                                        title = album.album,
+                                        subtitle = album.artist + " · " + album.trackCount + " tracks",
+                                        onClick = { onOpenBrowseTarget(SEARCH_ALBUM, album.key) }
+                                    )
                                 }
                             }
-                        }
-                        items(visibleTracks, key = { it.id.toString() }) { track ->
-                            TrackRow(
-                                track = track,
-                                isPlaying = track.id == playingTrackId,
-                                unavailable = track.id in unavailableIds,
-                                onClick = {
-                                    if (track.id in unavailableIds) {
-                                        viewModel.locateTrack(track)
-                                    } else {
-                                        viewModel.playTrack(track)
+                            if (searchResults.artists.isNotEmpty()) {
+                                item(key = "search-artists") { SearchGroupHeading("ARTISTS") }
+                                items(searchResults.artists, key = { "search-artist-${it.artist}" }) { artist ->
+                                    SearchGroupRow(
+                                        title = artist.artist,
+                                        subtitle = artist.trackCount.toString() + " tracks",
+                                        onClick = { onOpenBrowseTarget(SEARCH_ARTIST, artist.artist) }
+                                    )
+                                }
+                            }
+                            if (searchResults.folders.isNotEmpty()) {
+                                item(key = "search-folders") { SearchGroupHeading("FOLDERS") }
+                                items(searchResults.folders, key = { "search-folder-${it.path}" }) { folder ->
+                                    SearchGroupRow(
+                                        title = folder.name,
+                                        subtitle = folder.path,
+                                        onClick = { onOpenBrowseTarget(SEARCH_FOLDER, folder.path) }
+                                    )
+                                }
+                            }
+                            // A matching playlist comes first, and opening it goes to the playlist
+                            // rather than just narrowing the list he is already looking at.
+                            if (playlistMatches.isNotEmpty()) {
+                                item(key = "playlist-heading") {
+                                    Text(
+                                        "Playlists",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = ZR7Theme.tokens.textMuted,
+                                        modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 2.dp)
+                                    )
+                                }
+                                items(playlistMatches, key = { "playlist-${it.id}" }) { playlist ->
+                                    Row(
+                                        Modifier.fillMaxWidth()
+                                            .clickable { onOpenPlaylist(playlist.id) }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Default.PlaylistPlay, contentDescription = null)
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(playlist.name, style = MaterialTheme.typography.bodyLarge)
                                     }
-                                },
-                                onToggleFavourite = { viewModel.toggleFavourite(track) },
-                                onPlayNext = { viewModel.playNext(track) },
-                                onAddToPlaylist = { addTarget = track },
-                                onLocate = { viewModel.locateTrack(track) }
-                            )
+                                }
+                            }
+                            items(visibleTracks, key = { it.id.toString() }) { track ->
+                                TrackRow(
+                                    track = track,
+                                    isPlaying = track.id == playingTrackId,
+                                    unavailable = track.id in unavailableIds,
+                                    onClick = {
+                                        if (track.id in unavailableIds) {
+                                            viewModel.locateTrack(track)
+                                        } else {
+                                            viewModel.playTrack(track)
+                                        }
+                                    },
+                                    onToggleFavourite = { viewModel.toggleFavourite(track) },
+                                    onPlayNext = { viewModel.playNext(track) },
+                                    onAddToPlaylist = { addTarget = track },
+                                    onLocate = { viewModel.locateTrack(track) }
+                                )
+                            }
                         }
                     }
                 }
@@ -690,3 +705,8 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
     }
 }
 
+/**
+ * The four things the library can be showing. The screen changes over between them instead of
+ * cutting, so the loading rows give way to the list rather than blinking out.
+ */
+private enum class LibraryState { LOADING, EMPTY, NO_MATCHES, LIST }
