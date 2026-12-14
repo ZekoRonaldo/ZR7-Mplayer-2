@@ -96,6 +96,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
                 items(playlists, key = { it.id.toString() }) { playlist ->
                     PlaylistCard(
                         name = playlist.name,
+                        coverPath = playlist.coverArtUri,
                         created = "Created ${android.text.format.DateFormat.format("d MMM yyyy", playlist.createdAt)}",
                         onClick = { onOpenPlaylist(playlist.id) },
                         onDelete = { viewModel.deletePlaylist(playlist.id) }
@@ -110,6 +111,7 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
 @Composable
 private fun PlaylistCard(
     name: String,
+    coverPath: String?,
     created: String,
     onClick: () -> Unit,
     onDelete: () -> Unit
@@ -122,16 +124,24 @@ private fun PlaylistCard(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ArtworkPlaceholder(
-            seed = name,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true))),
-            conceptBrush = androidx.compose.ui.graphics.SolidColor(ZR7Theme.tokens.accentSoft)
+        // His own cover when he chose one, the app's placeholder when he did not. The picture is a
+        // copy in the app's files, so it survives a restart and a lost picker permission.
+        CoverArt(
+            model = coverPath,
+            contentDescription = "Playlist cover",
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
         ) {
-            Icon(
-                imageVector = Icons.Default.PlaylistPlay,
-                contentDescription = "Playlist",
-                tint = controlTint()
-            )
+            ArtworkPlaceholder(
+                seed = name,
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true))),
+                conceptBrush = androidx.compose.ui.graphics.SolidColor(ZR7Theme.tokens.accentSoft)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PlaylistPlay,
+                    contentDescription = "Playlist",
+                    tint = controlTint()
+                )
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
