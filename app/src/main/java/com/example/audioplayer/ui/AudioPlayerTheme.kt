@@ -411,10 +411,16 @@ internal fun Modifier.instrumentFrame(): Modifier =
     else this
 
 @Composable
-internal fun Modifier.playingMark(active: Boolean): Modifier {
-    if (!active || ZR7Theme.design.accentRole != AccentRole.ACTIVE_ONLY) return this
+internal fun Modifier.playingMark(alpha: Float): Modifier {
+    if (alpha <= 0f || ZR7Theme.design.accentRole != AccentRole.ACTIVE_ONLY) return this
     val accent = ZR7Theme.tokens.accent
+    val drawn = alpha.coerceIn(0f, 1f)
     return drawBehind {
-        drawLine(accent, Offset(3.dp.toPx(), 0f), Offset(3.dp.toPx(), size.height), strokeWidth = 4.dp.toPx())
+        drawLine(
+            accent.copy(alpha = accent.alpha * drawn),
+            Offset(3.dp.toPx(), 0f),
+            Offset(3.dp.toPx(), size.height),
+            strokeWidth = 4.dp.toPx()
+        )
     }
 }
