@@ -47,6 +47,18 @@ class ArtworkRepository @Inject constructor(
             .toSet()
 
     /**
+     * What a search came back with, including whether the sources answered at all.
+     *
+     * "No covers" and "the network is down" look identical from the outside - both end with nothing
+     * to show - so the two are kept apart here and the screen says which one happened.
+     */
+    data class Lookup(
+        val candidates: List<ArtworkKey.Candidate>,
+        val candidatesSeen: Int,
+        val reachedSources: Boolean
+    )
+
+    /**
      * Every cover both sources have for this album, best match first and with the ones he has
      * already turned down left out.
      */
@@ -54,13 +66,23 @@ class ArtworkRepository @Inject constructor(
         artist: String?,
         album: String?,
         albumKey: String
-    ): List<ArtworkKey.Candidate> = withContext(Dispatchers.IO) {
-        if (album.isNullOrBlank()) return@withContext emptyList()
+    ): Lookup = withContext(Dispatchers.IO) {
+        if (album.isNullOrBlank()) return@withContext Lookup(emptyList(), 0, false)
         val found = ArrayList<ArtworkKey.Candidate>()
-        runCatching { fromITunes(artist, album) }.getOrDefault(emptyList()).let { found.addAll(it) }
-        runCatching { fromCoverArtArchive(artist, album) }.getOrDefault(emptyList()).let { found.addAll(it) }
+        var seen = 0
+        var reached = false
+        runCatching { fromITunes(artist, album) }.getOrNull()?.let {
+            reached = true
+            seen += it.size
+            found.addAll(it)
+        }
+        runCatching { fromCoverArtArchive(artist, album) }.getOrNull()?.let {
+            reached = true
+            seen += it.size
+            found.addAll(it)
+        }
         val rejected = runCatching { rejectedIds(albumKey) }.getOrDefault(emptySet())
-        ArtworkKey.withoutRejected(ArtworkKey.rank(found, artist, album), rejected)
+        Lookup(ArtworkKey.withoutRejected(ArtworkKey.rank(found, artist, album), rejected), seen, reached)
     }
 
     /** Downloads one cover into the cache without choosing it, so it can be shown as a choice. */
@@ -118,11 +140,12 @@ class ArtworkRepository @Inject constructor(
         dao.clearChosen(albumKey)
     }
 
-    private fun fromITunes(artist: String?, album: String): List<ArtworkKey.Candidate> {
+    /** Null when the source could not be reached, so an outage is not reported as no covers. */
+    private fun fromITunes(artist: String?, album: String): List<ArtworkKey.Candidate>? {
         val term = listOfNotNull(artist?.takeIf { it.isNotBlank() }, album).joinToString(" ")
         val url = "https://itunes.apple.com/search?term=" + URLEncoder.encode(term, "UTF-8") +
             "&entity=album&limit=5"
-        val body = read(url, "application/json") ?: return emptyList()
+        val body = read(url, "application/json") ?: return null
         val results = JSONObject(body).optJSONArray("results") ?: return emptyList()
         val out = ArrayList<ArtworkKey.Candidate>()
         for (index in 0 until results.length()) {
@@ -143,14 +166,15 @@ class ArtworkRepository @Inject constructor(
         return out
     }
 
-    private fun fromCoverArtArchive(artist: String?, album: String): List<ArtworkKey.Candidate> {
+    /** Null when MusicBrainz could not be reached, for the same reason as above. */
+    private fun fromCoverArtArchive(artist: String?, album: String): List<ArtworkKey.Candidate>? {
         val query = buildString {
             append("release:\"").append(album).append('"')
             if (!artist.isNullOrBlank()) append(" AND artist:\"").append(artist).append('"')
         }
         val searchUrl = "https://musicbrainz.org/ws/2/release?fmt=json&limit=3&query=" +
             URLEncoder.encode(query, "UTF-8")
-        val body = read(searchUrl, "application/json") ?: return emptyList()
+        val body = read(searchUrl, "application/json") ?: return null
         val releases = JSONObject(body).optJSONArray("releases") ?: return emptyList()
         val out = ArrayList<ArtworkKey.Candidate>()
         for (index in 0 until releases.length()) {
