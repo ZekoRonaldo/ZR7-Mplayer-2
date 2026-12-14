@@ -144,6 +144,7 @@ fun NowPlayingScreen(
     var notSharingAudio by remember { mutableStateOf(false) }
     val artworkPreviews by viewModel.artworkPreviews.collectAsState()
     val findingArtwork by viewModel.findingArtwork.collectAsState()
+    val artworkNotice by viewModel.artworkNotice.collectAsState()
     var showArtistEditor by remember { mutableStateOf(false) }
     var showSpeedPicker by remember { mutableStateOf(false) }
     val playbackSpeed by viewModel.speed.collectAsState()
@@ -306,10 +307,19 @@ fun NowPlayingScreen(
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
-                        if (currentTrack.albumArtUri != null) {
+                        // Only a cover the app chose can be dropped. When the art is inside the
+                        // file, the line beside it says so instead of offering a button that
+                        // cannot do anything.
+                        if (currentTrack.appCoverPath != null) {
                             TextButton(onClick = { viewModel.clearArtwork(currentTrack) }) {
                                 Text("Drop cover", style = MaterialTheme.typography.labelMedium)
                             }
+                        } else if (currentTrack.albumArtUri != null) {
+                            Text(
+                                "Cover is inside the file",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ZR7Theme.tokens.textMuted
+                            )
                         }
                         TextButton(onClick = onOpenQueue) {
                             Text("Queue", style = MaterialTheme.typography.labelMedium)
@@ -319,6 +329,25 @@ fun NowPlayingScreen(
                                 "Speed " + com.example.audioplayer.domain.PlaybackSpeed.label(playbackSpeed),
                                 style = MaterialTheme.typography.labelMedium
                             )
+                        }
+                    }
+                    // What the last cover action did, or why it could not do it.
+                    val notice = artworkNotice
+                    if (notice != null && notice.trackId == currentTrack.id) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                        ) {
+                            Text(
+                                notice.text,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ZR7Theme.tokens.textMuted,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { viewModel.dismissArtworkNotice() }) {
+                                Text("Close", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                     if (artworkPreviews.isNotEmpty()) {
