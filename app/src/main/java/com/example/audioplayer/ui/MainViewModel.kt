@@ -9,6 +9,7 @@ import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.AlbumEnricher
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
 import com.example.audioplayer.data.MetadataOverridesRepository
@@ -196,6 +197,10 @@ class MainViewModel @Inject constructor(
     }
     private val metadataEnricher: MetadataEnricher by lazy {
         MetadataEnricher(context, TagReader(context), metadataOverrides)
+    }
+
+    private val albumEnricher: AlbumEnricher by lazy {
+        AlbumEnricher(context, metadataOverrides)
     }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
@@ -433,6 +438,9 @@ class MainViewModel @Inject constructor(
                 // library redraws itself through the corrections flow.
                 viewModelScope.launch {
                     runCatching { metadataEnricher.enrich(result.tracks) }
+                    // The album is filled after the artist, so a track whose artist the file name
+                    // gave away and whose album did not is still named in one pass.
+                    runCatching { albumEnricher.enrich(result.tracks) }
                 }
             } catch (failure: Exception) {
                 _scanReport.value = ScanReport(
