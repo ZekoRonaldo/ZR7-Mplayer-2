@@ -9,6 +9,7 @@ import com.example.audioplayer.audio.startIndexFor
 import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.AlbumEnricher
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
 import com.example.audioplayer.data.MetadataOverridesRepository
@@ -18,6 +19,7 @@ import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
+import com.example.audioplayer.domain.LibraryNames
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.LibrarySort
@@ -197,6 +199,10 @@ class MainViewModel @Inject constructor(
     private val metadataEnricher: MetadataEnricher by lazy {
         MetadataEnricher(context, TagReader(context), metadataOverrides)
     }
+
+    private val albumEnricher: AlbumEnricher by lazy {
+        AlbumEnricher(context, metadataOverrides)
+    }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
     private val playlistCoverStore: PlaylistCoverStore by lazy { PlaylistCoverStore(context) }
@@ -244,6 +250,83 @@ class MainViewModel @Inject constructor(
 
     fun dismissArtworkNotice() {
         _artworkNotice.value = null
+    }
+
+    /** What the last naming action did, shown on the guessed-names screen. */
+    private val _nameMessage = MutableStateFlow<String?>(null)
+    val nameMessage: StateFlow<String?> = _nameMessage.asStateFlow()
+
+    fun dismissNameMessage() {
+        _nameMessage.value = null
+    }
+
+    /**
+     * Keeps every guessed name as it stands, so it stops being a guess.
+     *
+     * Written as his own correction rather than as a tag: the file is not touched, and a later scan
+     * shows his choice instead of working the same guess out again.
+     */
+    fun keepGuessedNames(tracks: List<Track>) {
+        viewModelScope.launch {
+            var written = 0
+            for (track in tracks) {
+                runCatching {
+                    val stored = trackRepository.getTrackById(track.id) ?: return@runCatching
+                    if (track.artistSource == TrackOverrideEntity.SOURCE_INFERRED &&
+                        !LibraryNames.isMissing(track.artist)
+                    ) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ARTIST,
+                            track.artist,
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    if (track.albumSource == TrackOverrideEntity.SOURCE_INFERRED &&
+                        !LibraryNames.isMissing(track.album)
+                    ) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ALBUM,
+                            track.album,
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    written++
+                }
+            }
+            _nameMessage.value = if (written == 0) "Nothing to keep." else "Kept " + written + " names."
+        }
+    }
+
+    /** Names a whole album in one go, which is the unit he thinks in. */
+    fun correctGroup(tracks: List<Track>, artist: String, album: String) {
+        viewModelScope.launch {
+            var written = 0
+            for (track in tracks) {
+                runCatching {
+                    val stored = trackRepository.getTrackById(track.id) ?: return@runCatching
+                    if (!LibraryNames.isMissing(artist)) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ARTIST,
+                            artist.trim(),
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    if (!LibraryNames.isMissing(album)) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ALBUM,
+                            album.trim(),
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    written++
+                }
+            }
+            _nameMessage.value = if (written == 0) "Nothing changed." else "Named " + written + " tracks."
+        }
     }
 
     /** The track whose album a found cover belongs to. */
@@ -433,6 +516,9 @@ class MainViewModel @Inject constructor(
                 // library redraws itself through the corrections flow.
                 viewModelScope.launch {
                     runCatching { metadataEnricher.enrich(result.tracks) }
+                    // The album is filled after the artist, so a track whose artist the file name
+                    // gave away and whose album did not is still named in one pass.
+                    runCatching { albumEnricher.enrich(result.tracks) }
                 }
             } catch (failure: Exception) {
                 _scanReport.value = ScanReport(
@@ -975,7 +1061,8 @@ class MainViewModel @Inject constructor(
                 ?: return@launch
             val path = playlistCoverStore.copy(playlistId, source)
             if (path == null) {
-                _playlistMessage.value = "That picture could not be read, so the cover is unchanged."
+                _playlistMessage.value = "That picture could not be read, so the cover is unchanged. " +
+                    "Only a picture up to " + (PlaylistCoverStore.MAX_BYTES / (1024 * 1024)) + " MB can be used."
                 return@launch
             }
             playlistRepository.updatePlaylist(playlistId, playlist.name, path)
@@ -1018,13 +1105,23 @@ class MainViewModel @Inject constructor(
      */
     fun importPlaylist(source: android.net.Uri) {
         viewModelScope.launch {
+            // A picked file is not necessarily a playlist: it can be a video, an album of photos,
+            // or something enormous. Only a text file up to a sane size is read into memory.
             val text = runCatching {
-                context.contentResolver.openInputStream(source)?.use {
-                    it.readBytes().decodeToString()
+                context.contentResolver.openInputStream(source)?.use { input ->
+                    val buffer = ByteArray(MAX_M3U_BYTES)
+                    var read = 0
+                    while (read < buffer.size) {
+                        val count = input.read(buffer, read, buffer.size - read)
+                        if (count <= 0) break
+                        read += count
+                    }
+                    if (input.read() != -1) null else String(buffer, 0, read)
                 }
             }.getOrNull()
             if (text == null) {
-                _playlistMessage.value = "That file could not be read."
+                _playlistMessage.value = "That file could not be read as a playlist. Only a .m3u text " +
+                    "file up to " + (MAX_M3U_BYTES / (1024 * 1024)) + " MB can be imported."
                 return@launch
             }
             val lines = M3uPlaylist.parse(text)
@@ -1035,9 +1132,21 @@ class MainViewModel @Inject constructor(
             val stored = runCatching { trackRepository.getAllTracksOnce() }.getOrDefault(emptyList())
             val known = stored.map { LibraryBackup.KnownTrack(it.filePath, it.title, it.durationMs) }
             val matched = mutableListOf<Long>()
+            val byFileName = stored
+                .mapIndexed { index, track -> M3uPlaylist.fileNameOf(track.filePath) to index }
+                .groupBy({ it.first.lowercase() }, { it.second })
             lines.forEach { line ->
                 val ref = LibraryBackup.TrackRef(path = line, title = "", artist = "", durationMs = 0)
-                val index = LibraryBackup.matchIndex(ref, known)
+                val exact = LibraryBackup.matchIndex(ref, known)
+                // A file written on a computer names a drive the phone does not have, so the full
+                // path matches nothing; the name at the end is what survives that, and it is only
+                // used when exactly one track carries it.
+                val index = if (exact >= 0) {
+                    exact
+                } else {
+                    val candidates = byFileName[M3uPlaylist.fileNameOf(line).lowercase()].orEmpty()
+                    if (candidates.size == 1) candidates.first() else -1
+                }
                 if (index >= 0 && stored[index].id !in matched) matched.add(stored[index].id)
             }
             if (matched.isEmpty()) {
@@ -1346,6 +1455,9 @@ class MainViewModel @Inject constructor(
     private companion object {
         /** One save per ten position updates, which the player emits about once a second. */
         const val POSITION_SAVE_TICKS = 10
+
+        /** The most a .m3u file can be and still be read in one go. A playlist is text and tiny. */
+        const val MAX_M3U_BYTES = 4 * 1024 * 1024
     }
 
     private fun writeArtist(track: Track, artist: String) {

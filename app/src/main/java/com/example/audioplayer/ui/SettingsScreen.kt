@@ -57,7 +57,8 @@ fun SettingsScreen(
     viewModel: MainViewModel,
     onSleepTimerClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
-    onSelfCheckClick: () -> Unit = {}
+    onSelfCheckClick: () -> Unit = {},
+    onNamesClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -361,6 +362,23 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onHistoryClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open history")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Names", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "The artists and albums the app worked out from your file names and folders. " +
+                    "You can keep them as they are, or name an album yourself and every track in " +
+                    "it takes the name.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onNamesClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Review guessed names")
             }
         }
 
