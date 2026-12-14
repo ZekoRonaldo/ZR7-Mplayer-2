@@ -62,7 +62,7 @@ fun MiniPlayer(viewModel: MainViewModel, onOpenNowPlaying: () -> Unit = {}) {
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .editorialRule().playingMark(playbackState is PlaybackState.Playing)
+                        .editorialRule().playingMark(if (playbackState is PlaybackState.Playing) 1f else 0f)
                         .clip(RoundedCornerShape(editorialRadius(14.dp)))
                         // The same surface as the cards on the screen above it, rather than a
                         // tinted slab of its own.
