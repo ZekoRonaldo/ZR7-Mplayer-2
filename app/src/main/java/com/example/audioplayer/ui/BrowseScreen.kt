@@ -1,5 +1,7 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,44 +143,88 @@ fun BrowseScreen(
             val album = openAlbum
             val artist = openArtist
             val folder = openFolder
-            when {
-                album != null -> TrackList(album.tracks, viewModel, unavailableIds)
-                artist != null -> AlbumList(
-                    artist.albums,
-                    onOpen = { openAlbum = it }
-                )
-                folder != null -> FolderContents(
-                    folder,
-                    onOpenFolder = { openFolder = it },
-                    viewModel = viewModel,
-                    unavailableIds = unavailableIds
-                )
-                else -> {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        BrowseMode.values().forEach { candidate ->
-                            TextButton(onClick = { mode = candidate }) {
-                                Text(
-                                    candidate.label,
-                                    fontWeight = if (mode == candidate) {
-                                        FontWeight.Bold
-                                    } else {
-                                        FontWeight.Normal
-                                    }
-                                )
+            val level: BrowseLevel = when {
+                album != null -> BrowseLevel.Album(album)
+                artist != null -> BrowseLevel.Artist(artist)
+                folder != null -> BrowseLevel.Folder(folder)
+                else -> BrowseLevel.Root(mode)
+            }
+            // Moving between the levels of the browser, and switching between albums, artists and
+            // folders, changes over instead of cutting. The key is the level and not its contents,
+            // so a rescan that rebuilds a group does not set the transition running again, and a
+            // fast hand on Back and into another album starts from wherever the last change was.
+            Crossfade(
+                targetState = level,
+                animationSpec = tween(
+                    Motion.durationMs(Motion.TRACK_CHANGE_MS, rememberMotionEnabled())
+                ),
+                label = "browse-level"
+            ) { shown ->
+                when (shown) {
+                    is BrowseLevel.Album -> TrackList(shown.group.tracks, viewModel, unavailableIds)
+                    is BrowseLevel.Artist -> AlbumList(shown.group.albums, onOpen = { openAlbum = it })
+                    is BrowseLevel.Folder -> FolderContents(
+                        shown.node,
+                        onOpenFolder = { openFolder = it },
+                        viewModel = viewModel,
+                        unavailableIds = unavailableIds
+                    )
+                    is BrowseLevel.Root -> {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            BrowseMode.values().forEach { candidate ->
+                                TextButton(onClick = { mode = candidate }) {
+                                    Text(
+                                        candidate.label,
+                                        fontWeight = if (mode == candidate) {
+                                            FontWeight.Bold
+                                        } else {
+                                            FontWeight.Normal
+                                        }
+                                    )
+                                }
                             }
                         }
-                    }
-                    when (mode) {
-                        BrowseMode.ALBUMS -> AlbumList(albums, onOpen = { openAlbum = it })
-                        BrowseMode.ARTISTS -> ArtistList(artists, onOpen = { openArtist = it })
-                        BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
+                        when (shown.mode) {
+                            BrowseMode.ALBUMS -> AlbumList(albums, onOpen = { openAlbum = it })
+                            BrowseMode.ARTISTS -> ArtistList(artists, onOpen = { openArtist = it })
+                            BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Which level of the browser is showing, carrying the thing it shows.
+ *
+ * It carries the data rather than a key because a Crossfade draws the outgoing level while the new
+ * one arrives, and drawing it needs the old tracks. Equality is by identity alone, so an update to
+ * the library that rebuilds a group does not count as moving to a different level.
+ */
+private sealed class BrowseLevel {
+    class Root(val mode: BrowseMode) : BrowseLevel() {
+        override fun equals(other: Any?) = other is Root && other.mode == mode
+        override fun hashCode() = mode.hashCode()
+    }
+
+    class Album(val group: LibraryBrowse.AlbumGroup) : BrowseLevel() {
+        override fun equals(other: Any?) = other is Album && other.group.key == group.key
+        override fun hashCode() = group.key.hashCode()
+    }
+
+    class Artist(val group: LibraryBrowse.ArtistGroup) : BrowseLevel() {
+        override fun equals(other: Any?) = other is Artist && other.group.artist == group.artist
+        override fun hashCode() = group.artist.hashCode()
+    }
+
+    class Folder(val node: LibraryBrowse.FolderNode) : BrowseLevel() {
+        override fun equals(other: Any?) = other is Folder && other.node.path == node.path
+        override fun hashCode() = node.path.hashCode()
     }
 }
 
