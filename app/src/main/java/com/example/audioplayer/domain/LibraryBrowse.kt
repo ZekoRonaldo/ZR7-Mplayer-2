@@ -14,7 +14,11 @@ object LibraryBrowse {
         val album: String,
         val artist: String,
         val coverUri: String?,
-        val tracks: List<Track>
+        val tracks: List<Track>,
+        /** True when the album name came from the folder, because the file had no album tag. */
+        val fromFolder: Boolean = false,
+        /** True when the artist name came from the folder above it, for the same reason. */
+        val artistFromFolder: Boolean = false
     ) {
         val trackCount: Int get() = tracks.size
     }
@@ -23,7 +27,9 @@ object LibraryBrowse {
     data class ArtistGroup(
         val artist: String,
         val albums: List<AlbumGroup>,
-        val trackCount: Int
+        val trackCount: Int,
+        /** True when the artist name came from the folder, because the files had no artist tag. */
+        val fromFolder: Boolean = false
     )
 
     /** One folder, with the tracks directly in it and the folders under it. */
@@ -36,23 +42,24 @@ object LibraryBrowse {
         val trackCount: Int get() = tracks.size + children.sumOf { it.trackCount }
     }
 
-    private const val UNKNOWN_ALBUM = "Unknown album"
-    private const val UNKNOWN_ARTIST = "Unknown artist"
-
     /** Albums, alphabetical by album and then by artist, each with a cover taken from its tracks. */
     fun albums(tracks: List<Track>): List<AlbumGroup> =
         tracks
             .groupBy { albumKey(it) }
             .map { (key, albumTracks) ->
                 val first = albumTracks.first()
+                val albumName = LibraryNames.album(first.album, first.relativePath, first.filePath)
+                val artistName = LibraryNames.artist(first.artist, first.relativePath, first.filePath)
                 AlbumGroup(
                     key = key,
-                    album = first.album.ifBlank { UNKNOWN_ALBUM },
-                    artist = first.artist.ifBlank { UNKNOWN_ARTIST },
+                    album = albumName.name,
+                    artist = artistName.name,
                     coverUri = albumTracks.firstNotNullOfOrNull { it.albumArtUri },
                     tracks = albumTracks.sortedWith(
                         compareBy(String.CASE_INSENSITIVE_ORDER) { track: Track -> track.title }
-                    )
+                    ),
+                    fromFolder = albumName.fromFolder,
+                    artistFromFolder = artistName.fromFolder
                 )
             }
             .sortedWith(
@@ -70,7 +77,8 @@ object LibraryBrowse {
                     albums = albums.sortedWith(
                         compareBy(String.CASE_INSENSITIVE_ORDER) { album: AlbumGroup -> album.album }
                     ),
-                    trackCount = albums.sumOf { it.trackCount }
+                    trackCount = albums.sumOf { it.trackCount },
+                    fromFolder = albums.all { it.artistFromFolder }
                 )
             }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { artist: ArtistGroup -> artist.artist })
@@ -125,6 +133,13 @@ object LibraryBrowse {
 
     private fun parentOf(path: String): String = path.substringBeforeLast('/', "")
 
+    /**
+     * The key an album is grouped by: the names it will be shown under, not the raw tags.
+     *
+     * Two files with no album tag that sit in different folders are different albums, and the folder
+     * name is what tells them apart.
+     */
     private fun albumKey(track: Track): String =
-        (track.album.ifBlank { UNKNOWN_ALBUM }) + "|" + (track.artist.ifBlank { UNKNOWN_ARTIST })
+        LibraryNames.album(track.album, track.relativePath, track.filePath).name + "|" +
+            LibraryNames.artist(track.artist, track.relativePath, track.filePath).name
 }
