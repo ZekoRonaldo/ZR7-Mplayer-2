@@ -19,6 +19,7 @@ import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySort
+import com.example.audioplayer.domain.M3uPlaylist
 import com.example.audioplayer.domain.PlaybackSpeed
 import com.example.audioplayer.domain.PlaylistAdd
 import com.example.audioplayer.domain.PlayCounts
@@ -948,6 +949,109 @@ class MainViewModel @Inject constructor(
             playlistRepository.updatePlaylist(playlistId, playlist.name, path)
         }
     }
+
+    /**
+     * Writes a playlist as a plain .m3u where he chose to put it.
+     *
+     * The file holds paths, not music: nothing is copied, and nothing is written into his music
+     * folders - the destination is his, picked in the system save dialog.
+     */
+    fun exportPlaylist(playlistId: Long, destination: android.net.Uri) {
+        viewModelScope.launch {
+            val tracks = runCatching { playlistRepository.getTracksForPlaylist(playlistId).first() }
+                .getOrDefault(emptyList())
+            val text = M3uPlaylist.export(tracks.map { it.filePath })
+            val written = runCatching {
+                context.contentResolver.openOutputStream(destination)?.use { output ->
+                    output.write(text.toByteArray())
+                    true
+                } ?: false
+            }.getOrDefault(false)
+            _playlistMessage.value = when {
+                !written -> "The playlist could not be written there."
+                tracks.isEmpty() -> "The playlist is empty, so the file holds no tracks."
+                tracks.size == 1 -> "Wrote 1 track into the playlist file."
+                else -> "Wrote " + tracks.size + " tracks into the playlist file."
+            }
+        }
+    }
+
+
+    /**
+     * Reads a .m3u he picked and makes a new playlist from it.
+     *
+     * Every line is matched against the library with the app's one re-find rule, and the new
+     * playlist takes a free name, so an import never overwrites one he already has. Lines that match
+     * nothing are counted and said out loud rather than dropped in silence.
+     */
+    fun importPlaylist(source: android.net.Uri) {
+        viewModelScope.launch {
+            val text = runCatching {
+                context.contentResolver.openInputStream(source)?.use {
+                    it.readBytes().decodeToString()
+                }
+            }.getOrNull()
+            if (text == null) {
+                _playlistMessage.value = "That file could not be read."
+                return@launch
+            }
+            val lines = M3uPlaylist.parse(text)
+            if (lines.isEmpty()) {
+                _playlistMessage.value = "That file holds no tracks."
+                return@launch
+            }
+            val stored = runCatching { trackRepository.getAllTracksOnce() }.getOrDefault(emptyList())
+            val known = stored.map { LibraryBackup.KnownTrack(it.filePath, it.title, it.durationMs) }
+            val matched = mutableListOf<Long>()
+            lines.forEach { line ->
+                val ref = LibraryBackup.TrackRef(path = line, title = "", artist = "", durationMs = 0)
+                val index = LibraryBackup.matchIndex(ref, known)
+                if (index >= 0 && stored[index].id !in matched) matched.add(stored[index].id)
+            }
+            if (matched.isEmpty()) {
+                _playlistMessage.value = "None of the " + lines.size + " track" +
+                    (if (lines.size == 1) "" else "s") + " in that file are in your library."
+                return@launch
+            }
+            val taken = _playlists.value.map { it.name }.toSet()
+            val name = LibraryBackup.freeName(M3uPlaylist.nameFrom(displayNameOf(source)), taken)
+            val playlistId = runCatching {
+                playlistRepository.insertPlaylist(
+                    PlaylistEntity(name = name, coverArtUri = null, createdAt = System.currentTimeMillis())
+                )
+            }.getOrNull() ?: return@launch
+            matched.forEachIndexed { position, id ->
+                runCatching {
+                    playlistRepository.insertPlaylistTrack(
+                        PlaylistTrackCrossRef(playlistId = playlistId, trackId = id, position = position)
+                    )
+                }
+            }
+            val missing = lines.size - matched.size
+            _playlistMessage.value = buildString {
+                append("Made " + name + " with " + matched.size + " track")
+                if (matched.size != 1) append("s")
+                if (missing > 0) {
+                    append(". " + missing + " line" + (if (missing == 1) "" else "s") +
+                        " matched nothing in your library.")
+                } else {
+                    append(".")
+                }
+            }
+        }
+    }
+
+    /** The name the picked file calls itself, for naming the playlist after it. */
+    private fun displayNameOf(uri: android.net.Uri): String = runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull() ?: uri.lastPathSegment.orEmpty()
+
 
     /** Drops the playlist's cover, back to the app's own placeholder. */
     fun clearPlaylistCover(playlistId: Long) {
