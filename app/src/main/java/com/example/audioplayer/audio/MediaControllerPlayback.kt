@@ -101,6 +101,10 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
     @Volatile
     private var crossfadeSeconds = 0
 
+    /** Set while a skip is fading out by hand, so the position ticker leaves the volume alone. */
+    private var manualFade = false
+    private var skipFadeJob: Job? = null
+
     /** The gain the current track's tags ask for, so the fade and the levelling multiply. */
     @Volatile
     private var trackGain = 1f
@@ -302,6 +306,8 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
             localPlayer.setVolume(1f)
             return
         }
+        // A skip fades the volume itself; the ticker would otherwise put it back mid-fade.
+        if (manualFade) return
         val fadeMs = crossfadeSeconds * 1000
         val fade = Crossfade.volumeFor(positionMs, durationMs, fadeMs, fadeMs)
         val target = (fade * trackGain).coerceIn(0f, 1f)
@@ -318,9 +324,40 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
             localPlayer.seekToNext()
             return
         }
-        withController("next") { player ->
+        fadeOutThen { player ->
             recordMove("next", player)
             player.seekToNextMediaItem()
+        }
+    }
+
+    /**
+     * Comes down over a short moment before a skip, instead of cutting.
+     *
+     * A skip is his own hand, so it should not wait for the fade between tracks and it should not
+     * take the whole of it either: this is about a tenth of a second, enough that the cut is heard
+     * as an ending rather than a click. When the fade between tracks is off there is nothing to
+     * come down from, and the skip is exactly as immediate as it was.
+     */
+    private fun fadeOutThen(move: (Player) -> Unit) {
+        val player = controller
+        val playing = player != null && player.isPlaying
+        if (player == null || !playing || crossfadeSeconds <= 0) {
+            withController("skip") { move(it) }
+            return
+        }
+        skipFadeJob?.cancel()
+        manualFade = true
+        skipFadeJob = scope.launch {
+            val from = player.volume.coerceIn(0f, 1f)
+            for (step in 1..SKIP_FADE_STEPS) {
+                runCatching { player.volume = from * (1f - step.toFloat() / SKIP_FADE_STEPS) }
+                delay(SKIP_FADE_STEP_MS)
+            }
+            withController("skip") { move(it) }
+            // The new track starts at zero and the ticker brings it up from its own position, which
+            // is what makes the far side of the skip a fade in rather than a jump to full volume.
+            delay(SKIP_FADE_SETTLE_MS)
+            manualFade = false
         }
     }
 
@@ -340,7 +377,7 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
             localPlayer.seekToPrevious()
             return
         }
-        withController("previous") { player ->
+        fadeOutThen { player ->
             recordMove("previous", player)
             player.seekToPreviousMediaItem()
         }
@@ -596,6 +633,15 @@ class MediaControllerPlayback(context: Context) : PlaybackController {
         Player.STATE_READY -> "READY"
         Player.STATE_ENDED -> "ENDED"
         else -> "UNKNOWN($state)"
+    }
+
+    private companion object {
+        /** Steps and spacing of the skip fade: eight steps of twenty milliseconds, so 160 ms. */
+        const val SKIP_FADE_STEPS = 8
+        const val SKIP_FADE_STEP_MS = 20L
+
+        /** How long the new track is left alone before the position ticker takes the volume back. */
+        const val SKIP_FADE_SETTLE_MS = 120L
     }
 }
 

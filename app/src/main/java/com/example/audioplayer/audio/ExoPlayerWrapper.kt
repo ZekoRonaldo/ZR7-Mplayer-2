@@ -39,6 +39,13 @@ class ExoPlayerWrapper private constructor(
                 .build(),
             true
         )
+        // Unplugging headphones or a car cable pauses instead of playing out loud. Focus is already
+        // held by the line above, which is what makes a call pause the music and the end of the call
+        // start it again.
+        .setHandleAudioBecomingNoisy(true)
+        // A wake lock while playing, so a long stretch with the screen off is not a stretch where
+        // the system is free to put the process to sleep in the middle of a track.
+        .setWakeMode(C.WAKE_MODE_NETWORK)
         .build()
 
     private val _playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
