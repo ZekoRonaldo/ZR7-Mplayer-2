@@ -80,9 +80,19 @@ class LibrarySearchTest {
 
     @Test
     fun `albums, artists and folders come from the same groupings the browse screens use`() {
-        val results = LibrarySearch.search("live", library, emptyList())
+        val results = LibrarySearch.search("amr", library, emptyList())
 
-        assertEquals(listOf("Live"), results.albums.map { it.album })
+        assertEquals(listOf("Amr Diab"), results.artists.map { it.artist })
+        // An album is found through its artist as well as its own name, and a folder by its name.
+        assertTrue(results.albums.isNotEmpty())
+        assertTrue(results.folders.any { it.name == "Amr Diab" })
+    }
+
+    @Test
+    fun `an album name on its own is found without dragging in other albums`() {
+        val results = LibrarySearch.search("tamally", library, emptyList())
+
+        assertEquals(listOf("Tamally Maak"), results.albums.map { it.album })
         assertTrue(results.artists.isEmpty())
         assertTrue(results.folders.isEmpty())
     }
