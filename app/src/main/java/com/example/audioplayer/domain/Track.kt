@@ -30,5 +30,14 @@ data class Track(
 
     /** How many times it has been played, and when it last was. Zero until it is played. */
     val playCount: Int = 0,
-    val lastPlayedAt: Long = 0
+    val lastPlayedAt: Long = 0,
+
+    /**
+     * The cover the app itself is showing for this album, or null when the art comes from the file.
+     *
+     * Kept apart from [albumArtUri] so the screen can say which one it is looking at: a cover the
+     * app chose can be dropped, while art inside the file cannot be removed without rewriting the
+     * file, which this app never does.
+     */
+    val appCoverPath: String? = null
 )
