@@ -48,6 +48,7 @@ object Screens {
     const val Browse = "browse"
     const val SelfCheck = "self_check"
     const val Names = "names"
+    const val SmartPlaylist = "smart_playlist"
     const val BrowseTarget = "browse_target"
 }
 
@@ -143,7 +144,26 @@ fun AppNavGraph() {
                 NowPlayingScreen(viewModel, onOpenQueue = { navController.navigateTo(Screens.Queue) })
             }
             composable(Screens.Playlists) {
-                PlaylistScreen(viewModel, onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") })
+                PlaylistScreen(
+                    viewModel,
+                    onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") },
+                    onOpenSmart = { kind -> navController.navigate(Screens.SmartPlaylist + "/" + kind) }
+                )
+            }
+            composable(
+                route = "${Screens.SmartPlaylist}/{kind}",
+                arguments = listOf(navArgument("kind") { type = NavType.StringType })
+            ) { entry ->
+                SmartPlaylistScreen(
+                    kindId = entry.arguments?.getString("kind"),
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenArtist = { name ->
+                        navController.navigate(
+                            Screens.BrowseTarget + "/artist/" + android.net.Uri.encode(name)
+                        )
+                    }
+                )
             }
             composable(Screens.Equalizer) { EqualizerScreen() }
             composable(Screens.Settings) {
