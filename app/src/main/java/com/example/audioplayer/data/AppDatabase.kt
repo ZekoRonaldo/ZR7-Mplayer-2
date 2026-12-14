@@ -13,17 +13,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PlaylistEntity::class,
         PlaylistTrackCrossRef::class,
         TrackOverrideEntity::class,
-        AlbumArtworkEntity::class,
-        TrackLoudnessEntity::class
+        AlbumArtworkEntity::class
     ],
-    version = 7
+    version = 6
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
     abstract fun playlistDao(): PlaylistDao
     abstract fun trackOverrideDao(): TrackOverrideDao
     abstract fun albumArtworkDao(): AlbumArtworkDao
-    abstract fun trackLoudnessDao(): TrackLoudnessDao
 
     companion object {
         @Volatile
@@ -36,14 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "audio_player_database"
                 )
-                    .addMigrations(
-                        MIGRATION_1_2,
-                        MIGRATION_2_3,
-                        MIGRATION_3_4,
-                        MIGRATION_4_5,
-                        MIGRATION_5_6,
-                        MIGRATION_6_7
-                    )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                 INSTANCE = instance
                 instance
@@ -125,23 +116,6 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
  * Both default to zero, which reads as "never played" rather than as a track played at the start of
  * 1970, so the library he already has shows no history instead of a false one.
  */
-/**
- * The measured loudness of each track, for the levelling that used to depend on a tag he does not
- * have. A new table rather than a column on the track, because a measurement is about the file and
- * is keyed by its path, the same way his corrections are.
- */
-val MIGRATION_6_7 = object : Migration(6, 7) {
-    override fun migrate(database: SupportSQLiteDatabase) {
-        database.execSQL(
-            "CREATE TABLE IF NOT EXISTS `track_loudness` (" +
-                "`path` TEXT NOT NULL, " +
-                "`lufs` REAL NOT NULL, " +
-                "`measuredAt` INTEGER NOT NULL, " +
-                "PRIMARY KEY(`path`))"
-        )
-    }
-}
-
 val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE tracks ADD COLUMN playCount INTEGER NOT NULL DEFAULT 0")
