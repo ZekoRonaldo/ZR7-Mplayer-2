@@ -21,6 +21,9 @@ object Motion {
     /** A track change: the cover and the title fade into the next one. */
     const val TRACK_CHANGE_MS = 220
 
+    /** The row that is playing: its marker and its tint ease in and out. */
+    const val ROW_FOCUS_MS = 160
+
     /**
      * Whether the system is animating right now.
      *
