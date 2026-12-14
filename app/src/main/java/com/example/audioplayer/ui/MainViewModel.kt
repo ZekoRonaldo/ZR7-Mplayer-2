@@ -29,6 +29,7 @@ import com.example.audioplayer.data.ScanReport
 import com.example.audioplayer.data.ScanResult
 import com.example.audioplayer.data.MusicFolderStore
 import com.example.audioplayer.data.PlaylistEntity
+import com.example.audioplayer.data.PlaylistCoverStore
 import com.example.audioplayer.data.PlaylistRepository
 import com.example.audioplayer.data.SettingsDataStore
 import com.example.audioplayer.data.PlaylistTrackCrossRef
@@ -180,6 +181,7 @@ class MainViewModel @Inject constructor(
     }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
+    private val playlistCoverStore: PlaylistCoverStore by lazy { PlaylistCoverStore(context) }
     private val replayGainReader: ReplayGainReader by lazy { ReplayGainReader(context) }
 
     private val _crossfadeSeconds = MutableStateFlow(0)
@@ -923,6 +925,37 @@ class MainViewModel @Inject constructor(
             playlistRepository.insertPlaylistTrack(
                 PlaylistTrackCrossRef(playlistId = playlistId, trackId = track.id, position = position)
             )
+        }
+    }
+
+
+    /**
+     * Copies the picture he picked into the app's own files and makes it the playlist's cover.
+     *
+     * The copy is the point: the picker's permission lasts one moment, so a cover that stayed a
+     * reference would vanish after a restart. His music is never touched - the copy lives in the
+     * app's files, not beside the tracks.
+     */
+    fun setPlaylistCover(playlistId: Long, source: android.net.Uri) {
+        viewModelScope.launch {
+            val playlist = runCatching { playlistRepository.getPlaylistById(playlistId) }.getOrNull()
+                ?: return@launch
+            val path = playlistCoverStore.copy(playlistId, source)
+            if (path == null) {
+                _playlistMessage.value = "That picture could not be read, so the cover is unchanged."
+                return@launch
+            }
+            playlistRepository.updatePlaylist(playlistId, playlist.name, path)
+        }
+    }
+
+    /** Drops the playlist's cover, back to the app's own placeholder. */
+    fun clearPlaylistCover(playlistId: Long) {
+        viewModelScope.launch {
+            val playlist = runCatching { playlistRepository.getPlaylistById(playlistId) }.getOrNull()
+                ?: return@launch
+            playlistCoverStore.delete(playlistId)
+            playlistRepository.updatePlaylist(playlistId, playlist.name, null)
         }
     }
 
