@@ -46,7 +46,7 @@ object M3uPlaylist {
      * that survives all of that.
      */
     fun fileNameOf(entry: String): String {
-        val normalised = entry.trim().replace('\\', '/')
+        val normalised = entry.trim().replace('\\', '/').trimEnd('/')
         return normalised.substringAfterLast('/').trim()
     }
 
