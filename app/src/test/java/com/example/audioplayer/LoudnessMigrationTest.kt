@@ -1,12 +1,10 @@
 package com.example.audioplayer
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import com.example.audioplayer.data.AppDatabase
-import com.example.audioplayer.data.MIGRATION_6_7
+import com.example.audioplayer.data.LoudnessRepository
 import com.example.audioplayer.data.TrackEntity
-import com.example.audioplayer.data.TrackLoudnessEntity
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -17,19 +15,18 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
- * The upgrade that adds the loudness table, run the way it will run on his phone.
+ * The loudness table, on a database that already holds a library.
  *
- * A database is built at the current version, then put back to the version before the table existed
- * and opened again through Room with the migration registered. Room runs the migration and then
- * validates the whole schema against the entities, so a migration that gets a column type wrong
- * fails here rather than on his phone after an update. The track that was in the library has to
- * still be there afterwards, and a measurement has to be storable in the new table.
+ * The table is created on first use rather than by a schema version, so the thing to prove is that
+ * asking for it on a library that predates it leaves that library exactly as it was and stores a
+ * measurement afterwards.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class LoudnessMigrationTest {
+class LoudnessStorageTest {
 
     private lateinit var context: Context
     private lateinit var file: File
@@ -37,7 +34,7 @@ class LoudnessMigrationTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
-        file = File(context.cacheDir, "loudness-migration.db")
+        file = File(context.cacheDir, "loudness-storage.db")
         file.delete()
     }
 
@@ -47,7 +44,7 @@ class LoudnessMigrationTest {
     }
 
     @Test
-    fun `a library from before the loudness table keeps its tracks and gains the table`() = runTest {
+    fun `a library that predates the table keeps its tracks and gains the table`() = runTest {
         var database = open()
         database.trackDao().insertTrack(
             TrackEntity(
@@ -66,34 +63,19 @@ class LoudnessMigrationTest {
         )
         database.close()
 
-        // Back to the version before this table existed, which is what an installed library is.
-        SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READWRITE).use { raw ->
-            raw.execSQL("DROP TABLE IF EXISTS `track_loudness`")
-            raw.version = 6
-        }
+        val store = LoudnessRepository(context)
+        assertNull(store.forPath("content://media/external/audio/media/1"))
+        store.save("content://media/external/audio/media/1", -18.5)
+        assertEquals(1, store.count())
+        assertEquals(-18.5, store.forPath("content://media/external/audio/media/1")?.lufs ?: 0.0, 0.001)
+        assertEquals(1, store.all().size)
 
         database = open()
-        database.trackLoudnessDao().upsert(
-            TrackLoudnessEntity(path = "content://media/external/audio/media/1", lufs = -18.5, measuredAt = 2L)
-        )
-        assertEquals(1, database.trackLoudnessDao().count())
-        assertEquals(
-            -18.5,
-            database.trackLoudnessDao().forPath("content://media/external/audio/media/1")?.lufs ?: 0.0,
-            0.001
-        )
+        assertEquals(1, database.trackDao().getAllOnce().size)
         database.close()
-
-        SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { raw ->
-            raw.rawQuery("SELECT COUNT(*) FROM tracks", null).use { cursor ->
-                cursor.moveToFirst()
-                assertEquals(1, cursor.getInt(0))
-            }
-        }
     }
 
     private fun open(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
-        .addMigrations(MIGRATION_6_7)
         .allowMainThreadQueries()
         .build()
 }
