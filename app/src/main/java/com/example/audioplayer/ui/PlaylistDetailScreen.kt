@@ -68,6 +68,11 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     val coverPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { picked -> if (picked != null) viewModel.setPlaylistCover(playlistId, picked) }
+    // The save dialog is his: the app writes the playlist file where he points, never into a music
+    // folder of its own choosing.
+    val playlistExport = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("audio/x-mpegurl")
+    ) { destination -> if (destination != null) viewModel.exportPlaylist(playlistId, destination) }
 
     LaunchedEffect(playlistId) {
         viewModel.loadPlaylist(playlistId)
@@ -149,6 +154,13 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
                         Text("Remove cover")
                     }
                 }
+            }
+            Spacer(Modifier.height(10.dp))
+            TextButton(
+                onClick = { playlistExport.launch((playlistName ?: "playlist") + ".m3u") },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Save as .m3u")
             }
         }
 
