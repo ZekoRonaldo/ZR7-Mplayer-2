@@ -62,13 +62,15 @@ import com.example.audioplayer.domain.Track
 fun LibraryScreen(
     viewModel: MainViewModel,
     onOpenPlaylist: (Long) -> Unit = {},
-    onOpenBrowse: () -> Unit = {}
+    onOpenBrowse: () -> Unit = {},
+    onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> }
 ) {
     val tracks by viewModel.tracks.collectAsState()
     val visibleTracks by viewModel.visibleTracks.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val sortOrder by viewModel.sortOrder.collectAsState()
     val playlistMatches by viewModel.playlistMatches.collectAsState()
+    val searchResults by viewModel.searchResults.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
     var addTarget by remember { mutableStateOf<com.example.audioplayer.domain.Track?>(null) }
@@ -231,13 +233,47 @@ fun LibraryScreen(
                 when {
                     isLoading -> SkeletonRows()
                     tracks.isEmpty() -> EmptyState(hasAudioPermission)
-                    visibleTracks.isEmpty() && playlistMatches.isEmpty() ->
+                    // A search that found an album, an artist or a folder but no track still has
+                    // something to show, so "no matches" is only for a search that found nothing.
+                    visibleTracks.isEmpty() && playlistMatches.isEmpty() && searchResults.isEmpty ->
                         NoMatchesState(favouritesOnly, searchQuery)
                     else -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
+                        // The search box reaches the whole library now, so an album, an artist
+                        // or a folder he typed is one tap away instead of a screen he has to find.
+                        if (searchResults.albums.isNotEmpty()) {
+                            item(key = "search-albums") { SearchGroupHeading("ALBUMS") }
+                            items(searchResults.albums, key = { "search-album-${it.key}" }) { album ->
+                                SearchGroupRow(
+                                    title = album.album,
+                                    subtitle = album.artist + " · " + album.trackCount + " tracks",
+                                    onClick = { onOpenBrowseTarget(SEARCH_ALBUM, album.key) }
+                                )
+                            }
+                        }
+                        if (searchResults.artists.isNotEmpty()) {
+                            item(key = "search-artists") { SearchGroupHeading("ARTISTS") }
+                            items(searchResults.artists, key = { "search-artist-${it.artist}" }) { artist ->
+                                SearchGroupRow(
+                                    title = artist.artist,
+                                    subtitle = artist.trackCount.toString() + " tracks",
+                                    onClick = { onOpenBrowseTarget(SEARCH_ARTIST, artist.artist) }
+                                )
+                            }
+                        }
+                        if (searchResults.folders.isNotEmpty()) {
+                            item(key = "search-folders") { SearchGroupHeading("FOLDERS") }
+                            items(searchResults.folders, key = { "search-folder-${it.path}" }) { folder ->
+                                SearchGroupRow(
+                                    title = folder.name,
+                                    subtitle = folder.path,
+                                    onClick = { onOpenBrowseTarget(SEARCH_FOLDER, folder.path) }
+                                )
+                            }
+                        }
                         // A matching playlist comes first, and opening it goes to the playlist
                         // rather than just narrowing the list he is already looking at.
                         if (playlistMatches.isNotEmpty()) {
@@ -504,6 +540,50 @@ private fun TrackRow(
         }
     }
 }
+
+
+/** The small uppercase label above one group of search results. */
+@Composable
+private fun SearchGroupHeading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = ZR7Theme.tokens.textMuted,
+        modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 2.dp)
+    )
+}
+
+/** One album, artist or folder the search found, and the tap that opens it where it lives. */
+@Composable
+private fun SearchGroupRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/** What a search result points at, so Browse opens the right level. */
+internal const val SEARCH_ALBUM = "album"
+internal const val SEARCH_ARTIST = "artist"
+internal const val SEARCH_FOLDER = "folder"
 
 
 /**
