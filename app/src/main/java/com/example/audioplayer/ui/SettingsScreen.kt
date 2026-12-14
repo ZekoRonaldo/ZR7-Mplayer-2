@@ -17,11 +17,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -45,6 +51,7 @@ import kotlinx.coroutines.launch
  * Same controls as before - the dark mode switch, the "use the system theme again" button, the
  * sleep timer button, the version line and the build stamp. Nothing was added and nothing removed.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
@@ -276,20 +283,46 @@ fun SettingsScreen(
             )
             val crossfadeSeconds by viewModel.crossfadeSeconds.collectAsState()
             Spacer(Modifier.height(8.dp))
+            // The chosen length is a filled chip with a tick on it, not a bolder word: a weight
+            // change is not visible at arm's length, and "I cannot tell if it is on" was the report.
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 listOf(0, 3, 5, 8).forEach { seconds ->
-                    TextButton(onClick = { viewModel.setCrossfadeSeconds(seconds) }) {
-                        Text(
-                            if (seconds == 0) "Off" else "${seconds}s",
-                            fontWeight = if (crossfadeSeconds == seconds) FontWeight.Bold else FontWeight.Normal
-                        )
-                    }
+                    val chosen = crossfadeSeconds == seconds
+                    FilterChip(
+                        selected = chosen,
+                        onClick = { viewModel.setCrossfadeSeconds(seconds) },
+                        label = { Text(if (seconds == 0) "Off" else "${seconds}s") },
+                        leadingIcon = if (chosen) {
+                            {
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    )
                 }
             }
+            Spacer(Modifier.height(6.dp))
+            // What the chosen number actually does, in the app's own words, so the setting is
+            // readable without playing two tracks to hear it.
+            Text(
+                if (crossfadeSeconds == 0) {
+                    "Off: a track ends and the next one starts straight away."
+                } else {
+                    "The last " + crossfadeSeconds + " seconds of a track fade out, and the next " +
+                        "one fades in over " + crossfadeSeconds + " seconds. Tracks never overlap."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.accent
+            )
         }
 
         Spacer(Modifier.height(14.dp))

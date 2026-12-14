@@ -17,6 +17,7 @@ import com.example.audioplayer.data.AlbumArtworkEntity
 import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
+import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.LibrarySort
@@ -229,6 +230,21 @@ class MainViewModel @Inject constructor(
 
     private val _findingArtwork = MutableStateFlow(false)
     val findingArtwork: StateFlow<Boolean> = _findingArtwork.asStateFlow()
+
+    /**
+     * What the last cover action did, or why it could not do it, tied to the track it happened on.
+     *
+     * Every cover action ends here: covers to look at, or one sentence saying what happened. An
+     * action that starts and then says nothing is the bug he reported.
+     */
+    data class ArtworkNotice(val trackId: Long, val text: String)
+
+    private val _artworkNotice = MutableStateFlow<ArtworkNotice?>(null)
+    val artworkNotice: StateFlow<ArtworkNotice?> = _artworkNotice.asStateFlow()
+
+    fun dismissArtworkNotice() {
+        _artworkNotice.value = null
+    }
 
     /** The track whose album a found cover belongs to. */
     private var artworkTrack: Track? = null
@@ -1156,6 +1172,7 @@ class MainViewModel @Inject constructor(
             durationMs = durationMs,
             filePath = filePath,
             albumArtUri = coverPath ?: albumArtUri,
+            appCoverPath = coverPath,
             genre = genre,
             dateAdded = dateAdded,
             isFavorite = isFavorite,
@@ -1181,20 +1198,40 @@ class MainViewModel @Inject constructor(
     }
 
 
-    /** Looks for covers of this track's album and downloads them so they can be seen. */
+    /**
+     * Looks for covers of this track's album and downloads them so they can be seen.
+     *
+     * A file with no album tag is searched by its folder name, and whatever the search ends with -
+     * covers, no covers, or sources that could not be reached - is said on the screen.
+     */
     fun findArtwork(track: Track) {
         artworkTrack = track
         viewModelScope.launch {
             _findingArtwork.value = true
+            _artworkPreviews.value = emptyList()
+            _artworkNotice.value = null
+            val query = CoverSearch.albumQuery(track.album, track.filePath)
             val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
-            val found = runCatching {
-                artworkRepository.suggestions(track.artist, track.album, key)
-            }.getOrDefault(emptyList())
-            _artworkPreviews.value = found.take(4).mapNotNull { candidate ->
+            val lookup = runCatching {
+                artworkRepository.suggestions(track.artist, query.text.ifBlank { null }, key)
+            }.getOrNull()
+            val previews = (lookup?.candidates ?: emptyList()).take(4).mapNotNull { candidate ->
                 val path = runCatching { artworkRepository.cache(candidate) }.getOrNull()
                 if (path == null) null else ArtworkPreview(candidate, path)
             }
+            _artworkPreviews.value = previews
             _findingArtwork.value = false
+            val message = if (lookup == null) {
+                "The cover search could not run. Check the connection and try again."
+            } else {
+                CoverSearch.outcomeMessage(
+                    query = query,
+                    reachedSources = lookup.reachedSources,
+                    candidates = lookup.candidatesSeen,
+                    downloaded = previews.size
+                )
+            }
+            _artworkNotice.value = message?.let { ArtworkNotice(track.id, it) }
         }
     }
 
@@ -1203,8 +1240,18 @@ class MainViewModel @Inject constructor(
         val track = artworkTrack ?: return
         viewModelScope.launch {
             val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
-            runCatching { artworkRepository.choose(key, preview.candidate, track.artist, track.album) }
+            val saved = runCatching {
+                artworkRepository.choose(key, preview.candidate, track.artist, track.album)
+            }.getOrNull()
             _artworkPreviews.value = emptyList()
+            _artworkNotice.value = ArtworkNotice(
+                track.id,
+                if (saved == null) {
+                    "The cover could not be saved. Check the connection and try again."
+                } else {
+                    "Cover kept for this album."
+                }
+            )
         }
     }
 
@@ -1214,15 +1261,45 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
             runCatching { artworkRepository.reject(key, preview.candidate, track.artist, track.album) }
-            _artworkPreviews.value = _artworkPreviews.value.filter { it.candidate.id != preview.candidate.id }
+            val left = _artworkPreviews.value.filter { it.candidate.id != preview.candidate.id }
+            _artworkPreviews.value = left
+            if (left.isEmpty()) {
+                _artworkNotice.value = ArtworkNotice(
+                    track.id,
+                    "That was the last cover offered for this album. Find cover can look again."
+                )
+            }
         }
     }
 
-    /** Drops the chosen cover, so the album shows whatever the file itself carries. */
+    /**
+     * Drops the cover the app chose, so the album shows whatever the file itself carries.
+     *
+     * A cover that came out of the file cannot be dropped: removing it would mean rewriting his
+     * audio file, which this app does not do. That is said rather than leaving a button that
+     * appears to do nothing.
+     */
     fun clearArtwork(track: Track) {
+        if (track.appCoverPath == null) {
+            _artworkNotice.value = ArtworkNotice(
+                track.id,
+                "This cover is inside the file itself. The app does not rewrite your audio files, " +
+                    "so it cannot remove it."
+            )
+            return
+        }
         viewModelScope.launch {
             val key = ArtworkKey.albumKey(track.artist, track.album, track.filePath)
-            runCatching { artworkRepository.clear(key) }
+            val dropped = runCatching { artworkRepository.clear(key) }.isSuccess
+            _artworkNotice.value = ArtworkNotice(
+                track.id,
+                when {
+                    !dropped -> "The cover could not be dropped. Try again."
+                    track.albumArtUri != null ->
+                        "Cover dropped. This album shows the art inside the file again."
+                    else -> "Cover dropped. This album has no cover now."
+                }
+            )
         }
     }
 
