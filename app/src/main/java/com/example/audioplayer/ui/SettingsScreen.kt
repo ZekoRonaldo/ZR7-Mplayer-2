@@ -347,6 +347,37 @@ fun SettingsScreen(
                 Text(if (levelling) "On" else "Off", style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = levelling, onCheckedChange = { viewModel.setLevelling(it) })
             }
+            // What the app has measured for itself, since his files carry no ReplayGain to read.
+            val loudnessProgress by viewModel.loudnessProgress.collectAsState()
+            val tracks by viewModel.tracks.collectAsState()
+            Spacer(Modifier.height(10.dp))
+            Text(
+                when {
+                    loudnessProgress.measuring ->
+                        "Measuring " + loudnessProgress.done + " of " + loudnessProgress.total + "..."
+                    loudnessProgress.total == 0 -> "No tracks in the library yet."
+                    loudnessProgress.done >= loudnessProgress.total ->
+                        "Measured all " + loudnessProgress.total + " tracks."
+                    else -> "Measured " + loudnessProgress.done + " of " +
+                        loudnessProgress.total + " tracks."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(6.dp))
+            if (loudnessProgress.measuring) {
+                TextButton(onClick = { viewModel.cancelLoudnessMeasurement() }) {
+                    Text("Stop measuring")
+                }
+            } else {
+                Button(
+                    onClick = { viewModel.measureLoudness(tracks) },
+                    enabled = tracks.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Measure my library")
+                }
+            }
         }
 
         Spacer(Modifier.height(14.dp))
