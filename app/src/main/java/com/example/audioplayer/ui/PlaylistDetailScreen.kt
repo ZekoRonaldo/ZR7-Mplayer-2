@@ -3,6 +3,8 @@ package com.example.audioplayer.ui
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +62,12 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     var nameLoaded by remember { mutableStateOf(false) }
 
     val playlistName = playlists.firstOrNull { it.id == playlistId }?.name
+    val playlistCover = playlists.firstOrNull { it.id == playlistId }?.coverArtUri
+    // The picker hands back a one-moment permission, so the app copies the picture into its own
+    // files rather than keeping a reference that would stop working.
+    val coverPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { picked -> if (picked != null) viewModel.setPlaylistCover(playlistId, picked) }
 
     LaunchedEffect(playlistId) {
         viewModel.loadPlaylist(playlistId)
@@ -122,6 +131,24 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             Spacer(Modifier.height(10.dp))
             Button(onClick = { showLibrary = !showLibrary }, modifier = Modifier.fillMaxWidth()) {
                 Text(if (showLibrary) "Hide library" else "Add tracks from library")
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { coverPicker.launch("image/*") },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (playlistCover == null) "Choose cover" else "Change cover")
+                }
+                if (playlistCover != null) {
+                    TextButton(onClick = { viewModel.clearPlaylistCover(playlistId) }) {
+                        Text("Remove cover")
+                    }
+                }
             }
         }
 
