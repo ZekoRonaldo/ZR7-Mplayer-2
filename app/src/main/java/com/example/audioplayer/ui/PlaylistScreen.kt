@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.audioplayer.domain.SmartPlaylists
 
 /**
  * Playlists, in the language of the concepts: a title, the create field, then one card per playlist.
@@ -38,7 +39,11 @@ import androidx.compose.ui.unit.dp
  * the tap that opens it - and the same two strings for the empty state and the created date.
  */
 @Composable
-fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}) {
+fun PlaylistScreen(
+    viewModel: MainViewModel,
+    onOpenPlaylist: (Long) -> Unit = {},
+    onOpenSmart: (String) -> Unit = {}
+) {
     var playlistName by remember { mutableStateOf("") }
     val playlists by viewModel.playlists.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
@@ -101,6 +106,32 @@ fun PlaylistScreen(viewModel: MainViewModel, onOpenPlaylist: (Long) -> Unit = {}
                     color = ZR7Theme.tokens.textMuted,
                     modifier = Modifier.padding(top = 6.dp)
                 )
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        // Lists that build themselves, above his own: they cost nothing to keep and they are the
+        // reason a playlist is worth making in the first place.
+        SectionLabel("BUILT FROM WHAT YOU PLAY")
+        Column(Modifier.fillMaxWidth()) {
+            SmartPlaylists.Kind.values().forEach { kind ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenSmart(kind.id) }
+                        .padding(horizontal = 4.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(kind.label, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            kind.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted
+                        )
+                    }
+                    Text("›", style = MaterialTheme.typography.bodyLarge, color = ZR7Theme.tokens.textMuted)
+                }
             }
         }
 
