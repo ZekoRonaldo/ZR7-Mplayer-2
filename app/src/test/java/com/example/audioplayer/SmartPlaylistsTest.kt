@@ -75,7 +75,7 @@ class SmartPlaylistsTest {
     fun `a list stops at the limit rather than growing without end`() {
         val tracks = (1..150).map { track(it.toLong(), "Track $it", added = it.toLong()) }
         assertEquals(SmartPlaylists.LIMIT, SmartPlaylists.recentlyAdded(tracks).size)
-        assertEquals(SmartPlaylists.LIMIT, SmartPlaylists.recentlyAdded(tracks, limit = 10).size)
+        assertEquals(10, SmartPlaylists.recentlyAdded(tracks, limit = 10).size)
     }
 
     @Test
