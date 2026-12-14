@@ -19,6 +19,7 @@ import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
+import com.example.audioplayer.domain.LibraryNames
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.LibrarySort
@@ -249,6 +250,83 @@ class MainViewModel @Inject constructor(
 
     fun dismissArtworkNotice() {
         _artworkNotice.value = null
+    }
+
+    /** What the last naming action did, shown on the guessed-names screen. */
+    private val _nameMessage = MutableStateFlow<String?>(null)
+    val nameMessage: StateFlow<String?> = _nameMessage.asStateFlow()
+
+    fun dismissNameMessage() {
+        _nameMessage.value = null
+    }
+
+    /**
+     * Keeps every guessed name as it stands, so it stops being a guess.
+     *
+     * Written as his own correction rather than as a tag: the file is not touched, and a later scan
+     * shows his choice instead of working the same guess out again.
+     */
+    fun keepGuessedNames(tracks: List<Track>) {
+        viewModelScope.launch {
+            var written = 0
+            for (track in tracks) {
+                runCatching {
+                    val stored = trackRepository.getTrackById(track.id) ?: return@runCatching
+                    if (track.artistSource == TrackOverrideEntity.SOURCE_INFERRED &&
+                        !LibraryNames.isMissing(track.artist)
+                    ) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ARTIST,
+                            track.artist,
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    if (track.albumSource == TrackOverrideEntity.SOURCE_INFERRED &&
+                        !LibraryNames.isMissing(track.album)
+                    ) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ALBUM,
+                            track.album,
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    written++
+                }
+            }
+            _nameMessage.value = if (written == 0) "Nothing to keep." else "Kept " + written + " names."
+        }
+    }
+
+    /** Names a whole album in one go, which is the unit he thinks in. */
+    fun correctGroup(tracks: List<Track>, artist: String, album: String) {
+        viewModelScope.launch {
+            var written = 0
+            for (track in tracks) {
+                runCatching {
+                    val stored = trackRepository.getTrackById(track.id) ?: return@runCatching
+                    if (!LibraryNames.isMissing(artist)) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ARTIST,
+                            artist.trim(),
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    if (!LibraryNames.isMissing(album)) {
+                        metadataOverrides.put(
+                            stored,
+                            TrackOverrideEntity.FIELD_ALBUM,
+                            album.trim(),
+                            TrackOverrideEntity.SOURCE_USER
+                        )
+                    }
+                    written++
+                }
+            }
+            _nameMessage.value = if (written == 0) "Nothing changed." else "Named " + written + " tracks."
+        }
     }
 
     /** The track whose album a found cover belongs to. */
