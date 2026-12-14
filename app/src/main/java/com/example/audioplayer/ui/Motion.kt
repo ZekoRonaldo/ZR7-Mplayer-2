@@ -24,6 +24,9 @@ object Motion {
     /** The row that is playing: its marker and its tint ease in and out. */
     const val ROW_FOCUS_MS = 160
 
+    /** A row's artwork: a cover arriving, or one track giving way to the next. */
+    const val ARTWORK_MS = 200
+
     /**
      * Whether the system is animating right now.
      *

@@ -40,4 +40,11 @@ class MotionTest {
     fun `the playing row does not move at all under reduced motion`() {
         assertEquals(0, Motion.durationMs(Motion.ROW_FOCUS_MS, enabled = false))
     }
+
+    @Test
+    fun `a row artwork change is short and never outlasts the track change`() {
+        assertEquals(true, Motion.ARTWORK_MS in 120..300)
+        assertEquals(true, Motion.ARTWORK_MS <= Motion.TRACK_CHANGE_MS)
+        assertEquals(0, Motion.durationMs(Motion.ARTWORK_MS, enabled = false))
+    }
 }

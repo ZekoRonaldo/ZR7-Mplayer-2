@@ -5,6 +5,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -335,24 +337,33 @@ private fun LibraryTrackRow(track: Track, onAdd: () -> Unit) {
 /** The 56dp rounded artwork both rows use, with the themed placeholder when a track has none. */
 @Composable
 private fun ArtworkThumb(track: Track) {
-    Box(
-        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true))),
-        contentAlignment = Alignment.Center
-    ) {
-        if (track.albumArtUri != null) {
-            Image(
-                painter = rememberAsyncImagePainter(track.albumArtUri),
-                contentDescription = "Album artwork",
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            ArtworkPlaceholder(track.filePath.ifEmpty { track.title + track.artist }, Modifier.fillMaxSize()) {
-                Icon(
-                    Icons.Default.Album,
+    // The same cover fade as the library rows: a cover arriving changes over rather than snapping.
+    val artworkMs = Motion.durationMs(Motion.ARTWORK_MS, rememberMotionEnabled())
+    Crossfade(
+        targetState = track.albumArtUri,
+        animationSpec = tween(artworkMs),
+        label = "playlist-artwork",
+        modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true)))
+    ) { cover ->
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (cover != null) {
+                Image(
+                    painter = rememberAsyncImagePainter(cover),
                     contentDescription = "Album artwork",
-                    tint = ZR7Theme.tokens.textMuted
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+            } else {
+                ArtworkPlaceholder(
+                    track.filePath.ifEmpty { track.title + track.artist },
+                    Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        Icons.Default.Album,
+                        contentDescription = "Album artwork",
+                        tint = ZR7Theme.tokens.textMuted
+                    )
+                }
             }
         }
     }

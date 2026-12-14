@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
@@ -453,7 +454,9 @@ private fun TrackRow(
     // frame. Both are state driven, so moving the playhead twice in a row starts from where the
     // last change had got to. With the system's animations off the duration is zero and the row
     // simply changes, which is the same screen without the movement.
-    val focusMs = Motion.durationMs(Motion.ROW_FOCUS_MS, rememberMotionEnabled())
+    val motionEnabled = rememberMotionEnabled()
+    val focusMs = Motion.durationMs(Motion.ROW_FOCUS_MS, motionEnabled)
+    val artworkMs = Motion.durationMs(Motion.ARTWORK_MS, motionEnabled)
     val mark by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0f,
         animationSpec = tween(focusMs),
@@ -478,24 +481,34 @@ private fun TrackRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true))),
-            contentAlignment = Alignment.Center
-        ) {
-            if (track.albumArtUri != null) {
-                Image(
-                    painter = rememberAsyncImagePainter(track.albumArtUri),
-                    contentDescription = "Album artwork",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                ArtworkPlaceholder(track.filePath.ifEmpty { track.title + track.artist }, Modifier.fillMaxSize()) {
-                    Icon(
-                        Icons.Default.Album,
+        // The same cover fade Now Playing has, carried into the list: a cover arriving, or one
+        // track giving way to the next, changes over rather than snapping. Keyed on the cover
+        // itself, so nothing fades when the row is merely re-read.
+        Crossfade(
+            targetState = track.albumArtUri,
+            animationSpec = tween(artworkMs),
+            label = "row-artwork",
+            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true)))
+        ) { cover ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (cover != null) {
+                    Image(
+                        painter = rememberAsyncImagePainter(cover),
                         contentDescription = "Album artwork",
-                        tint = ZR7Theme.tokens.textMuted
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
                     )
+                } else {
+                    ArtworkPlaceholder(
+                        track.filePath.ifEmpty { track.title + track.artist },
+                        Modifier.fillMaxSize()
+                    ) {
+                        Icon(
+                            Icons.Default.Album,
+                            contentDescription = "Album artwork",
+                            tint = ZR7Theme.tokens.textMuted
+                        )
+                    }
                 }
             }
         }
