@@ -51,7 +51,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -176,21 +175,11 @@ fun NowPlayingScreen(
     }
 
 
-    // The session id is only real once the player has an audio track, so this attaches when it
-    // appears and re-attaches when a later track reports a different one.
-    LaunchedEffect(visualizer, hasVisualizerPermission, audioSessionId) {
-        if (!hasVisualizerPermission) return@LaunchedEffect
-        try {
-            if (visualizer.bindTo(audioSessionId)) {
-                visualizer.setEnabled(true)
-                visualizer.startCapture()
-            }
-        } catch (_: RuntimeException) {
-            // Visualization is optional; unsupported devices must still play audio.
-        }
-    }
-    DisposableEffect(visualizer) {
-        onDispose { visualizer.stopCapture() }
+    // The visualiser belongs to the player, which the music service keeps alive, so this screen no
+    // longer attaches or stops it: leaving the screen used to stop the bars while the music played
+    // on. All that is left here is telling the player the permission just arrived.
+    LaunchedEffect(hasVisualizerPermission) {
+        if (hasVisualizerPermission) player.attachVisualizer()
     }
 
 
