@@ -221,16 +221,16 @@ private fun PlaylistTrackRow(
                     Icon(Icons.Default.MoreVert, contentDescription = "More actions")
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    MissingFileMenuItems(
-                        onLocate = {
-                            menuOpen = false
-                            onLocate()
-                        },
-                        onDrop = {
+                    MissingFileLocateItem {
+                        menuOpen = false
+                        onLocate()
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Remove from playlist") },
+                        onClick = {
                             menuOpen = false
                             onRemove()
-                        },
-                        dropLabel = "Remove from playlist"
+                        }
                     )
                 }
             }
