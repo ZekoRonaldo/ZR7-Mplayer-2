@@ -5,7 +5,9 @@ import androidx.compose.runtime.setValue
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -447,14 +449,31 @@ private fun TrackRow(
     onLocate: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    // The row that is playing eases its marker and its tint in and out, instead of appearing in one
+    // frame. Both are state driven, so moving the playhead twice in a row starts from where the
+    // last change had got to. With the system's animations off the duration is zero and the row
+    // simply changes, which is the same screen without the movement.
+    val focusMs = Motion.durationMs(Motion.ROW_FOCUS_MS, rememberMotionEnabled())
+    val mark by animateFloatAsState(
+        targetValue = if (isPlaying) 1f else 0f,
+        animationSpec = tween(focusMs),
+        label = "row-mark"
+    )
+    val tint by animateColorAsState(
+        targetValue = if (isPlaying && ZR7Theme.design.accentRole == AccentRole.HIGHLIGHT) {
+            ZR7Theme.tokens.accentSoft
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(focusMs),
+        label = "row-tint"
+    )
     Row(
         modifier = Modifier.fillMaxWidth()
             .editorialRule()
-            .playingMark(isPlaying)
+            .playingMark(mark)
             .clip(RoundedCornerShape(editorialRadius(16.dp)))
-            .background(
-                if (isPlaying && ZR7Theme.design.accentRole == AccentRole.HIGHLIGHT) ZR7Theme.tokens.accentSoft else Color.Transparent
-            )
+            .background(tint)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically

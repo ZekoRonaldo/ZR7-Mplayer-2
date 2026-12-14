@@ -29,4 +29,15 @@ class MotionTest {
     fun `the track change is short enough not to feel slow`() {
         assertEquals(true, Motion.TRACK_CHANGE_MS in 120..300)
     }
+
+    @Test
+    fun `the playing row eases faster than a track change`() {
+        assertEquals(true, Motion.ROW_FOCUS_MS in 100..200)
+        assertEquals(true, Motion.ROW_FOCUS_MS < Motion.TRACK_CHANGE_MS)
+    }
+
+    @Test
+    fun `the playing row does not move at all under reduced motion`() {
+        assertEquals(0, Motion.durationMs(Motion.ROW_FOCUS_MS, enabled = false))
+    }
 }
