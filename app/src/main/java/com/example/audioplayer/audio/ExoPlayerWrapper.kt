@@ -1,6 +1,8 @@
 package com.example.audioplayer.audio
 
 import android.content.Context
+import com.example.audioplayer.data.AudioPermission
+import com.example.audioplayer.domain.VisualizerGate
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -74,6 +76,9 @@ class ExoPlayerWrapper private constructor(
 
     private val listeners = ConcurrentLinkedQueue<() -> Unit>()
 
+    /** The visualiser this player owns: one reader for the whole app, attached to this session. */
+    private val visualizer = VisualizerReader.getInstance()
+
     /** The tracks currently loaded, so a transition can be mapped back to one of them. */
     private var loadedTracks: List<Track> = emptyList()
 
@@ -110,6 +115,9 @@ class ExoPlayerWrapper private constructor(
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 _isPlaying.value = isPlaying
+                // Capture follows the music, not a screen: it starts when audio starts and stops
+                // when it stops, whether or not Now Playing is on screen.
+                attachVisualizer()
                 _playbackState.value = PlaybackStateResolver.forIsPlayingChanged(
                     current = _playbackState.value,
                     track = _currentTrack.value,
@@ -137,6 +145,7 @@ class ExoPlayerWrapper private constructor(
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 _audioSessionId.value = audioSessionId
                 AudioEffectController.getInstance(context).bind(audioSessionId)
+                attachVisualizer()
                 notifyListeners()
             }
 
@@ -145,6 +154,34 @@ class ExoPlayerWrapper private constructor(
                 notifyListeners()
             }
         })
+    }
+
+    /**
+     * Starts or stops the visualiser for the session that is playing now.
+     *
+     * The player calls this itself when playback and the audio session change, and the Now Playing
+     * screen calls it once when he grants the recording permission. Ownership sits here, next to the
+     * player the music service keeps alive, so the visualiser is no longer stopped by a screen going
+     * away - which is what used to happen.
+     */
+    fun attachVisualizer() {
+        val wanted = VisualizerGate.shouldCapture(
+            permitted = AudioPermission.granted(context),
+            playing = _isPlaying.value,
+            sessionId = _audioSessionId.value
+        )
+        if (!wanted) {
+            visualizer.stopCapture()
+            return
+        }
+        try {
+            if (visualizer.bindTo(_audioSessionId.value)) {
+                visualizer.setEnabled(true)
+                visualizer.startCapture()
+            }
+        } catch (_: RuntimeException) {
+            // Visualization is optional; unsupported devices must still play audio.
+        }
     }
 
     fun registerListener(listener: () -> Unit) {
@@ -270,6 +307,7 @@ class ExoPlayerWrapper private constructor(
     }
 
     fun release() {
+        visualizer.release()
         player.release()
     }
 
