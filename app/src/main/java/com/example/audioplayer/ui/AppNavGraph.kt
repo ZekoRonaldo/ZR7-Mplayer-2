@@ -47,6 +47,7 @@ object Screens {
     const val History = "history"
     const val Browse = "browse"
     const val SelfCheck = "self_check"
+    const val BrowseTarget = "browse_target"
 }
 
 @Composable
@@ -129,7 +130,12 @@ fun AppNavGraph() {
                 LibraryScreen(
                     viewModel,
                     onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") },
-                    onOpenBrowse = { navController.navigateTo(Screens.Browse) }
+                    onOpenBrowse = { navController.navigateTo(Screens.Browse) },
+                    onOpenBrowseTarget = { kind, value ->
+                        navController.navigate(
+                            Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
+                        )
+                    }
                 )
             }
             composable(Screens.NowPlaying) {
@@ -150,6 +156,20 @@ fun AppNavGraph() {
             composable(Screens.SleepTimer) { SleepTimerScreen() }
             composable(Screens.Browse) {
                 BrowseScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(
+                route = "${Screens.BrowseTarget}/{kind}/{value}",
+                arguments = listOf(
+                    navArgument("kind") { type = NavType.StringType },
+                    navArgument("value") { type = NavType.StringType }
+                )
+            ) { entry ->
+                BrowseScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    openKind = entry.arguments?.getString("kind"),
+                    openValue = entry.arguments?.getString("value")?.let { android.net.Uri.decode(it) }
+                )
             }
             composable(Screens.History) {
                 HistoryScreen(viewModel, onBack = { navController.popBackStack() })

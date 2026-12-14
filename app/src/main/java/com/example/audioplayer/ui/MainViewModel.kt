@@ -18,6 +18,7 @@ import com.example.audioplayer.data.ArtworkRepository
 import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.LibraryBackup
+import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.LibrarySort
 import com.example.audioplayer.domain.M3uPlaylist
 import com.example.audioplayer.domain.PlaybackSpeed
@@ -142,6 +143,21 @@ class MainViewModel @Inject constructor(
 
     private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
     val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
+
+
+    /**
+     * Everything the search box can reach, in one place: tracks, albums, artists, folders and
+     * playlists. The library list itself keeps its own filtering, so an empty box behaves exactly as
+     * it did before.
+     */
+    val searchResults: StateFlow<LibrarySearch.Results> =
+        combine(_tracks, _searchQuery, _playlists) { tracks, query, playlists ->
+            LibrarySearch.search(
+                query = query,
+                tracks = tracks,
+                playlists = playlists.map { LibrarySearch.Named(it.id, it.name) }
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, LibrarySearch.Results())
 
 
     /**

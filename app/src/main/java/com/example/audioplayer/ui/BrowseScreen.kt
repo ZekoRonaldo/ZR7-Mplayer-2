@@ -29,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.domain.LibraryBrowse
+import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.Track
 
 /**
@@ -50,7 +52,12 @@ import com.example.audioplayer.domain.Track
  * next and previous stay inside the album, artist or folder he opened.
  */
 @Composable
-fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
+fun BrowseScreen(
+    viewModel: MainViewModel,
+    onBack: () -> Unit = {},
+    openKind: String? = null,
+    openValue: String? = null
+) {
     val tracks by viewModel.tracks.collectAsState()
     val unavailableIds by viewModel.unavailableIds.collectAsState()
     val fileMessage by viewModel.fileMessage.collectAsState()
@@ -62,6 +69,27 @@ fun BrowseScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val albums = remember(tracks) { LibraryBrowse.albums(tracks) }
     val artists = remember(tracks) { LibraryBrowse.artists(tracks) }
     val folders = remember(tracks) { LibraryBrowse.folders(tracks) }
+
+    // Arriving from a search result: open the album, artist or folder it named, once the library has
+    // arrived. A name that is no longer in the library simply lands on the browse list instead of
+    // opening something that is not there.
+    LaunchedEffect(openKind, openValue, tracks) {
+        if (openKind == null || openValue == null || tracks.isEmpty()) return@LaunchedEffect
+        when (openKind) {
+            SEARCH_ALBUM -> {
+                openAlbum = albums.firstOrNull { it.key == openValue || it.album == openValue }
+                mode = BrowseMode.ALBUMS
+            }
+            SEARCH_ARTIST -> {
+                openArtist = artists.firstOrNull { it.artist == openValue }
+                mode = BrowseMode.ARTISTS
+            }
+            SEARCH_FOLDER -> {
+                openFolder = LibrarySearch.allFolders(folders).firstOrNull { it.path == openValue }
+                mode = BrowseMode.FOLDERS
+            }
+        }
+    }
 
     fun goUp() {
         when {
