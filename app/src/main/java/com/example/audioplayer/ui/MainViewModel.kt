@@ -10,7 +10,9 @@ import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.AlbumEnricher
+import com.example.audioplayer.data.BookmarkRepository
 import com.example.audioplayer.data.LoudnessMeter
+import com.example.audioplayer.data.RadioStationRepository
 import com.example.audioplayer.data.LoudnessRepository
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
@@ -22,7 +24,11 @@ import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryNames
+import com.example.audioplayer.domain.Bookmark
+import com.example.audioplayer.domain.Bookmarks
 import com.example.audioplayer.domain.Loudness
+import com.example.audioplayer.domain.RadioStation
+import com.example.audioplayer.domain.RadioStationRules
 import com.example.audioplayer.domain.SmartShuffle
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
@@ -213,6 +219,122 @@ class MainViewModel @Inject constructor(
     private val replayGainReader: ReplayGainReader by lazy { ReplayGainReader(context) }
 
     private val loudnessMeter: LoudnessMeter by lazy { LoudnessMeter(context) }
+
+    private val radioRepository: RadioStationRepository by lazy { RadioStationRepository(context) }
+
+    private val bookmarkRepository: BookmarkRepository by lazy { BookmarkRepository(context) }
+
+    private val _radioStations = MutableStateFlow<List<RadioStation>>(emptyList())
+    val radioStations: StateFlow<List<RadioStation>> = _radioStations.asStateFlow()
+
+    private val _bookmarks = MutableStateFlow<List<Bookmark>>(emptyList())
+    val bookmarks: StateFlow<List<Bookmark>> = _bookmarks.asStateFlow()
+
+    private val _extraMessage = MutableStateFlow<String?>(null)
+    val extraMessage: StateFlow<String?> = _extraMessage.asStateFlow()
+
+    fun dismissExtraMessage() {
+        _extraMessage.value = null
+    }
+
+    fun loadRadioStations() {
+        viewModelScope.launch {
+            _radioStations.value = runCatching { radioRepository.all() }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Keeps a station, or says why the address cannot be one. */
+    fun addRadioStation(name: String, url: String) {
+        val station = RadioStationRules.create(name, url, java.util.UUID.randomUUID().toString())
+        if (station == null) {
+            _extraMessage.value =
+                "That is not an address the player can open. A stream starts with http:// or https://."
+            return
+        }
+        viewModelScope.launch {
+            runCatching { radioRepository.save(station) }
+            _radioStations.value = runCatching { radioRepository.all() }.getOrDefault(_radioStations.value)
+            _extraMessage.value = "Added " + station.name + "."
+        }
+    }
+
+    fun removeRadioStation(id: String) {
+        viewModelScope.launch {
+            runCatching { radioRepository.remove(id) }
+            _radioStations.value = runCatching { radioRepository.all() }.getOrDefault(_radioStations.value)
+        }
+    }
+
+    /**
+     * Plays a stream the way a track plays: it becomes one item in the queue, so the notification,
+     * the lock screen and the buttons act on it exactly as they do on a file.
+     */
+    fun playStream(station: RadioStation) {
+        val stream = Track(
+            id = station.id.hashCode().toLong(),
+            title = station.name,
+            artist = "Radio stream",
+            album = "Radio",
+            durationMs = 0,
+            filePath = station.url
+        )
+        exoPlayer.loadQueue(listOf(stream), 0, autoPlay = true)
+    }
+
+    fun loadBookmarks() {
+        viewModelScope.launch {
+            _bookmarks.value = runCatching { bookmarkRepository.all() }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Keeps the place the player is at, unless it is the place already kept. */
+    fun addBookmarkAtCurrentPosition(label: String) {
+        val playing = exoPlayer.queue.value.getOrNull(exoPlayer.queueIndex.value)
+        if (playing == null) {
+            _extraMessage.value = "Nothing is playing, so there is no place to keep."
+            return
+        }
+        val position = exoPlayer.positionMs.value
+        if (Bookmarks.isSamePlace(_bookmarks.value, playing.filePath, position)) {
+            _extraMessage.value = "There is already a bookmark at " + Bookmarks.timeLabel(position) + "."
+            return
+        }
+        val bookmark = Bookmark(
+            id = java.util.UUID.randomUUID().toString(),
+            trackPath = playing.filePath,
+            positionMs = position,
+            label = label.trim(),
+            createdAt = System.currentTimeMillis()
+        )
+        viewModelScope.launch {
+            runCatching { bookmarkRepository.save(bookmark) }
+            _bookmarks.value = runCatching { bookmarkRepository.all() }.getOrDefault(_bookmarks.value)
+            _extraMessage.value = "Kept " + bookmark.displayLabel + " in " + playing.title + "."
+        }
+    }
+
+    fun removeBookmark(id: String) {
+        viewModelScope.launch {
+            runCatching { bookmarkRepository.remove(id) }
+            _bookmarks.value = runCatching { bookmarkRepository.all() }.getOrDefault(_bookmarks.value)
+        }
+    }
+
+    /** Goes back to a kept place, in the track it belongs to. */
+    fun jumpToBookmark(bookmark: Bookmark) {
+        val playing = exoPlayer.queue.value.getOrNull(exoPlayer.queueIndex.value)
+        if (playing != null && playing.filePath == bookmark.trackPath) {
+            exoPlayer.seekTo(bookmark.positionMs)
+            return
+        }
+        val library = _tracks.value.firstOrNull { it.filePath == bookmark.trackPath }
+        if (library == null) {
+            _extraMessage.value = "That track is not in the library any more."
+            return
+        }
+        exoPlayer.loadQueue(listOf(library), 0, autoPlay = true)
+        exoPlayer.seekTo(bookmark.positionMs)
+    }
 
     private val loudnessRepository: LoudnessRepository by lazy { LoudnessRepository(context) }
 
