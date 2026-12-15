@@ -372,6 +372,7 @@ fun LibraryScreen(
                                     onToggleFavourite = { viewModel.toggleFavourite(track) },
                                     onPlayNext = { viewModel.playNext(track) },
                                     onAddToPlaylist = { addTargets = listOf(track) },
+                                    onRate = { stars -> viewModel.setRating(track, stars) },
                                     onLocate = { viewModel.locateTrack(track) }
                                 )
                             }
@@ -520,9 +521,11 @@ private fun TrackRow(
     onToggleFavourite: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onLocate: () -> Unit
+    onLocate: () -> Unit,
+    onRate: (Int) -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var ratingOpen by remember { mutableStateOf(false) }
     // The row that is playing eases its marker and its tint in and out, instead of appearing in one
     // frame. Both are state driven, so moving the playhead twice in a row starts from where the
     // last change had got to. With the system's animations off the duration is zero and the row
@@ -596,7 +599,11 @@ private fun TrackRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "${track.artist} · ${track.album}",
+                if (track.rating > 0) {
+                    "${track.artist} · ${track.album} · " + "★".repeat(track.rating)
+                } else {
+                    "${track.artist} · ${track.album}"
+                },
                 style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted,
                 maxLines = 1,
@@ -638,6 +645,13 @@ private fun TrackRow(
                         onAddToPlaylist()
                     }
                 )
+                DropdownMenuItem(
+                    text = { Text(if (track.rating > 0) "Rating: " + track.rating + " of 5" else "Rate this track") },
+                    onClick = {
+                        menuOpen = false
+                        ratingOpen = true
+                    }
+                )
             }
         }
         IconButton(onClick = onToggleFavourite) {
@@ -651,6 +665,42 @@ private fun TrackRow(
                 }
             )
         }
+    }
+    // The rating is his own, kept on the track, and clearing it puts the track back to unrated.
+    if (ratingOpen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { ratingOpen = false },
+            title = { Text("Rate this track") },
+            text = {
+                Column {
+                    Text(
+                        track.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        (1..5).forEach { stars ->
+                            TextButton(onClick = {
+                                onRate(stars)
+                                ratingOpen = false
+                            }) {
+                                Text(if (stars <= track.rating) "★" else "☆")
+                            }
+                        }
+                    }
+                    if (track.rating > 0) {
+                        TextButton(onClick = {
+                            onRate(0)
+                            ratingOpen = false
+                        }) { Text("Clear rating") }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { ratingOpen = false }) { Text("Close") }
+            }
+        )
     }
 }
 
