@@ -11,6 +11,9 @@ data class Track(
     val genre: String? = null,
     val dateAdded: Long = System.currentTimeMillis(),
     val isFavorite: Boolean = false,
+
+    /** His own rating, 0 for unrated and up to 5. Zero is the value for a track never rated. */
+    val rating: Int = 0,
     /**
      * Where the artist, title and album came from, when the app is showing something other than
      * what the scan read: "tag" for the file's own tag, "inferred" for a guess, "user" for a
