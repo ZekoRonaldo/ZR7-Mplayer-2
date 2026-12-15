@@ -1615,6 +1615,7 @@ class MainViewModel @Inject constructor(
             genre = genre,
             dateAdded = dateAdded,
             isFavorite = isFavorite,
+            rating = rating,
             relativePath = relativePath,
             artistSource = correctedArtist?.source,
             titleSource = correctedTitle?.source,
@@ -1692,6 +1693,22 @@ class MainViewModel @Inject constructor(
                 finished = true,
                 message = CoverFetch.summary(state.kept, state.done, stopped = true)
             )
+        }
+    }
+
+    /**
+     * Keeps his rating for one track.
+     *
+     * The list is updated in place as well as the row, so the stars change where he is looking
+     * without waiting for a rescan, and the database is the copy that survives a restart.
+     */
+    fun setRating(track: Track, stars: Int) {
+        val clamped = stars.coerceIn(0, 5)
+        viewModelScope.launch {
+            runCatching { trackRepository.setRating(track.id, clamped) }
+            _tracks.value = _tracks.value.map {
+                if (it.id == track.id) it.copy(rating = clamped) else it
+            }
         }
     }
 
