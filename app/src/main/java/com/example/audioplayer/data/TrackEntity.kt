@@ -33,5 +33,13 @@ data class TrackEntity(
      * looks like, so nothing has to be guessed for the tracks already in his library.
      */
     @ColumnInfo(defaultValue = "0") val playCount: Int = 0,
-    @ColumnInfo(defaultValue = "0") val lastPlayedAt: Long = 0
+    @ColumnInfo(defaultValue = "0") val lastPlayedAt: Long = 0,
+
+    /**
+     * His own rating for the track: 0 for unrated, up to 5.
+     *
+     * Zero is also what every row stored before ratings existed reads as, so an upgrade cannot
+     * make a track look rated, and nothing has to be guessed for the library he already has.
+     */
+    @ColumnInfo(defaultValue = "0") val rating: Int = 0
 )
