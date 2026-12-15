@@ -10,7 +10,10 @@ import com.example.audioplayer.data.FolderScope
 import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.AlbumEnricher
+import com.example.audioplayer.data.BookmarkRepository
+import com.example.audioplayer.data.CustomListRepository
 import com.example.audioplayer.data.LoudnessMeter
+import com.example.audioplayer.data.RadioStationRepository
 import com.example.audioplayer.data.LoudnessRepository
 import com.example.audioplayer.data.MetadataEnricher
 import com.example.audioplayer.data.MetadataOverrides
@@ -22,7 +25,17 @@ import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryNames
+import com.example.audioplayer.domain.BatchAdd
+import com.example.audioplayer.domain.Bookmark
+import com.example.audioplayer.domain.CoverFetch
+import com.example.audioplayer.domain.CoverFetchState
+import com.example.audioplayer.domain.CustomLists
+import com.example.audioplayer.domain.Duplicates
+import com.example.audioplayer.domain.LibraryBrowse
+import com.example.audioplayer.domain.Bookmarks
 import com.example.audioplayer.domain.Loudness
+import com.example.audioplayer.domain.RadioStation
+import com.example.audioplayer.domain.RadioStationRules
 import com.example.audioplayer.domain.SmartShuffle
 import com.example.audioplayer.domain.LibraryBackup
 import com.example.audioplayer.domain.LibrarySearch
@@ -208,11 +221,140 @@ class MainViewModel @Inject constructor(
         AlbumEnricher(context, metadataOverrides)
     }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
+
+    // The bulk cover pass: what it has done so far, and the job that lets it be stopped.
+    private val _coverFetch = MutableStateFlow<CoverFetchState?>(null)
+    val coverFetch: StateFlow<CoverFetchState?> = _coverFetch.asStateFlow()
+    private var coverFetchJob: Job? = null
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
     private val playlistCoverStore: PlaylistCoverStore by lazy { PlaylistCoverStore(context) }
     private val replayGainReader: ReplayGainReader by lazy { ReplayGainReader(context) }
 
     private val loudnessMeter: LoudnessMeter by lazy { LoudnessMeter(context) }
+
+    private val radioRepository: RadioStationRepository by lazy { RadioStationRepository(context) }
+
+    private val bookmarkRepository: BookmarkRepository by lazy { BookmarkRepository(context) }
+
+    private val customListRepository: CustomListRepository by lazy { CustomListRepository(context) }
+
+    private val _customLists = MutableStateFlow<List<CustomLists.CustomList>>(emptyList())
+    val customLists: StateFlow<List<CustomLists.CustomList>> = _customLists.asStateFlow()
+
+    private val _customListMessage = MutableStateFlow<String?>(null)
+    val customListMessage: StateFlow<String?> = _customListMessage.asStateFlow()
+
+    private val _radioStations = MutableStateFlow<List<RadioStation>>(emptyList())
+    val radioStations: StateFlow<List<RadioStation>> = _radioStations.asStateFlow()
+
+    private val _bookmarks = MutableStateFlow<List<Bookmark>>(emptyList())
+    val bookmarks: StateFlow<List<Bookmark>> = _bookmarks.asStateFlow()
+
+    private val _extraMessage = MutableStateFlow<String?>(null)
+    val extraMessage: StateFlow<String?> = _extraMessage.asStateFlow()
+
+    fun dismissExtraMessage() {
+        _extraMessage.value = null
+    }
+
+    fun loadRadioStations() {
+        viewModelScope.launch {
+            _radioStations.value = runCatching { radioRepository.all() }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Keeps a station, or says why the address cannot be one. */
+    fun addRadioStation(name: String, url: String) {
+        val station = RadioStationRules.create(name, url, java.util.UUID.randomUUID().toString())
+        if (station == null) {
+            _extraMessage.value =
+                "That is not an address the player can open. A stream starts with http:// or https://."
+            return
+        }
+        viewModelScope.launch {
+            runCatching { radioRepository.save(station) }
+            _radioStations.value = runCatching { radioRepository.all() }.getOrDefault(_radioStations.value)
+            _extraMessage.value = "Added " + station.name + "."
+        }
+    }
+
+    fun removeRadioStation(id: String) {
+        viewModelScope.launch {
+            runCatching { radioRepository.remove(id) }
+            _radioStations.value = runCatching { radioRepository.all() }.getOrDefault(_radioStations.value)
+        }
+    }
+
+    /**
+     * Plays a stream the way a track plays: it becomes one item in the queue, so the notification,
+     * the lock screen and the buttons act on it exactly as they do on a file.
+     */
+    fun playStream(station: RadioStation) {
+        val stream = Track(
+            id = station.id.hashCode().toLong(),
+            title = station.name,
+            artist = "Radio stream",
+            album = "Radio",
+            durationMs = 0,
+            filePath = station.url
+        )
+        exoPlayer.loadQueue(listOf(stream), 0, autoPlay = true)
+    }
+
+    fun loadBookmarks() {
+        viewModelScope.launch {
+            _bookmarks.value = runCatching { bookmarkRepository.all() }.getOrDefault(emptyList())
+        }
+    }
+
+    /** Keeps the place the player is at, unless it is the place already kept. */
+    fun addBookmarkAtCurrentPosition(label: String) {
+        val playing = exoPlayer.queue.value.getOrNull(exoPlayer.queueIndex.value)
+        if (playing == null) {
+            _extraMessage.value = "Nothing is playing, so there is no place to keep."
+            return
+        }
+        val position = exoPlayer.positionMs.value
+        if (Bookmarks.isSamePlace(_bookmarks.value, playing.filePath, position)) {
+            _extraMessage.value = "There is already a bookmark at " + Bookmarks.timeLabel(position) + "."
+            return
+        }
+        val bookmark = Bookmark(
+            id = java.util.UUID.randomUUID().toString(),
+            trackPath = playing.filePath,
+            positionMs = position,
+            label = label.trim(),
+            createdAt = System.currentTimeMillis()
+        )
+        viewModelScope.launch {
+            runCatching { bookmarkRepository.save(bookmark) }
+            _bookmarks.value = runCatching { bookmarkRepository.all() }.getOrDefault(_bookmarks.value)
+            _extraMessage.value = "Kept " + bookmark.displayLabel + " in " + playing.title + "."
+        }
+    }
+
+    fun removeBookmark(id: String) {
+        viewModelScope.launch {
+            runCatching { bookmarkRepository.remove(id) }
+            _bookmarks.value = runCatching { bookmarkRepository.all() }.getOrDefault(_bookmarks.value)
+        }
+    }
+
+    /** Goes back to a kept place, in the track it belongs to. */
+    fun jumpToBookmark(bookmark: Bookmark) {
+        val playing = exoPlayer.queue.value.getOrNull(exoPlayer.queueIndex.value)
+        if (playing != null && playing.filePath == bookmark.trackPath) {
+            exoPlayer.seekTo(bookmark.positionMs)
+            return
+        }
+        val library = _tracks.value.firstOrNull { it.filePath == bookmark.trackPath }
+        if (library == null) {
+            _extraMessage.value = "That track is not in the library any more."
+            return
+        }
+        exoPlayer.loadQueue(listOf(library), 0, autoPlay = true)
+        exoPlayer.seekTo(bookmark.positionMs)
+    }
 
     private val loudnessRepository: LoudnessRepository by lazy { LoudnessRepository(context) }
 
@@ -909,6 +1051,82 @@ class MainViewModel @Inject constructor(
     }
 
 
+    /**
+     * Puts several tracks into a playlist in one pass, in the order they were picked, and skips the
+     * ones already there instead of adding them twice.
+     */
+    fun addTracksToPlaylist(tracks: List<Track>, playlistId: Long) {
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val playlist = runCatching { playlistRepository.getPlaylistById(playlistId) }.getOrNull()
+            val name = playlist?.name ?: "the playlist"
+            val outcome = fillPlaylist(playlistId, tracks)
+            _playlistMessage.value = BatchAdd.message(outcome.added, outcome.skipped, name)
+        }
+    }
+
+    /** Creates a playlist named here and puts every picked track in it. */
+    fun createPlaylistAndAddAll(name: String, tracks: List<Track>) {
+        val wanted = name.trim()
+        if (wanted.isEmpty()) {
+            _playlistMessage.value = "A playlist needs a name"
+            return
+        }
+        if (tracks.isEmpty()) {
+            _playlistMessage.value = "Nothing is selected"
+            return
+        }
+        viewModelScope.launch {
+            val taken = _playlists.value.map { it.name }.toSet()
+            val finalName = LibraryBackup.freeName(wanted, taken)
+            val id = runCatching {
+                playlistRepository.insertPlaylist(
+                    PlaylistEntity(
+                        name = finalName,
+                        coverArtUri = null,
+                        createdAt = System.currentTimeMillis()
+                    )
+                )
+            }.getOrNull() ?: return@launch
+            val outcome = fillPlaylist(id, tracks)
+            _playlistMessage.value = BatchAdd.message(outcome.added, outcome.skipped, finalName)
+        }
+    }
+
+    /** Adds what is missing, keeps the order, and reports both counts. */
+    private suspend fun fillPlaylist(playlistId: Long, tracks: List<Track>): BatchAdd.Outcome {
+        val refs = runCatching { playlistRepository.getPlaylistTrackRefs(playlistId) }
+            .getOrDefault(emptyList())
+        val present = refs.map { it.trackId }.toMutableSet()
+        val positions = refs.map { it.position }.toMutableList()
+        var added = 0
+        var skipped = 0
+        tracks.forEach { track ->
+            if (!present.add(track.id)) {
+                skipped++
+                return@forEach
+            }
+            val position = PlaylistAdd.nextPosition(positions)
+            val stored = runCatching {
+                playlistRepository.insertPlaylistTrack(
+                    PlaylistTrackCrossRef(
+                        playlistId = playlistId,
+                        trackId = track.id,
+                        position = position
+                    )
+                )
+            }.isSuccess
+            if (stored) {
+                positions.add(position)
+                added++
+            } else {
+                present.remove(track.id)
+                skipped++
+            }
+        }
+        return BatchAdd.Outcome(added, skipped)
+    }
+
     /** Creates a playlist named here and puts the track in it. */
     fun createPlaylistAndAdd(name: String, track: Track) {
         val wanted = name.trim()
@@ -1408,6 +1626,7 @@ class MainViewModel @Inject constructor(
             genre = genre,
             dateAdded = dateAdded,
             isFavorite = isFavorite,
+            rating = rating,
             relativePath = relativePath,
             artistSource = correctedArtist?.source,
             titleSource = correctedTitle?.source,
@@ -1415,6 +1634,179 @@ class MainViewModel @Inject constructor(
         )
     }
 
+
+    /**
+     * Looks for a cover for every album that has none, one album at a time, in the background.
+     *
+     * The first cover the two sources offer for an album is kept, which is the same "best match"
+     * order the single-album search uses, so a bulk pass and a hand search agree. It runs while he
+     * keeps using the app and it can be stopped; what it kept stays either way.
+     */
+    fun fetchMissingCovers() {
+        if (coverFetchJob?.isActive == true) return
+        coverFetchJob = viewModelScope.launch {
+            val albums = runCatching {
+                LibraryBrowse.albums(_tracks.value).map {
+                    CoverFetch.Album(
+                        key = it.key,
+                        artist = it.artist,
+                        album = it.album,
+                        hasCover = it.coverUri != null
+                    )
+                }
+            }.getOrDefault(emptyList())
+            val missing = CoverFetch.missing(albums)
+            if (missing.isEmpty()) {
+                _coverFetch.value = CoverFetchState(0, 0, 0, true, CoverFetch.summary(0, 0, false))
+                return@launch
+            }
+            _coverFetch.value = CoverFetchState(0, missing.size, 0, false, null)
+            var kept = 0
+            var done = 0
+            // Stopping cancels this coroutine, which ends the loop at the next wait rather than
+            // needing a flag of its own.
+            for (album in missing) {
+                val lookup = runCatching {
+                    artworkRepository.suggestions(
+                        album.artist.ifBlank { null },
+                        album.album.ifBlank { null },
+                        album.key
+                    )
+                }.getOrNull()
+                val best = lookup?.candidates?.firstOrNull()
+                if (best != null) {
+                    val saved = runCatching {
+                        artworkRepository.choose(album.key, best, album.artist, album.album)
+                    }.getOrNull()
+                    if (saved != null) kept++
+                }
+                done++
+                _coverFetch.value = CoverFetchState(done, missing.size, kept, false, null)
+                // Two sources per album, so the pass waits a moment between them rather than
+                // firing a hundred requests as fast as the loop can go.
+                delay(120)
+            }
+            _coverFetch.value = CoverFetchState(
+                done = done,
+                total = missing.size,
+                kept = kept,
+                finished = true,
+                message = CoverFetch.summary(kept, done, stopped = done < missing.size)
+            )
+        }
+    }
+
+    /** Stops the bulk cover pass where it is. Covers already kept stay. */
+    fun stopCoverFetch() {
+        coverFetchJob?.cancel()
+        val state = _coverFetch.value
+        if (state != null && !state.finished) {
+            _coverFetch.value = state.copy(
+                finished = true,
+                message = CoverFetch.summary(state.kept, state.done, stopped = true)
+            )
+        }
+    }
+
+    /**
+     * Keeps his rating for one track.
+     *
+     * The list is updated in place as well as the row, so the stars change where he is looking
+     * without waiting for a rescan, and the database is the copy that survives a restart.
+     */
+    fun setRating(track: Track, stars: Int) {
+        val clamped = stars.coerceIn(0, 5)
+        viewModelScope.launch {
+            runCatching { trackRepository.setRating(track.id, clamped) }
+            _tracks.value = _tracks.value.map {
+                if (it.id == track.id) it.copy(rating = clamped) else it
+            }
+        }
+    }
+
+    private val _duplicateGroups = MutableStateFlow<List<Duplicates.Group>>(emptyList())
+    val duplicateGroups: StateFlow<List<Duplicates.Group>> = _duplicateGroups.asStateFlow()
+
+    private val _duplicateMessage = MutableStateFlow<String?>(null)
+    val duplicateMessage: StateFlow<String?> = _duplicateMessage.asStateFlow()
+
+    fun dismissDuplicateMessage() {
+        _duplicateMessage.value = null
+    }
+
+    /** Works out the groups from the library already in memory. Nothing is written. */
+    fun loadDuplicates() {
+        _duplicateGroups.value = Duplicates.groups(_tracks.value)
+    }
+
+    /**
+     * Takes one copy out of the library.
+     *
+     * The row goes and the playlist entries with it; the file is never touched, so a rescan finds
+     * it again. This only runs after he confirmed that one copy on the screen.
+     */
+    fun removeDuplicateFromLibrary(track: Track) {
+        viewModelScope.launch {
+            val removed = runCatching { trackRepository.deleteTrack(track.id) }.isSuccess
+            if (removed) {
+                _tracks.value = _tracks.value.filterNot { it.id == track.id }
+                _duplicateMessage.value =
+                    "Took " + track.title + " out of the library. The file is still on your phone."
+                loadDuplicates()
+            } else {
+                _duplicateMessage.value = "That copy could not be removed. Nothing changed."
+            }
+        }
+    }
+
+    fun dismissCustomListMessage() {
+        _customListMessage.value = null
+    }
+
+    fun loadCustomLists() {
+        viewModelScope.launch {
+            _customLists.value = runCatching { customListRepository.all() }.getOrDefault(emptyList())
+        }
+    }
+
+    /**
+     * Saves a list he built.
+     *
+     * The rules are checked first and the reason is said rather than saving a list that would never
+     * hold anything. Nothing about his tracks is written: a list only says how to read them.
+     */
+    fun saveCustomList(name: String, rules: List<CustomLists.Rule>, matchAll: Boolean) {
+        val problem = CustomLists.problem(name, rules)
+        if (problem != null) {
+            _customListMessage.value = problem
+            return
+        }
+        viewModelScope.launch {
+            val list = CustomLists.CustomList(
+                id = java.util.UUID.randomUUID().toString(),
+                name = name.trim(),
+                rules = rules,
+                matchAll = matchAll
+            )
+            val saved = runCatching { customListRepository.save(list) }.isSuccess
+            _customLists.value =
+                runCatching { customListRepository.all() }.getOrDefault(_customLists.value)
+            _customListMessage.value = if (saved) {
+                "Saved " + list.name + "."
+            } else {
+                "That list could not be saved."
+            }
+        }
+    }
+
+    /** Drops a list. The tracks it held are untouched, because it never held any. */
+    fun deleteCustomList(id: String) {
+        viewModelScope.launch {
+            runCatching { customListRepository.remove(id) }
+            _customLists.value =
+                runCatching { customListRepository.all() }.getOrDefault(_customLists.value)
+        }
+    }
 
     /** Keeps a suggested artist as it stands, so it stops being a suggestion. */
     fun keepSuggestedArtist(track: Track) {

@@ -27,6 +27,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -347,16 +348,30 @@ private fun FolderContents(
     viewModel: MainViewModel,
     unavailableIds: Set<Long>
 ) {
+    var filter by remember { mutableStateOf("") }
+    val shownChildren = folder.children.filter { LibrarySearch.matchesName(it.name, filter) }
+    val shownTracks = LibrarySearch.narrow(folder.tracks, filter)
+    Column(Modifier.fillMaxSize()) {
+    // A folder can hold more tracks than one screen shows. This narrows what is listed; playing a
+    // row still plays the whole folder, so next and previous stay inside it.
+    OutlinedTextField(
+        value = filter,
+        onValueChange = { filter = it },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        label = { Text("Search this folder") }
+    )
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxWidth().weight(1f),
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        items(folder.children, key = { it.path }) { child ->
+        items(shownChildren, key = { it.path }) { child ->
             FolderRow(child, onOpenFolder)
         }
-        if (folder.tracks.isNotEmpty()) {
-            items(folder.tracks, key = { "track-${it.id}" }) { track ->
+        if (shownTracks.isNotEmpty()) {
+            items(shownTracks, key = { "track-${it.id}" }) { track ->
                 TrackLine(
                     track = track,
                     unavailable = track.id in unavailableIds,
@@ -371,9 +386,13 @@ private fun FolderContents(
                 )
             }
         }
+        if (shownChildren.isEmpty() && shownTracks.isEmpty() && filter.isNotBlank()) {
+            item { EmptyLine("Nothing in this folder matches.") }
+        }
         if (folder.children.isEmpty() && folder.tracks.isEmpty()) {
             item { EmptyLine("This folder is empty.") }
         }
+    }
     }
 }
 

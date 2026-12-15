@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.audioplayer.domain.CoverFetch
 import com.example.audioplayer.domain.SmartShuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +60,11 @@ fun SettingsScreen(
     onSleepTimerClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
     onSelfCheckClick: () -> Unit = {},
-    onNamesClick: () -> Unit = {}
+    onNamesClick: () -> Unit = {},
+    onRadioClick: () -> Unit = {},
+    onBookmarksClick: () -> Unit = {},
+    onDuplicatesClick: () -> Unit = {},
+    onCustomListsClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -394,6 +399,107 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onHistoryClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open history")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Radio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "The stream addresses you keep. A station plays through the player like a track, " +
+                    "so the buttons, the notification and the lock screen work on it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onRadioClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Open radio")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Bookmarks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Places you kept in long tracks. A bookmark belongs to the file, so a rescan does " +
+                    "not lose it, and going back to one never changes anything.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onBookmarksClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Open bookmarks")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Albums with no cover of their own. The app looks for one, keeps the best match it " +
+                    "finds and leaves every album that already has a cover alone. It runs in the " +
+                    "background while you use the app, and you can stop it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            val coverState by viewModel.coverFetch.collectAsState()
+            val coverRunning = coverState?.finished == false
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = { viewModel.fetchMissingCovers() },
+                enabled = !coverRunning,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (coverRunning) "Looking for covers" else "Fetch missing covers")
+            }
+            if (coverRunning) {
+                TextButton(onClick = { viewModel.stopCoverFetch() }) { Text("Stop") }
+            }
+            val state = coverState
+            if (state != null) {
+                Text(
+                    state.message ?: CoverFetch.progressLabel(state.done, state.total),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Duplicates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "The same recording stored twice. Nothing is removed on its own: you see each " +
+                    "group, the app suggests which copy to keep, and a copy leaves the library " +
+                    "only when you confirm that one.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onDuplicatesClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Find duplicate tracks")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Your lists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Lists you write rules for, like rating is at least 4 and the genre contains rock. " +
+                    "A list reads the rules against your library every time you open it, so it is " +
+                    "always current and it never changes a track.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onCustomListsClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Build a list")
             }
         }
 

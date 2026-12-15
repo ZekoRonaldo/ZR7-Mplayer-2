@@ -28,6 +28,11 @@ object SmartPlaylists {
             "Never played",
             "Everything you have not played yet, in alphabetical order."
         ),
+        TOP_RATED(
+            "top_rated",
+            "Highest rated",
+            "The tracks you rated, best first. Nothing here until you rate something."
+        ),
         BY_ARTIST(
             "by_artist",
             "By artist",
@@ -44,6 +49,7 @@ object SmartPlaylists {
         Kind.MOST_PLAYED -> mostPlayed(tracks)
         Kind.RECENTLY_ADDED -> recentlyAdded(tracks)
         Kind.NEVER_PLAYED -> neverPlayed(tracks)
+        Kind.TOP_RATED -> topRated(tracks)
         Kind.BY_ARTIST -> emptyList()
     }
 
@@ -71,6 +77,17 @@ object SmartPlaylists {
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
             .take(limit)
 
+    /** The tracks he rated, best first, with the unrated ones left out. */
+    fun topRated(tracks: List<Track>, limit: Int = LIMIT): List<Track> =
+        tracks
+            .filter { it.rating > 0 }
+            .sortedWith(
+                compareByDescending<Track> { it.rating }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
+            )
+            .take(limit)
+
     /** What the list says when it has nothing in it, or null when there is something to show. */
     fun emptyMessage(kind: Kind, total: Int, shown: Int): String? {
         if (shown > 0) return null
@@ -82,6 +99,7 @@ object SmartPlaylists {
             } else {
                 "Every track in your library has been played at least once."
             }
+            Kind.TOP_RATED -> "Nothing rated yet. Rate a track from its menu and it appears here."
             Kind.BY_ARTIST -> if (total == 0) "No tracks in the library yet." else null
         }
     }

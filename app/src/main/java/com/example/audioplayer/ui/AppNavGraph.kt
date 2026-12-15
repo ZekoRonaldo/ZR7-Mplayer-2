@@ -50,6 +50,10 @@ object Screens {
     const val Names = "names"
     const val SmartPlaylist = "smart_playlist"
     const val BrowseTarget = "browse_target"
+    const val Radio = "radio"
+    const val Bookmarks = "bookmarks"
+    const val Duplicates = "duplicates"
+    const val CustomLists = "custom_lists"
 }
 
 @Composable
@@ -172,8 +176,24 @@ fun AppNavGraph() {
                     onSleepTimerClick = { navController.navigate(Screens.SleepTimer) },
                     onHistoryClick = { navController.navigateTo(Screens.History) },
                     onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) },
-                    onNamesClick = { navController.navigateTo(Screens.Names) }
+                    onNamesClick = { navController.navigateTo(Screens.Names) },
+                    onRadioClick = { navController.navigateTo(Screens.Radio) },
+                    onBookmarksClick = { navController.navigateTo(Screens.Bookmarks) },
+                    onDuplicatesClick = { navController.navigateTo(Screens.Duplicates) },
+                    onCustomListsClick = { navController.navigateTo(Screens.CustomLists) }
                 )
+            }
+            composable(Screens.Radio) {
+                RadioScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.Bookmarks) {
+                BookmarksScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.Duplicates) {
+                DuplicateScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.CustomLists) {
+                CustomListScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
             composable(Screens.Browse) {

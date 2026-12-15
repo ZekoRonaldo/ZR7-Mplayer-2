@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
+import com.example.audioplayer.domain.LibrarySearch
 import com.example.audioplayer.domain.Track
 
 
@@ -60,6 +61,7 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
     val libraryTracks by viewModel.tracks.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     var showLibrary by remember { mutableStateOf(false) }
+    var filter by remember { mutableStateOf("") }
     var nameDraft by remember { mutableStateOf("") }
     var nameLoaded by remember { mutableStateOf(false) }
 
@@ -169,6 +171,26 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
         Spacer(Modifier.height(16.dp))
         SectionLabel(if (tracks.isEmpty()) "TRACKS" else "TRACKS · ${tracks.size}")
 
+        // A playlist can be long enough that finding one track in it is a scroll. This narrows the
+        // list he is looking at, in the same order, and it never changes the playlist itself.
+        if (tracks.isNotEmpty()) {
+            OutlinedTextField(
+                value = filter,
+                onValueChange = { filter = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                singleLine = true,
+                shape = RoundedCornerShape(editorialRadius(16.dp)),
+                label = { Text("Search this playlist") },
+                trailingIcon = {
+                    if (filter.isNotEmpty()) {
+                        IconButton(onClick = { filter = "" }) {
+                            Text("Clear", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            )
+        }
+
         if (tracks.isEmpty() && !showLibrary) {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -179,12 +201,23 @@ fun PlaylistDetailScreen(playlistId: Long, viewModel: MainViewModel) {
             )
         }
 
+        val shownTracks = LibrarySearch.narrow(tracks, filter)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            items(tracks, key = { "playlist-${it.id}" }) { track ->
+            if (shownTracks.isEmpty() && filter.isNotBlank()) {
+                item {
+                    Text(
+                        "Nothing in this playlist matches.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                    )
+                }
+            }
+            items(shownTracks, key = { "playlist-${it.id}" }) { track ->
                 val position = tracks.indexOf(track)
                 PlaylistTrackRow(
                     track = track,

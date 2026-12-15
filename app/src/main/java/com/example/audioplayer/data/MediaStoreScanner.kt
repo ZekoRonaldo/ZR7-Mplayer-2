@@ -356,7 +356,7 @@ object LibraryMergePolicy {
 
         val toInsert = scannedByPath.values.map { fresh ->
             existingByPath[fresh.filePath]?.let { stored ->
-                fresh.copy(id = stored.id, isFavorite = stored.isFavorite)
+                fresh.copy(id = stored.id, isFavorite = stored.isFavorite, rating = stored.rating)
             } ?: fresh
         }
 

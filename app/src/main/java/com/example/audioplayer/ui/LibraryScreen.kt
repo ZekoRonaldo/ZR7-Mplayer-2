@@ -13,8 +13,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlaylistPlay
@@ -43,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -76,7 +81,11 @@ fun LibraryScreen(
     val searchResults by viewModel.searchResults.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
-    var addTarget by remember { mutableStateOf<com.example.audioplayer.domain.Track?>(null) }
+    var addTargets by remember { mutableStateOf<List<com.example.audioplayer.domain.Track>?>(null) }
+    // Picking several rows at once: a long press starts it, a tap adds or drops one, and the
+    // bar above the list does the one thing it is for.
+    var selecting by remember { mutableStateOf(false) }
+    val selectedIds = remember { mutableStateListOf<Long>() }
     var newPlaylistName by remember { mutableStateOf("") }
     var reviewingMissing by remember { mutableStateOf(false) }
     val favouritesOnly by viewModel.favouritesOnly.collectAsState()
@@ -233,6 +242,27 @@ fun LibraryScreen(
                 }
 
 
+                if (selecting) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (selectedIds.size == 1) "1 selected" else selectedIds.size.toString() + " selected",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { addTargets = tracks.filter { it.id in selectedIds } },
+                            enabled = selectedIds.isNotEmpty()
+                        ) { Text("Add to playlist") }
+                        TextButton(onClick = {
+                            selecting = false
+                            selectedIds.clear()
+                        }) { Text("Cancel") }
+                    }
+                }
+
                 // Which of the four states the screen is in, so the change from the loading rows
                 // to the list changes over instead of cutting.
                 val libraryState = when {
@@ -320,16 +350,29 @@ fun LibraryScreen(
                                     track = track,
                                     isPlaying = track.id == playingTrackId,
                                     unavailable = track.id in unavailableIds,
+                                    selected = track.id in selectedIds,
+                                    selectionActive = selecting,
                                     onClick = {
-                                        if (track.id in unavailableIds) {
+                                        if (selecting) {
+                                            if (track.id in selectedIds) {
+                                                selectedIds.remove(track.id)
+                                            } else {
+                                                selectedIds.add(track.id)
+                                            }
+                                        } else if (track.id in unavailableIds) {
                                             viewModel.locateTrack(track)
                                         } else {
                                             viewModel.playTrack(track)
                                         }
                                     },
+                                    onLongClick = {
+                                        selecting = true
+                                        if (track.id !in selectedIds) selectedIds.add(track.id)
+                                    },
                                     onToggleFavourite = { viewModel.toggleFavourite(track) },
                                     onPlayNext = { viewModel.playNext(track) },
-                                    onAddToPlaylist = { addTarget = track },
+                                    onAddToPlaylist = { addTargets = listOf(track) },
+                                    onRate = { stars -> viewModel.setRating(track, stars) },
                                     onLocate = { viewModel.locateTrack(track) }
                                 )
                             }
@@ -337,14 +380,22 @@ fun LibraryScreen(
                     }
                 }
             }
-            val target = addTarget
-            if (target != null) {
+            val targets = addTargets
+            if (targets != null && targets.isNotEmpty()) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = {
-                        addTarget = null
+                        addTargets = null
                         viewModel.dismissPlaylistMessage()
                     },
-                    title = { Text("Add to playlist") },
+                    title = {
+                        Text(
+                            if (targets.size == 1) {
+                                "Add to playlist"
+                            } else {
+                                "Add " + targets.size + " to a playlist"
+                            }
+                        )
+                    },
                     text = {
                         Column {
                             if (playlists.isEmpty()) {
@@ -356,7 +407,9 @@ fun LibraryScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     modifier = Modifier.fillMaxWidth()
                                         .clickable {
-                                            viewModel.addToPlaylist(target, playlist.id)
+                                            viewModel.addTracksToPlaylist(targets, playlist.id)
+                                            selecting = false
+                                            selectedIds.clear()
                                         }
                                         .padding(vertical = 10.dp)
                                 )
@@ -380,13 +433,15 @@ fun LibraryScreen(
                     },
                     confirmButton = {
                         TextButton(onClick = {
-                            viewModel.createPlaylistAndAdd(newPlaylistName, target)
+                            viewModel.createPlaylistAndAddAll(newPlaylistName, targets)
+                            selecting = false
+                            selectedIds.clear()
                             newPlaylistName = ""
                         }) { Text("Create and add") }
                     },
                     dismissButton = {
                         TextButton(onClick = {
-                            addTarget = null
+                            addTargets = null
                             viewModel.dismissPlaylistMessage()
                         }) { Text("Close") }
                     }
@@ -453,18 +508,24 @@ private fun LibraryHeader(
  * The track loaded in the player is tinted and its title takes the accent colour, so the list shows
  * where the queue is without a second control.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TrackRow(
     track: Track,
     isPlaying: Boolean,
     unavailable: Boolean,
+    selected: Boolean,
+    selectionActive: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onToggleFavourite: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToPlaylist: () -> Unit,
-    onLocate: () -> Unit
+    onLocate: () -> Unit,
+    onRate: (Int) -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var ratingOpen by remember { mutableStateOf(false) }
     // The row that is playing eases its marker and its tint in and out, instead of appearing in one
     // frame. Both are state driven, so moving the playhead twice in a row starts from where the
     // last change had got to. With the system's animations off the duration is zero and the row
@@ -492,7 +553,7 @@ private fun TrackRow(
             .playingMark(mark)
             .clip(RoundedCornerShape(editorialRadius(16.dp)))
             .background(tint)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -538,7 +599,11 @@ private fun TrackRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "${track.artist} · ${track.album}",
+                if (track.rating > 0) {
+                    "${track.artist} · ${track.album} · " + "★".repeat(track.rating)
+                } else {
+                    "${track.artist} · ${track.album}"
+                },
                 style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted,
                 maxLines = 1,
@@ -546,6 +611,14 @@ private fun TrackRow(
                 modifier = Modifier.padding(top = 2.dp)
             )
             if (unavailable) MissingFileMark()
+        }
+        if (selectionActive) {
+            Icon(
+                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                contentDescription = if (selected) "Picked" else "Not picked",
+                tint = if (selected) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.width(4.dp))
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {
@@ -572,6 +645,13 @@ private fun TrackRow(
                         onAddToPlaylist()
                     }
                 )
+                DropdownMenuItem(
+                    text = { Text(if (track.rating > 0) "Rating: " + track.rating + " of 5" else "Rate this track") },
+                    onClick = {
+                        menuOpen = false
+                        ratingOpen = true
+                    }
+                )
             }
         }
         IconButton(onClick = onToggleFavourite) {
@@ -585,6 +665,42 @@ private fun TrackRow(
                 }
             )
         }
+    }
+    // The rating is his own, kept on the track, and clearing it puts the track back to unrated.
+    if (ratingOpen) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { ratingOpen = false },
+            title = { Text("Rate this track") },
+            text = {
+                Column {
+                    Text(
+                        track.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        (1..5).forEach { stars ->
+                            TextButton(onClick = {
+                                onRate(stars)
+                                ratingOpen = false
+                            }) {
+                                Text(if (stars <= track.rating) "★" else "☆")
+                            }
+                        }
+                    }
+                    if (track.rating > 0) {
+                        TextButton(onClick = {
+                            onRate(0)
+                            ratingOpen = false
+                        }) { Text("Clear rating") }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { ratingOpen = false }) { Text("Close") }
+            }
+        )
     }
 }
 

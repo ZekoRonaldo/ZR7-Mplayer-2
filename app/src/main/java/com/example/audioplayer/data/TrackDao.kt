@@ -38,6 +38,10 @@ interface TrackDao {
     @Query("UPDATE tracks SET isFavorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: Long, favorite: Boolean)
 
+    /** Keeps his rating for one track, 0 for unrated. */
+    @Query("UPDATE tracks SET rating = :rating WHERE id = :id")
+    suspend fun setRating(id: Long, rating: Int)
+
     @Query("SELECT * FROM tracks WHERE isFavorite = 1 ORDER BY dateAdded DESC")
     fun getFavoriteTracks(): Flow<List<TrackEntity>>
 

@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -18,16 +19,21 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.audioplayer.domain.LibrarySearch
 
 /**
  * What is queued, in order, and the three things he can do to it: move it up, move it down, drop it.
@@ -39,6 +45,7 @@ import androidx.compose.ui.unit.dp
 fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val queue by viewModel.queue.collectAsState()
     val queueIndex by viewModel.queueIndex.collectAsState()
+    var filter by remember { mutableStateOf("") }
 
     Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
         Column(Modifier.fillMaxSize()) {
@@ -57,12 +64,33 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             } else {
+                // The queue is the order he built, so a search here only narrows what is shown:
+                // moving a row still moves it in the real queue, at its real position.
+                OutlinedTextField(
+                    value = filter,
+                    onValueChange = { filter = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    label = { Text("Search the queue") }
+                )
+                val shown = queue.withIndex().filter { LibrarySearch.matches(it.value, filter) }
+                if (shown.isEmpty()) {
+                    Text(
+                        "Nothing in the queue matches.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    itemsIndexed(queue, key = { index, track -> "$index-${track.id}" }) { index, track ->
+                    items(shown, key = { "queue-${it.index}-${it.value.id}" }) { entry ->
+                        val index = entry.index
+                        val track = entry.value
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
