@@ -12,7 +12,7 @@ data class RadioStation(
     val name: String,
     val url: String
 ) {
-    val isPlayable: Boolean get() = RadioStation.isStreamUrl(url)
+    val isPlayable: Boolean get() = RadioStationRules.isStreamUrl(url)
 }
 
 object RadioStationRules {
