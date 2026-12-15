@@ -50,6 +50,8 @@ object Screens {
     const val Names = "names"
     const val SmartPlaylist = "smart_playlist"
     const val BrowseTarget = "browse_target"
+    const val Radio = "radio"
+    const val Bookmarks = "bookmarks"
 }
 
 @Composable
@@ -172,8 +174,16 @@ fun AppNavGraph() {
                     onSleepTimerClick = { navController.navigate(Screens.SleepTimer) },
                     onHistoryClick = { navController.navigateTo(Screens.History) },
                     onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) },
-                    onNamesClick = { navController.navigateTo(Screens.Names) }
+                    onNamesClick = { navController.navigateTo(Screens.Names) },
+                    onRadioClick = { navController.navigateTo(Screens.Radio) },
+                    onBookmarksClick = { navController.navigateTo(Screens.Bookmarks) }
                 )
+            }
+            composable(Screens.Radio) {
+                RadioScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.Bookmarks) {
+                BookmarksScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
             composable(Screens.Browse) {
