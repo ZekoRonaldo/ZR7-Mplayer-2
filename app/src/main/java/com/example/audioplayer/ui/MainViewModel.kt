@@ -11,6 +11,7 @@ import com.example.audioplayer.data.FolderState
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.AlbumEnricher
 import com.example.audioplayer.data.BookmarkRepository
+import com.example.audioplayer.data.CustomListRepository
 import com.example.audioplayer.data.LoudnessMeter
 import com.example.audioplayer.data.RadioStationRepository
 import com.example.audioplayer.data.LoudnessRepository
@@ -28,6 +29,7 @@ import com.example.audioplayer.domain.BatchAdd
 import com.example.audioplayer.domain.Bookmark
 import com.example.audioplayer.domain.CoverFetch
 import com.example.audioplayer.domain.CoverFetchState
+import com.example.audioplayer.domain.CustomLists
 import com.example.audioplayer.domain.Duplicates
 import com.example.audioplayer.domain.LibraryBrowse
 import com.example.audioplayer.domain.Bookmarks
@@ -233,6 +235,14 @@ class MainViewModel @Inject constructor(
     private val radioRepository: RadioStationRepository by lazy { RadioStationRepository(context) }
 
     private val bookmarkRepository: BookmarkRepository by lazy { BookmarkRepository(context) }
+
+    private val customListRepository: CustomListRepository by lazy { CustomListRepository(context) }
+
+    private val _customLists = MutableStateFlow<List<CustomLists.CustomList>>(emptyList())
+    val customLists: StateFlow<List<CustomLists.CustomList>> = _customLists.asStateFlow()
+
+    private val _customListMessage = MutableStateFlow<String?>(null)
+    val customListMessage: StateFlow<String?> = _customListMessage.asStateFlow()
 
     private val _radioStations = MutableStateFlow<List<RadioStation>>(emptyList())
     val radioStations: StateFlow<List<RadioStation>> = _radioStations.asStateFlow()
@@ -1745,6 +1755,55 @@ class MainViewModel @Inject constructor(
             } else {
                 _duplicateMessage.value = "That copy could not be removed. Nothing changed."
             }
+        }
+    }
+
+    fun dismissCustomListMessage() {
+        _customListMessage.value = null
+    }
+
+    fun loadCustomLists() {
+        viewModelScope.launch {
+            _customLists.value = runCatching { customListRepository.all() }.getOrDefault(emptyList())
+        }
+    }
+
+    /**
+     * Saves a list he built.
+     *
+     * The rules are checked first and the reason is said rather than saving a list that would never
+     * hold anything. Nothing about his tracks is written: a list only says how to read them.
+     */
+    fun saveCustomList(name: String, rules: List<CustomLists.Rule>, matchAll: Boolean) {
+        val problem = CustomLists.problem(name, rules)
+        if (problem != null) {
+            _customListMessage.value = problem
+            return
+        }
+        viewModelScope.launch {
+            val list = CustomLists.CustomList(
+                id = java.util.UUID.randomUUID().toString(),
+                name = name.trim(),
+                rules = rules,
+                matchAll = matchAll
+            )
+            val saved = runCatching { customListRepository.save(list) }.isSuccess
+            _customLists.value =
+                runCatching { customListRepository.all() }.getOrDefault(_customLists.value)
+            _customListMessage.value = if (saved) {
+                "Saved " + list.name + "."
+            } else {
+                "That list could not be saved."
+            }
+        }
+    }
+
+    /** Drops a list. The tracks it held are untouched, because it never held any. */
+    fun deleteCustomList(id: String) {
+        viewModelScope.launch {
+            runCatching { customListRepository.remove(id) }
+            _customLists.value =
+                runCatching { customListRepository.all() }.getOrDefault(_customLists.value)
         }
     }
 
