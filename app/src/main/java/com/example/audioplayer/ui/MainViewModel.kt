@@ -28,6 +28,7 @@ import com.example.audioplayer.domain.BatchAdd
 import com.example.audioplayer.domain.Bookmark
 import com.example.audioplayer.domain.CoverFetch
 import com.example.audioplayer.domain.CoverFetchState
+import com.example.audioplayer.domain.Duplicates
 import com.example.audioplayer.domain.LibraryBrowse
 import com.example.audioplayer.domain.Bookmarks
 import com.example.audioplayer.domain.Loudness
@@ -1708,6 +1709,41 @@ class MainViewModel @Inject constructor(
             runCatching { trackRepository.setRating(track.id, clamped) }
             _tracks.value = _tracks.value.map {
                 if (it.id == track.id) it.copy(rating = clamped) else it
+            }
+        }
+    }
+
+    private val _duplicateGroups = MutableStateFlow<List<Duplicates.Group>>(emptyList())
+    val duplicateGroups: StateFlow<List<Duplicates.Group>> = _duplicateGroups.asStateFlow()
+
+    private val _duplicateMessage = MutableStateFlow<String?>(null)
+    val duplicateMessage: StateFlow<String?> = _duplicateMessage.asStateFlow()
+
+    fun dismissDuplicateMessage() {
+        _duplicateMessage.value = null
+    }
+
+    /** Works out the groups from the library already in memory. Nothing is written. */
+    fun loadDuplicates() {
+        _duplicateGroups.value = Duplicates.groups(_tracks.value)
+    }
+
+    /**
+     * Takes one copy out of the library.
+     *
+     * The row goes and the playlist entries with it; the file is never touched, so a rescan finds
+     * it again. This only runs after he confirmed that one copy on the screen.
+     */
+    fun removeDuplicateFromLibrary(track: Track) {
+        viewModelScope.launch {
+            val removed = runCatching { trackRepository.deleteTrack(track.id) }.isSuccess
+            if (removed) {
+                _tracks.value = _tracks.value.filterNot { it.id == track.id }
+                _duplicateMessage.value =
+                    "Took " + track.title + " out of the library. The file is still on your phone."
+                loadDuplicates()
+            } else {
+                _duplicateMessage.value = "That copy could not be removed. Nothing changed."
             }
         }
     }
