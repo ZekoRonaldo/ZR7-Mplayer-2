@@ -63,7 +63,8 @@ fun SettingsScreen(
     onNamesClick: () -> Unit = {},
     onRadioClick: () -> Unit = {},
     onBookmarksClick: () -> Unit = {},
-    onDuplicatesClick: () -> Unit = {}
+    onDuplicatesClick: () -> Unit = {},
+    onCustomListsClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -482,6 +483,23 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onDuplicatesClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Find duplicate tracks")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Your lists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Lists you write rules for, like rating is at least 4 and the genre contains rock. " +
+                    "A list reads the rules against your library every time you open it, so it is " +
+                    "always current and it never changes a track.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onCustomListsClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Build a list")
             }
         }
 
