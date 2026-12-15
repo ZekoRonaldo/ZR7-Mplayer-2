@@ -24,6 +24,7 @@ import com.example.audioplayer.data.BackupRepository
 import com.example.audioplayer.domain.ArtworkKey
 import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryNames
+import com.example.audioplayer.domain.BatchAdd
 import com.example.audioplayer.domain.Bookmark
 import com.example.audioplayer.domain.Bookmarks
 import com.example.audioplayer.domain.Loudness
@@ -1030,6 +1031,82 @@ class MainViewModel @Inject constructor(
         }
     }
 
+
+    /**
+     * Puts several tracks into a playlist in one pass, in the order they were picked, and skips the
+     * ones already there instead of adding them twice.
+     */
+    fun addTracksToPlaylist(tracks: List<Track>, playlistId: Long) {
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val playlist = runCatching { playlistRepository.getPlaylistById(playlistId) }.getOrNull()
+            val name = playlist?.name ?: "the playlist"
+            val outcome = fillPlaylist(playlistId, tracks)
+            _playlistMessage.value = BatchAdd.message(outcome.added, outcome.skipped, name)
+        }
+    }
+
+    /** Creates a playlist named here and puts every picked track in it. */
+    fun createPlaylistAndAddAll(name: String, tracks: List<Track>) {
+        val wanted = name.trim()
+        if (wanted.isEmpty()) {
+            _playlistMessage.value = "A playlist needs a name"
+            return
+        }
+        if (tracks.isEmpty()) {
+            _playlistMessage.value = "Nothing is selected"
+            return
+        }
+        viewModelScope.launch {
+            val taken = _playlists.value.map { it.name }.toSet()
+            val finalName = LibraryBackup.freeName(wanted, taken)
+            val id = runCatching {
+                playlistRepository.insertPlaylist(
+                    PlaylistEntity(
+                        name = finalName,
+                        coverArtUri = null,
+                        createdAt = System.currentTimeMillis()
+                    )
+                )
+            }.getOrNull() ?: return@launch
+            val outcome = fillPlaylist(id, tracks)
+            _playlistMessage.value = BatchAdd.message(outcome.added, outcome.skipped, finalName)
+        }
+    }
+
+    /** Adds what is missing, keeps the order, and reports both counts. */
+    private suspend fun fillPlaylist(playlistId: Long, tracks: List<Track>): BatchAdd.Outcome {
+        val refs = runCatching { playlistRepository.getPlaylistTrackRefs(playlistId) }
+            .getOrDefault(emptyList())
+        val present = refs.map { it.trackId }.toMutableSet()
+        val positions = refs.map { it.position }.toMutableList()
+        var added = 0
+        var skipped = 0
+        tracks.forEach { track ->
+            if (!present.add(track.id)) {
+                skipped++
+                return@forEach
+            }
+            val position = PlaylistAdd.nextPosition(positions)
+            val stored = runCatching {
+                playlistRepository.insertPlaylistTrack(
+                    PlaylistTrackCrossRef(
+                        playlistId = playlistId,
+                        trackId = track.id,
+                        position = position
+                    )
+                )
+            }.isSuccess
+            if (stored) {
+                positions.add(position)
+                added++
+            } else {
+                present.remove(track.id)
+                skipped++
+            }
+        }
+        return BatchAdd.Outcome(added, skipped)
+    }
 
     /** Creates a playlist named here and puts the track in it. */
     fun createPlaylistAndAdd(name: String, track: Track) {
