@@ -1663,8 +1663,9 @@ class MainViewModel @Inject constructor(
             _coverFetch.value = CoverFetchState(0, missing.size, 0, false, null)
             var kept = 0
             var done = 0
+            // Stopping cancels this coroutine, which ends the loop at the next wait rather than
+            // needing a flag of its own.
             for (album in missing) {
-                if (!isActive) break
                 val lookup = runCatching {
                     artworkRepository.suggestions(
                         album.artist.ifBlank { null },
