@@ -59,7 +59,9 @@ fun SettingsScreen(
     onSleepTimerClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
     onSelfCheckClick: () -> Unit = {},
-    onNamesClick: () -> Unit = {}
+    onNamesClick: () -> Unit = {},
+    onRadioClick: () -> Unit = {},
+    onBookmarksClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -394,6 +396,38 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onHistoryClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open history")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Radio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "The stream addresses you keep. A station plays through the player like a track, " +
+                    "so the buttons, the notification and the lock screen work on it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onRadioClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Open radio")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Bookmarks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Places you kept in long tracks. A bookmark belongs to the file, so a rescan does " +
+                    "not lose it, and going back to one never changes anything.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onBookmarksClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Open bookmarks")
             }
         }
 
