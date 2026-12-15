@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import com.example.audioplayer.domain.CoverFetch
 import com.example.audioplayer.domain.SmartShuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -428,6 +429,41 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onBookmarksClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open bookmarks")
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Albums with no cover of their own. The app looks for one, keeps the best match it " +
+                    "finds and leaves every album that already has a cover alone. It runs in the " +
+                    "background while you use the app, and you can stop it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            val coverState by viewModel.coverFetch.collectAsState()
+            val coverRunning = coverState?.finished == false
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = { viewModel.fetchMissingCovers() },
+                enabled = !coverRunning,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (coverRunning) "Looking for covers" else "Fetch missing covers")
+            }
+            if (coverRunning) {
+                TextButton(onClick = { viewModel.stopCoverFetch() }) { Text("Stop") }
+            }
+            val state = coverState
+            if (state != null) {
+                Text(
+                    state.message ?: CoverFetch.progressLabel(state.done, state.total),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
 
