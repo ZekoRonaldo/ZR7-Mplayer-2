@@ -62,7 +62,8 @@ fun SettingsScreen(
     onSelfCheckClick: () -> Unit = {},
     onNamesClick: () -> Unit = {},
     onRadioClick: () -> Unit = {},
-    onBookmarksClick: () -> Unit = {}
+    onBookmarksClick: () -> Unit = {},
+    onDuplicatesClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -464,6 +465,23 @@ fun SettingsScreen(
                     color = ZR7Theme.tokens.textMuted,
                     modifier = Modifier.padding(top = 6.dp)
                 )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        SettingsCard {
+            Text("Duplicates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "The same recording stored twice. Nothing is removed on its own: you see each " +
+                    "group, the app suggests which copy to keep, and a copy leaves the library " +
+                    "only when you confirm that one.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onDuplicatesClick, modifier = Modifier.fillMaxWidth()) {
+                Text("Find duplicate tracks")
             }
         }
 
