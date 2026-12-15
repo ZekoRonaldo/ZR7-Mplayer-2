@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,6 +42,7 @@ import com.example.audioplayer.domain.CustomLists
  * is stored about the tracks themselves: opening a list reads the rules against the library as it
  * is now, so a list is always current and never needs rebuilding.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomListScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val lists by viewModel.customLists.collectAsState()
