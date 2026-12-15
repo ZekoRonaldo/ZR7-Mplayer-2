@@ -11,6 +11,7 @@ import com.example.audioplayer.data.MIGRATION_2_3
 import com.example.audioplayer.data.MIGRATION_3_4
 import com.example.audioplayer.data.MIGRATION_4_5
 import com.example.audioplayer.data.MIGRATION_5_6
+import com.example.audioplayer.data.MIGRATION_6_7
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -52,7 +53,10 @@ class DatabaseMigrationTest {
 
     private fun openWithMigrations(): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(
+                MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6,
+                MIGRATION_6_7
+            )
             .allowMainThreadQueries()
             .build()
 
@@ -157,6 +161,9 @@ class DatabaseMigrationTest {
             assertEquals("", track.relativePath)
             assertEquals(0, track.playCount)
             assertEquals(0L, track.lastPlayedAt)
+            // Ratings arrived with version 7, so an old track is unrated rather than rated zero
+            // by accident.
+            assertEquals(0, track.rating)
 
             val playlists = database.playlistDao().getAllPlaylists().first()
             assertEquals(1, playlists.size)
