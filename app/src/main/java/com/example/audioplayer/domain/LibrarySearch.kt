@@ -75,6 +75,32 @@ object LibrarySearch {
         return Results(matchedTracks, matchedAlbums, matchedArtists, matchedFolders, matchedPlaylists)
     }
 
+    /**
+     * The same matching, applied to a list that is already on screen: a playlist, the queue, the
+     * tracks of one folder. An empty query returns the list untouched, and the order never changes,
+     * because the list he is looking at already has the order he wants.
+     */
+    fun narrow(tracks: List<Track>, query: String): List<Track> {
+        val wanted = normalize(query)
+        if (wanted.isEmpty()) return tracks
+        return tracks.filter { matchesTrack(it, wanted) }
+    }
+
+    /** Whether one track matches, for a list that decides row by row and keeps its own order. */
+    fun matches(track: Track, query: String): Boolean {
+        val wanted = normalize(query)
+        return wanted.isEmpty() || matchesTrack(track, wanted)
+    }
+
+    /** Whether a folder's own name matches, so searching inside a folder narrows its children too. */
+    fun matchesName(name: String, query: String): Boolean {
+        val wanted = normalize(query)
+        return wanted.isEmpty() || contains(name, wanted)
+    }
+
+    private fun matchesTrack(track: Track, wanted: String): Boolean =
+        contains(track.title, wanted) || contains(track.artist, wanted) || contains(track.album, wanted)
+
     /** Every folder in the tree, so a folder two levels down is found by its own name. */
     fun allFolders(nodes: List<LibraryBrowse.FolderNode>): List<LibraryBrowse.FolderNode> =
         nodes.flatMap { node -> listOf(node) + allFolders(node.children) }
