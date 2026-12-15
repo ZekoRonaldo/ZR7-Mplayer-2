@@ -52,6 +52,7 @@ object Screens {
     const val BrowseTarget = "browse_target"
     const val Radio = "radio"
     const val Bookmarks = "bookmarks"
+    const val Duplicates = "duplicates"
 }
 
 @Composable
@@ -176,7 +177,8 @@ fun AppNavGraph() {
                     onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) },
                     onNamesClick = { navController.navigateTo(Screens.Names) },
                     onRadioClick = { navController.navigateTo(Screens.Radio) },
-                    onBookmarksClick = { navController.navigateTo(Screens.Bookmarks) }
+                    onBookmarksClick = { navController.navigateTo(Screens.Bookmarks) },
+                    onDuplicatesClick = { navController.navigateTo(Screens.Duplicates) }
                 )
             }
             composable(Screens.Radio) {
@@ -184,6 +186,9 @@ fun AppNavGraph() {
             }
             composable(Screens.Bookmarks) {
                 BookmarksScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.Duplicates) {
+                DuplicateScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.SleepTimer) { SleepTimerScreen() }
             composable(Screens.Browse) {
