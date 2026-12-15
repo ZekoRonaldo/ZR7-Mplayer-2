@@ -26,6 +26,9 @@ import com.example.audioplayer.domain.CoverSearch
 import com.example.audioplayer.domain.LibraryNames
 import com.example.audioplayer.domain.BatchAdd
 import com.example.audioplayer.domain.Bookmark
+import com.example.audioplayer.domain.CoverFetch
+import com.example.audioplayer.domain.CoverFetchState
+import com.example.audioplayer.domain.LibraryBrowse
 import com.example.audioplayer.domain.Bookmarks
 import com.example.audioplayer.domain.Loudness
 import com.example.audioplayer.domain.RadioStation
@@ -215,6 +218,11 @@ class MainViewModel @Inject constructor(
         AlbumEnricher(context, metadataOverrides)
     }
     private val artworkRepository: ArtworkRepository by lazy { ArtworkRepository(context) }
+
+    // The bulk cover pass: what it has done so far, and the job that lets it be stopped.
+    private val _coverFetch = MutableStateFlow<CoverFetchState?>(null)
+    val coverFetch: StateFlow<CoverFetchState?> = _coverFetch.asStateFlow()
+    private var coverFetchJob: Job? = null
     private val backupRepository: BackupRepository by lazy { BackupRepository(context) }
     private val playlistCoverStore: PlaylistCoverStore by lazy { PlaylistCoverStore(context) }
     private val replayGainReader: ReplayGainReader by lazy { ReplayGainReader(context) }
@@ -1614,6 +1622,78 @@ class MainViewModel @Inject constructor(
         )
     }
 
+
+    /**
+     * Looks for a cover for every album that has none, one album at a time, in the background.
+     *
+     * The first cover the two sources offer for an album is kept, which is the same "best match"
+     * order the single-album search uses, so a bulk pass and a hand search agree. It runs while he
+     * keeps using the app and it can be stopped; what it kept stays either way.
+     */
+    fun fetchMissingCovers() {
+        if (coverFetchJob?.isActive == true) return
+        coverFetchJob = viewModelScope.launch {
+            val albums = runCatching {
+                LibraryBrowse.albums(_tracks.value).map {
+                    CoverFetch.Album(
+                        key = it.key,
+                        artist = it.artist,
+                        album = it.album,
+                        hasCover = it.coverUri != null
+                    )
+                }
+            }.getOrDefault(emptyList())
+            val missing = CoverFetch.missing(albums)
+            if (missing.isEmpty()) {
+                _coverFetch.value = CoverFetchState(0, 0, 0, true, CoverFetch.summary(0, 0, false))
+                return@launch
+            }
+            _coverFetch.value = CoverFetchState(0, missing.size, 0, false, null)
+            var kept = 0
+            var done = 0
+            for (album in missing) {
+                if (!isActive) break
+                val lookup = runCatching {
+                    artworkRepository.suggestions(
+                        album.artist.ifBlank { null },
+                        album.album.ifBlank { null },
+                        album.key
+                    )
+                }.getOrNull()
+                val best = lookup?.candidates?.firstOrNull()
+                if (best != null) {
+                    val saved = runCatching {
+                        artworkRepository.choose(album.key, best, album.artist, album.album)
+                    }.getOrNull()
+                    if (saved != null) kept++
+                }
+                done++
+                _coverFetch.value = CoverFetchState(done, missing.size, kept, false, null)
+                // Two sources per album, so the pass waits a moment between them rather than
+                // firing a hundred requests as fast as the loop can go.
+                delay(120)
+            }
+            _coverFetch.value = CoverFetchState(
+                done = done,
+                total = missing.size,
+                kept = kept,
+                finished = true,
+                message = CoverFetch.summary(kept, done, stopped = done < missing.size)
+            )
+        }
+    }
+
+    /** Stops the bulk cover pass where it is. Covers already kept stay. */
+    fun stopCoverFetch() {
+        coverFetchJob?.cancel()
+        val state = _coverFetch.value
+        if (state != null && !state.finished) {
+            _coverFetch.value = state.copy(
+                finished = true,
+                message = CoverFetch.summary(state.kept, state.done, stopped = true)
+            )
+        }
+    }
 
     /** Keeps a suggested artist as it stands, so it stops being a suggestion. */
     fun keepSuggestedArtist(track: Track) {
