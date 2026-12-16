@@ -41,6 +41,6 @@ class WidgetStateTest {
 
     @Test
     fun aTrackWithNoArtistFallsBackToItsAlbum() {
-        assertEquals("Live", WidgetState.subtitle(track("Balaya", "   ")))
+        assertEquals("Live", WidgetState.subtitle(track("Balaya", "   ", album = "Live")))
     }
 }
