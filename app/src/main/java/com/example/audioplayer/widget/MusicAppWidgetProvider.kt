@@ -9,6 +9,7 @@ import android.graphics.Bitmap
 import android.widget.RemoteViews
 import com.example.audioplayer.R
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.domain.WidgetState
 import com.example.audioplayer.ui.MainActivity
 
 /**
@@ -25,6 +26,19 @@ class MusicAppWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         WidgetUpdater.start(context)
+        WidgetUpdater.refresh(context)
+    }
+
+    /**
+     * A resize changes which layout fits. Without this the widget kept the layout it was placed
+     * with until the next track change, so widening it left it looking like the small one.
+     */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
         WidgetUpdater.refresh(context)
     }
 
@@ -55,14 +69,14 @@ class MusicAppWidgetProvider : AppWidgetProvider() {
             // also get previous and next. The launcher reports the width the widget actually has.
             val options = manager.getAppWidgetOptions(appWidgetId)
             val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            val wide = minWidth >= 220
+            val wide = WidgetState.sizeFor(minWidth) == WidgetState.Size.WIDE
             val views = RemoteViews(
                 context.packageName,
                 if (wide) R.layout.widget_wide else R.layout.widget_small
             )
 
-            views.setTextViewText(R.id.widget_title, track?.title ?: "Nothing playing")
-            views.setTextViewText(R.id.widget_artist, track?.artist ?: "Tap to open the player")
+            views.setTextViewText(R.id.widget_title, WidgetState.title(track))
+            views.setTextViewText(R.id.widget_artist, WidgetState.subtitle(track))
             if (artwork != null) {
                 views.setImageViewBitmap(R.id.widget_album_art, artwork)
             } else {
@@ -87,6 +101,8 @@ class MusicAppWidgetProvider : AppWidgetProvider() {
                     broadcast(context, WidgetActionReceiver.ACTION_PREVIOUS, appWidgetId, 2)
                 )
             }
+            // Anywhere on the widget opens the app, not only the artwork and the two lines.
+            views.setOnClickPendingIntent(R.id.widget_root, openApp(context, 6))
             views.setOnClickPendingIntent(R.id.widget_album_art, openApp(context, 3))
             views.setOnClickPendingIntent(R.id.widget_title, openApp(context, 4))
             views.setOnClickPendingIntent(R.id.widget_artist, openApp(context, 5))
