@@ -28,12 +28,14 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    // Brighter than a night sky: the sheet over it is translucent, and the colour
-                    // that comes through it is what makes the screen look lit rather than grey.
-                    0f to Color(0xFF8B5CF6),
-                    0.35f to Color(0xFF6D28D9),
-                    0.7f to Color(0xFF4C1D95),
-                    1f to Color(0xFF2A1258)
+                    // The board's colour: deep violet at the top, indigo in the middle, magenta
+                    // gathering at the bottom. It is meant to be seen through the sheet, so it is
+                    // saturated rather than tinted.
+                    0f to Color(0xFF6D28D9),
+                    0.28f to Color(0xFF4C1D95),
+                    0.58f to Color(0xFF312E81),
+                    0.82f to Color(0xFF7E22CE),
+                    1f to Color(0xFFBE185D)
                 )
             )
         )
@@ -82,10 +84,9 @@ fun AuroraSheet(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
                 spotColor = Color(0x99000000)
             )
             .clip(shape)
-            // Two thirds white: enough for dark ink to sit on it comfortably, thin enough that the
-            // aurora's colour and light still come through. Opaque white was a white app with a
-            // purple sliver on top.
-            .background(Color(0xA6FFFFFF), shape)
+            // Thin enough that the aurora keeps its colour through it. Contrast is carried by the
+            // cards, which are nearly solid white, not by washing the page out.
+            .background(Color(0x73FFFFFF), shape)
             .border(1.dp, Color(0xB3FFFFFF), shape)
     ) { content() }
 }
@@ -113,7 +114,8 @@ fun GlassPanel(
                 spotColor = Color(0x88000000)
             )
             .clip(shape)
-            .background(Color(0xE6FFFFFF), shape)
-            .border(1.dp, Color(0xCCFFFFFF), shape)
+            // Near-solid white: on a saturated page this is what keeps dark ink crisp.
+            .background(Color(0xF2FFFFFF), shape)
+            .border(1.dp, Color(0xE6FFFFFF), shape)
     ) { content() }
 }
