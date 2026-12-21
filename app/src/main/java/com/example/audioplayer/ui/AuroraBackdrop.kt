@@ -54,16 +54,10 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
             }
             // Violet high on the left, blue on the right, magenta low on the left, deep violet in
             // the far corner: where they meet, the light goes soft rather than banded.
-            // Four hues, at four different strengths, in four different places: the board's sky is
-            // not one colour darkened. Violet and blue up top, pink and peach where the light falls
-            // low, and a deep violet in the far corner to hold it down.
-            bloom(Offset(-0.08f, 0.30f), 0.62f, Color(0x997260FC))
-            bloom(Offset(1.10f, 0.42f), 0.58f, Color(0x805EA9FC))
-            bloom(Offset(0.26f, 0.70f), 0.52f, Color(0x73EE8FB9))
-            bloom(Offset(0.92f, 0.86f), 0.56f, Color(0x66DBA68F))
-            bloom(Offset(0.04f, 1.10f), 0.58f, Color(0x664E5A96))
-            // Light falling from above, so the top of the page is lit rather than merely pale.
-            bloom(Offset(0.52f, -0.06f), 0.52f, Color(0x73FFFFFF))
+            bloom(Offset(-0.10f, 0.44f), 0.55f, Color(0x667260FC))
+            bloom(Offset(1.06f, 0.60f), 0.52f, Color(0x4D4E5A96))
+            bloom(Offset(0.02f, 1.06f), 0.60f, Color(0x59D9A8D0))
+            bloom(Offset(0.96f, 1.00f), 0.55f, Color(0x4D3A3F78))
         }
         AuroraSheet { content() }
     }
