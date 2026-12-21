@@ -355,7 +355,8 @@ fun AuroraPlaybackControls(
     onShuffle: (() -> Unit)? = null,
     onRepeat: (() -> Unit)? = null,
     shuffleOn: Boolean = false,
-    repeatOn: Boolean = false
+    repeatOn: Boolean = false,
+    repeatOne: Boolean = false
 ) {
     Row(
         modifier.fillMaxWidth(),
@@ -395,10 +396,16 @@ fun AuroraPlaybackControls(
             modifier = Modifier.size(28.dp).clickable(onClick = onNext)
         )
         if (onRepeat != null) {
+            // Three states, not two: off, all, one. The screen owns which, the row shows it.
             Zr7Icon(
-                Zr7Icons.Repeat,
-                contentDescription = "Repeat",
-                tint = if (repeatOn) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted,
+                if (repeatOne) Zr7Icons.RepeatOne else Zr7Icons.Repeat,
+                contentDescription = when {
+                    repeatOne -> "Repeat one"
+                    repeatOn -> "Repeat all"
+                    else -> "Repeat off"
+                },
+                tint = if (repeatOn || repeatOne) ZR7Theme.tokens.accent
+                else ZR7Theme.tokens.textMuted,
                 modifier = Modifier.size(22.dp).clickable(onClick = onRepeat)
             )
         }
