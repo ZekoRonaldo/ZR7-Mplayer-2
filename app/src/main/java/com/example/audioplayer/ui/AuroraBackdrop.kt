@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -25,38 +27,35 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(modifier.fillMaxSize()) {
+        // The page the board shows: a pale wash lit from four places, not a straight line of two
+        // colours. Everything in it fades out to nothing, so no part of it has an edge.
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    // The board's colour: deep violet at the top, indigo in the middle, magenta
-                    // gathering at the bottom. It is meant to be seen through the sheet, so it is
-                    // saturated rather than tinted.
-                    0f to Color(0xFF6D28D9),
-                    0.28f to Color(0xFF4C1D95),
-                    0.58f to Color(0xFF312E81),
-                    0.82f to Color(0xFF7E22CE),
-                    1f to Color(0xFFBE185D)
+                    0f to Color(0xFFEDE6FF),
+                    0.30f to Color(0xFFF7F2FF),
+                    0.64f to Color(0xFFF3E9FF),
+                    1f to Color(0xFFE6D6FF)
                 )
             )
         )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.radialGradient(
-                    colors = listOf(Color(0x99C084FC), Color(0x00C084FC)),
-                    center = androidx.compose.ui.geometry.Offset(180f, 120f),
-                    radius = 820f
+        Canvas(Modifier.fillMaxSize()) {
+            fun bloom(centre: Offset, reach: Float, colour: Color) {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(colour, colour.copy(alpha = 0f)),
+                        center = Offset(size.width * centre.x, size.height * centre.y),
+                        radius = size.maxDimension * reach
+                    )
                 )
-            )
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.radialGradient(
-                    colors = listOf(Color(0x77F472B6), Color(0x00F472B6)),
-                    center = androidx.compose.ui.geometry.Offset(900f, 1900f),
-                    radius = 760f
-                )
-            )
-        )
+            }
+            // Violet high on the left, blue on the right, magenta low on the left, deep violet in
+            // the far corner: where they meet, the light goes soft rather than banded.
+            bloom(Offset(-0.05f, 0.02f), 0.55f, Color(0xCCB79CFF))
+            bloom(Offset(1.02f, 0.20f), 0.50f, Color(0x99A9C4FF))
+            bloom(Offset(0.10f, 1.00f), 0.62f, Color(0xB3F0A6D0))
+            bloom(Offset(0.95f, 0.92f), 0.55f, Color(0x8C8B5CF6))
+        }
         AuroraSheet { content() }
     }
 }
@@ -86,8 +85,9 @@ fun AuroraSheet(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
             .clip(shape)
             // Thin enough that the aurora keeps its colour through it. Contrast is carried by the
             // cards, which are nearly solid white, not by washing the page out.
-            .background(Color(0x73FFFFFF), shape)
-            .border(1.dp, Color(0xB3FFFFFF), shape)
+            // Barely there: on a lit page the sheet is a breath of white, not a panel.
+            .background(Color(0x2EFFFFFF), shape)
+            .border(1.dp, Color(0x4DFFFFFF), shape)
     ) { content() }
 }
 
@@ -107,17 +107,19 @@ fun GlassPanel(
     Box(
         modifier
             .shadow(
-                elevation = 14.dp,
+                elevation = 22.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color(0x55000000),
-                spotColor = Color(0x88000000)
+                ambientColor = Color(0x334C1D95),
+                spotColor = Color(0x556D28D9)
             )
             .clip(shape)
             // The panel's own fill comes from the design: near-solid white on the light half, a
             // light film on the dark half. A hard-coded white card is what left a pale card with
             // light ink on it on the dark screen.
-            .background(ZR7Theme.tokens.elevated, shape)
-            .border(1.dp, ZR7Theme.tokens.border, shape)
+            // Glass, not a white box: the aurora comes through at about half strength, with a
+            // hairline of light along the edge and a soft shadow so the card sits above the page.
+            .background(Color(0x99FFFFFF), shape)
+            .border(1.dp, Color(0xCCFFFFFF), shape)
     ) { content() }
 }
