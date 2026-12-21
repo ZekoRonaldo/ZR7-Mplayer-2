@@ -316,6 +316,30 @@ class ScreenCaptureTest {
         }
     }
 
+    @Test
+    fun equalizerScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        // The equalizer in the app's shell, with the bar the app shows under it.
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { EqualizerScreen() }
+                            GlassBottomBar(currentRoute = "equalizer", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("equalizer")
+        } finally {
+            seed.database.close()
+        }
+    }
+
     /**
      * Draws the app's own content straight to a bitmap.
      *
