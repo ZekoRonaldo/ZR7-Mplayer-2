@@ -32,10 +32,12 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to Color(0xFFEDE6FF),
-                    0.30f to Color(0xFFF7F2FF),
-                    0.64f to Color(0xFFF3E9FF),
-                    1f to Color(0xFFE6D6FF)
+                    // Nearly clear at the top, colour gathering as the page goes down: the board
+                    // lets the eye start on the heading rather than on the wash.
+                    0f to Color(0xFFF8F4FF),
+                    0.34f to Color(0xFFFBF8FF),
+                    0.66f to Color(0xFFF2E7FF),
+                    1f to Color(0xFFE7D4FF)
                 )
             )
         )
@@ -51,10 +53,10 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
             }
             // Violet high on the left, blue on the right, magenta low on the left, deep violet in
             // the far corner: where they meet, the light goes soft rather than banded.
-            bloom(Offset(-0.05f, 0.02f), 0.55f, Color(0xCCB79CFF))
-            bloom(Offset(1.02f, 0.20f), 0.50f, Color(0x99A9C4FF))
-            bloom(Offset(0.10f, 1.00f), 0.62f, Color(0xB3F0A6D0))
-            bloom(Offset(0.95f, 0.92f), 0.55f, Color(0x8C8B5CF6))
+            bloom(Offset(-0.12f, 0.46f), 0.55f, Color(0x99B79CFF))
+            bloom(Offset(1.08f, 0.62f), 0.52f, Color(0x8CA9C4FF))
+            bloom(Offset(0.02f, 1.04f), 0.62f, Color(0xB3F0A6D0))
+            bloom(Offset(0.96f, 1.00f), 0.56f, Color(0x8C8B5CF6))
         }
         AuroraSheet { content() }
     }
