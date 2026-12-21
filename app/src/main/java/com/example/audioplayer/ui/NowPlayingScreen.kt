@@ -457,7 +457,13 @@ fun NowPlayingScreen(
 
                 DesignGroup(
                     Modifier.fillMaxWidth().padding(top = 8.dp),
-                    containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
+                    // On the dark screen the card is a film of light over the wash, not a pale
+                    // panel: the ink inside it is light.
+                    containerColor = if (ZR7Theme.design.palette.textPrimary.luminance() > 0.5f) {
+                        Color(0x33FFFFFF)
+                    } else {
+                        ZR7Theme.tokens.card.copy(alpha = 0.72f)
+                    }
                 ) {
                     Text("Visualizer", style = ZR7Theme.type.rowTitle)
                     // Our own tap first: it sees every sample the player renders, so it works even
