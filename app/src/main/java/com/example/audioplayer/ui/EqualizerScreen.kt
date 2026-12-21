@@ -211,9 +211,14 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
     val line = if (enabled) accent else muted.copy(alpha = 0.55f)
     Canvas(Modifier.fillMaxWidth().height(96.dp)) {
         val midY = size.height / 2f
-        val step = if (levels.size > 1) size.width / (levels.size - 1) else size.width
+        // Inset by the dot's own radius so the first and last dot are whole, not sliced by the edge.
+        val inset = 5f
+        val left = inset
+        val right = size.width - inset
+        val span = right - left
+        val step = if (levels.size > 1) span / (levels.size - 1) else span
         val points = levels.mapIndexed { index, level ->
-            val x = if (levels.size > 1) index * step else size.width / 2f
+            val x = if (levels.size > 1) left + index * step else size.width / 2f
             val gain = if (enabled) level else 0
             val y = midY - (gain / 1500f) * (size.height / 2f) * 0.92f
             Offset(x, y)
@@ -222,8 +227,8 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
         // The zero line, so a flat curve still reads as a curve at rest.
         drawLine(
             color = muted.copy(alpha = 0.35f),
-            start = Offset(0f, midY),
-            end = Offset(size.width, midY),
+            start = Offset(left, midY),
+            end = Offset(right, midY),
             strokeWidth = 1f
         )
 
