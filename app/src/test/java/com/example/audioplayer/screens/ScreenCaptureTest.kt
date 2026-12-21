@@ -18,6 +18,7 @@ import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepositoryImpl
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.ui.AudioPlayerTheme
 import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MainViewModel
@@ -148,7 +149,12 @@ class ScreenCaptureTest {
             // never lets Compose go idle, so nothing here waits for idleness: the clock is driven by
             // hand and the view is drawn straight to a bitmap.
             compose.mainClock.autoAdvance = false
-            compose.setContent { AuroraBackdrop { LibraryScreen(viewModel) } }
+            compose.setContent {
+                // The app's own theme, then the shell the app puts around every screen.
+                AudioPlayerTheme {
+                    AuroraBackdrop { LibraryScreen(viewModel) }
+                }
+            }
             val deadline = System.currentTimeMillis() + 20_000
             while ((viewModel.tracks.value.isEmpty() || viewModel.isLoading.value) &&
                 System.currentTimeMillis() < deadline
