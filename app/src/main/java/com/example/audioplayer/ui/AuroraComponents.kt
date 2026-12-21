@@ -123,6 +123,9 @@ fun AuroraGradientButton(
     val shape = RoundedCornerShape(AuroraRadius.chip)
     Box(
         modifier
+            // Dimmed, not just paler text: a disabled button that keeps its full gradient reads as
+            // one you can press.
+            .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
             .background(
                 Brush.horizontalGradient(
@@ -137,7 +140,7 @@ fun AuroraGradientButton(
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (enabled) Color.White else Color(0x99FFFFFF)
+            color = Color.White
         )
     }
 }
@@ -234,7 +237,9 @@ fun AuroraSwitch(
             checkedThumbColor = Color.White,
             checkedTrackColor = ZR7Theme.tokens.accent,
             uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = Color(0x33FFFFFF)
+            // The muted ink at a third strength: dark enough to see on the pale glass, light
+            // enough to see on the dark screen. A white track on a white card was invisible.
+            uncheckedTrackColor = ZR7Theme.tokens.textMuted.copy(alpha = 0.38f)
         )
     )
 }
