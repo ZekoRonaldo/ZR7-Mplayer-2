@@ -114,8 +114,10 @@ fun GlassPanel(
                 spotColor = Color(0x88000000)
             )
             .clip(shape)
-            // Near-solid white: on a saturated page this is what keeps dark ink crisp.
-            .background(Color(0xF2FFFFFF), shape)
-            .border(1.dp, Color(0xE6FFFFFF), shape)
+            // The panel's own fill comes from the design: near-solid white on the light half, a
+            // light film on the dark half. A hard-coded white card is what left a pale card with
+            // light ink on it on the dark screen.
+            .background(ZR7Theme.tokens.elevated, shape)
+            .border(1.dp, ZR7Theme.tokens.border, shape)
     ) { content() }
 }
