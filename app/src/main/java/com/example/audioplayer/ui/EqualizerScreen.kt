@@ -49,6 +49,8 @@ fun EqualizerScreen() {
     val presetIndex by effects.presetIndex.collectAsState()
     val bassBoostEnabled by effects.bassBoostEnabled.collectAsState()
     val bassBoostStrength by effects.bassBoostStrength.collectAsState()
+    val bandCentres by effects.bandCentres.collectAsState()
+    val preamp by effects.preamp.collectAsState()
     val outputRoute by effects.route.collectAsState()
 
     Column(
@@ -70,23 +72,19 @@ fun EqualizerScreen() {
         )
 
         if (!supported) {
-            Spacer(Modifier.height(12.dp))
-            AuroraGlassCard(Modifier.fillMaxWidth()) {
-                Text(
-                    "This device does not expose an audio equalizer, so these controls will not " +
-                        "change the sound. They are shown so the screen is complete, and they stay " +
-                        "off.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textPrimary
-                )
-            }
+            Text(
+                "No audio equalizer on this device, so these controls stay off.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(top = 8.dp)
+            )
         }
 
         Spacer(Modifier.height(16.dp))
         AuroraGlassCard(Modifier.fillMaxWidth()) {
             Column {
                 EqualizerCurve(levels = bandLevels, enabled = enabled && supported)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -103,6 +101,40 @@ fun EqualizerScreen() {
                         enabled = supported
                     )
                 }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Preamp",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Text(
+                        formatDecibels(preamp),
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+                AuroraSlider(
+                    value = preamp.toFloat(),
+                    onValueChange = { effects.setPreamp(it.toInt()) },
+                    valueRange = AudioEffectController.PREAMP_MIN.toFloat()..AudioEffectController.PREAMP_MAX.toFloat(),
+                    enabled = supported && enabled
+                )
+                Text(
+                    "Shifts the whole curve before the equalizer clamps it, so a boosted curve has " +
+                        "somewhere to go without running out of range.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted
+                )
             }
         }
 
@@ -138,7 +170,7 @@ fun EqualizerScreen() {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "Band ${index + 1}",
+                        formatFrequency(bandCentres.getOrElse(index) { index }),
                         style = ZR7Theme.type.rowSubtitle,
                         color = ZR7Theme.tokens.textPrimary
                     )
@@ -209,7 +241,7 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
     val accent = ZR7Theme.tokens.accent
     val muted = ZR7Theme.tokens.textMuted
     val line = if (enabled) accent else muted.copy(alpha = 0.55f)
-    Canvas(Modifier.fillMaxWidth().height(96.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(150.dp)) {
         val midY = size.height / 2f
         // Inset by the dot's own radius so the first and last dot are whole, not sliced by the edge.
         val inset = 5f
@@ -241,6 +273,19 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
                 drawCircle(color = line, radius = 4f, center = point)
             }
         }
+    }
+}
+
+/** A band centre as the frequency it is: 60 Hz, 910 Hz, 3.6 kHz, 14 kHz. */
+private fun formatFrequency(milliHertz: Int): String {
+    val hertz = milliHertz / 1000f
+    return if (hertz >= 1000f) {
+        val kilo = hertz / 1000f
+        val text = if (kilo >= 10f) String.format(Locale.US, "%.0f", kilo)
+        else String.format(Locale.US, "%.1f", kilo)
+        "$text kHz"
+    } else {
+        "${String.format(Locale.US, "%.0f", hertz)} Hz"
     }
 }
 
