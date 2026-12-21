@@ -33,10 +33,12 @@ import com.example.audioplayer.data.TrackRepositoryImpl
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.ui.AudioPlayerTheme
+import com.example.audioplayer.ui.AuroraBackground
 import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.DarkGlassTheme
 import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.LibraryScreen
+import com.example.audioplayer.ui.SplashScreen
 import com.example.audioplayer.ui.MainViewModel
 import com.example.audioplayer.ui.NowPlayingScreen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -242,6 +244,25 @@ class ScreenCaptureTest {
             Thread.sleep(50)
         }
         compose.mainClock.advanceTimeBy(1_000)
+    }
+
+    @Test
+    fun splashScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            installCoverLoader(context)
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackground { SplashScreen(onFinished = {}) }
+                }
+            }
+            compose.mainClock.advanceTimeBy(600)
+            capture("splash")
+        } finally {
+            seed.database.close()
+        }
     }
 
     @Test
