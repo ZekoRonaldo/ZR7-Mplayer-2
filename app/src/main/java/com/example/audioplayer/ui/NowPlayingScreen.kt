@@ -200,7 +200,12 @@ fun NowPlayingScreen(
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
         val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
-        if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
+        // The glass designs already have the aurora behind them, so this screen draws nothing over
+        // it: the artwork wash belongs to the flat designs, and on glass it buried the aurora and
+        // put light ink back on the screen.
+        if (ZR7Theme.design.glassCards) {
+            // The aurora is the backdrop.
+        } else if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
             ArtworkBackdrop(currentTrack?.albumArtUri)
             Box(
                 Modifier.fillMaxSize().background(
