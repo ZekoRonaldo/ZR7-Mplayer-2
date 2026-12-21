@@ -67,9 +67,9 @@ fun SplashScreen(onFinished: () -> Unit) {
                     strokeWidth = width
                 )
             }
-            wave(0.72f, 0.10f, 2f)
-            wave(0.80f, 0.14f, 2f)
-            wave(0.88f, 0.20f, 3f)
+            wave(0.82f, 0.05f, 2f)
+            wave(0.88f, 0.08f, 2f)
+            wave(0.94f, 0.12f, 3f)
         }
 
         Column(
