@@ -107,7 +107,7 @@ fun SettingsScreen(
                         color = ZR7Theme.tokens.textMuted
                     )
                 }
-                Switch(
+                AuroraSwitch(
                     checked = darkMode,
                     onCheckedChange = { dark ->
                         scope.launch { SettingsDataStore.saveThemeMode(context, dark) }
@@ -351,7 +351,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (levelling) "On" else "Off", style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = levelling, onCheckedChange = { viewModel.setLevelling(it) })
+                AuroraSwitch(checked = levelling, onCheckedChange = { viewModel.setLevelling(it) })
             }
             // What the app has measured for itself, since his files carry no ReplayGain to read.
             val loudnessProgress by viewModel.loudnessProgress.collectAsState()
@@ -590,10 +590,10 @@ fun SettingsScreen(
     }
 }
 
-/** One group of settings, on the same surface and corner radius the rest of the app uses. */
+/** One group of settings, on the design system's own glass. */
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    DesignGroup(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, ZR7Theme.tokens.border)) { content() }
+    AuroraGlassCard(Modifier.fillMaxWidth()) { Column { content() } }
 }
 
 
