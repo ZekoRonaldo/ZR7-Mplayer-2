@@ -93,12 +93,30 @@ fun AuroraGlassSurface(
                 elevation = shadow,
                 shape = shape,
                 clip = false,
-                ambientColor = Color(0x334C1D95),
-                spotColor = Color(0x556D28D9)
+                ambientColor = Color(0x3D4C1D95),
+                spotColor = Color(0x666D28D9)
             )
             .clip(shape)
             .background(fill, shape)
-            .border(1.dp, borderColor, shape)
+            // The light lands on the top edge and fades out by a third of the way down: that sheen
+            // is what separates glass from a white rectangle with an outline.
+            .background(
+                Brush.verticalGradient(
+                    0f to Color(0x8CFFFFFF),
+                    0.35f to Color(0x1FFFFFFF),
+                    1f to Color(0x00FFFFFF)
+                ),
+                shape
+            )
+            .border(
+                1.dp,
+                Brush.verticalGradient(
+                    0f to Color(0xFFFFFFFF),
+                    0.5f to Color(0x80FFFFFF),
+                    1f to Color(0x33FFFFFF)
+                ),
+                shape
+            )
     ) { content() }
 }
 
@@ -253,8 +271,29 @@ fun AuroraArtworkContainer(
     contentDescription: String? = null,
     seed: String = ""
 ) {
+    val artShape = RoundedCornerShape(corner)
     Box(
-        modifier.clip(RoundedCornerShape(corner)).background(Color(0x33FFFFFF)),
+        modifier
+            // A sleeve sits above the page: a shadow under it, a lit edge over it, and a sheen
+            // across the top so the tile has depth instead of being a flat square.
+            .shadow(
+                elevation = 12.dp,
+                shape = artShape,
+                clip = false,
+                ambientColor = Color(0x334C1D95),
+                spotColor = Color(0x4D6D28D9)
+            )
+            .clip(artShape)
+            .background(Color(0x33FFFFFF), artShape)
+            .background(
+                Brush.verticalGradient(
+                    0f to Color(0x40FFFFFF),
+                    0.45f to Color(0x0DFFFFFF),
+                    1f to Color(0x1A000000)
+                ),
+                artShape
+            )
+            .border(1.dp, Color(0x59FFFFFF), artShape),
         contentAlignment = Alignment.Center
     ) {
         if (model != null) {
