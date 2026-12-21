@@ -282,7 +282,7 @@ fun LibraryScreen(
                     // A scroll row that ends on a sliced chip looks unfinished, so the edge fades
                     // into the page instead of cutting one in half.
                     Box(
-                        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(34.dp)
+                        Modifier.align(Alignment.CenterEnd).height(46.dp).width(34.dp)
                             .background(
                                 Brush.horizontalGradient(
                                     listOf(Color(0x00DCD3F0), Color(0xF2DCD3F0))
