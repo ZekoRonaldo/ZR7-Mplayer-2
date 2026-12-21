@@ -274,16 +274,17 @@ object Zr7Icons {
     }
 
     val Settings: ImageVector = vector("settings") {
-        stroked { circle(12f, 12f, 3.4f) }
+        stroked { circle(12f, 12f, 6.4f) }
+        stroked { circle(12f, 12f, 2.2f) }
         stroked {
-            moveTo(12f, 3.6f); lineTo(12f, 6f)
-            moveTo(12f, 18f); lineTo(12f, 20.4f)
-            moveTo(3.6f, 12f); lineTo(6f, 12f)
-            moveTo(18f, 12f); lineTo(20.4f, 12f)
-            moveTo(6.1f, 6.1f); lineTo(7.8f, 7.8f)
-            moveTo(16.2f, 16.2f); lineTo(17.9f, 17.9f)
-            moveTo(17.9f, 6.1f); lineTo(16.2f, 7.8f)
-            moveTo(7.8f, 16.2f); lineTo(6.1f, 17.9f)
+            moveTo(12f, 3.2f); lineTo(12f, 5.6f)
+            moveTo(12f, 18.4f); lineTo(12f, 20.8f)
+            moveTo(3.2f, 12f); lineTo(5.6f, 12f)
+            moveTo(18.4f, 12f); lineTo(20.8f, 12f)
+            moveTo(5.8f, 5.8f); lineTo(7.5f, 7.5f)
+            moveTo(16.5f, 16.5f); lineTo(18.2f, 18.2f)
+            moveTo(18.2f, 5.8f); lineTo(16.5f, 7.5f)
+            moveTo(7.5f, 16.5f); lineTo(5.8f, 18.2f)
         }
     }
 
