@@ -616,10 +616,12 @@ private fun ArtworkBackdrop(uri: String?) {
     // board's does rather than one violet.
     Box(
         Modifier.fillMaxSize().background(
+            // A concrete centre, because an infinite one draws nothing: the warm light sits low on
+            // the left, where the board's pink falls.
             Brush.radialGradient(
                 colors = listOf(Color(0x4DE88FB9), Color(0x00E88FB9)),
-                center = Offset(0f, Float.POSITIVE_INFINITY),
-                radius = 1200f
+                center = Offset(60f, 1500f),
+                radius = 900f
             )
         )
     )
