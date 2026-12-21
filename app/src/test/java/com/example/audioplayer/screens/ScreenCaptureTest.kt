@@ -43,6 +43,7 @@ import com.example.audioplayer.ui.MoreScreen
 import com.example.audioplayer.ui.PlaylistScreen
 import com.example.audioplayer.ui.SearchScreen
 import com.example.audioplayer.ui.SettingsScreen
+import com.example.audioplayer.ui.SleepTimerScreen
 import com.example.audioplayer.ui.SplashScreen
 import com.example.audioplayer.ui.MainViewModel
 import com.example.audioplayer.ui.NowPlayingScreen
@@ -437,6 +438,28 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("settings")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun sleepTimerScreenAsItLooksToday() {
+        val seed = seeded(RuntimeEnvironment.getApplication())
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { SleepTimerScreen() }
+                            GlassBottomBar(currentRoute = "sleep_timer", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("sleep-timer")
         } finally {
             seed.database.close()
         }
