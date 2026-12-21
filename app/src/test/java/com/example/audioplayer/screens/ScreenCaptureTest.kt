@@ -36,6 +36,7 @@ import com.example.audioplayer.ui.AudioPlayerTheme
 import com.example.audioplayer.ui.AuroraBackground
 import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.DarkGlassTheme
+import com.example.audioplayer.ui.EqualizerScreen
 import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.SplashScreen
