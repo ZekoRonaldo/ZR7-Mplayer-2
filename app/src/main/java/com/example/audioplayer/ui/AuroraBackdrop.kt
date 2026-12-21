@@ -28,17 +28,19 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to Color(0xFF3B1470),
-                    0.35f to Color(0xFF2A1055),
-                    0.7f to Color(0xFF16102F),
-                    1f to Color(0xFF0B1026)
+                    // Brighter than a night sky: the sheet over it is translucent, and the colour
+                    // that comes through it is what makes the screen look lit rather than grey.
+                    0f to Color(0xFF8B5CF6),
+                    0.35f to Color(0xFF6D28D9),
+                    0.7f to Color(0xFF4C1D95),
+                    1f to Color(0xFF2A1258)
                 )
             )
         )
         Box(
             Modifier.fillMaxSize().background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0x778B5CF6), Color(0x008B5CF6)),
+                    colors = listOf(Color(0x99C084FC), Color(0x00C084FC)),
                     center = androidx.compose.ui.geometry.Offset(180f, 120f),
                     radius = 820f
                 )
@@ -47,7 +49,7 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
         Box(
             Modifier.fillMaxSize().background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0x55EC4899), Color(0x00EC4899)),
+                    colors = listOf(Color(0x77F472B6), Color(0x00F472B6)),
                     center = androidx.compose.ui.geometry.Offset(900f, 1900f),
                     radius = 760f
                 )
@@ -80,8 +82,11 @@ fun AuroraSheet(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
                 spotColor = Color(0x99000000)
             )
             .clip(shape)
-            .background(Color(0xC2FFFFFF), shape)
-            .border(1.dp, Color(0x99FFFFFF), shape)
+            // Two thirds white: enough for dark ink to sit on it comfortably, thin enough that the
+            // aurora's colour and light still come through. Opaque white was a white app with a
+            // purple sliver on top.
+            .background(Color(0xA6FFFFFF), shape)
+            .border(1.dp, Color(0xB3FFFFFF), shape)
     ) { content() }
 }
 
