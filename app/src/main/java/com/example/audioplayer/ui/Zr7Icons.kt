@@ -56,6 +56,17 @@ object Zr7Icons {
         pathBuilder = build
     )
 
+    /** The same circle wound the other way, so a filled shape can leave a hole in it. */
+    private fun PathBuilder.circleReverse(cx: Float, cy: Float, r: Float) {
+        val k = r * 0.5523f
+        moveTo(cx, cy - r)
+        curveTo(cx - k, cy - r, cx - r, cy - k, cx - r, cy)
+        curveTo(cx - r, cy + k, cx - k, cy + r, cx, cy + r)
+        curveTo(cx + k, cy + r, cx + r, cy + k, cx + r, cy)
+        curveTo(cx + r, cy - k, cx + k, cy - r, cx, cy - r)
+        close()
+    }
+
     /** A circle drawn from four cubic segments: the vector path builder has no oval of its own. */
     private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
         val k = r * 0.5523f
@@ -285,6 +296,48 @@ object Zr7Icons {
             moveTo(16.5f, 16.5f); lineTo(18.2f, 18.2f)
             moveTo(18.2f, 5.8f); lineTo(16.5f, 7.5f)
             moveTo(7.5f, 16.5f); lineTo(5.8f, 18.2f)
+        }
+    }
+
+    // The Quick Access marks, filled: the board's tiles carry solid, chunky glyphs rather than
+    // strokes, so these are the same shapes at the same weight with the ink inside them.
+
+    val PersonFilled: ImageVector = vector("person_filled") {
+        filled { circle(12f, 8.3f, 4f) }
+        filled {
+            moveTo(4.4f, 20.2f)
+            curveTo(4.4f, 16.1f, 7.8f, 13.6f, 12f, 13.6f)
+            curveTo(16.2f, 13.6f, 19.6f, 16.1f, 19.6f, 20.2f)
+            close()
+        }
+    }
+
+    val AlbumFilled: ImageVector = vector("album_filled") {
+        filled { circle(12f, 12f, 8.4f) }
+        filled { circleReverse(12f, 12f, 3.2f) }
+    }
+
+    val GenreFilled: ImageVector = vector("genre_filled") {
+        filled { circle(12f, 7.4f, 3.7f) }
+        filled { circle(12f, 16.6f, 3.7f) }
+        filled { circle(7.4f, 12f, 3.7f) }
+        filled { circle(16.6f, 12f, 3.7f) }
+        filled { circleReverse(12f, 12f, 2.1f) }
+    }
+
+    val FolderFilled: ImageVector = vector("folder_filled") {
+        filled {
+            moveTo(4f, 7.4f)
+            quadTo(4f, 5.6f, 5.8f, 5.6f)
+            lineTo(9.4f, 5.6f)
+            lineTo(11.2f, 7.8f)
+            lineTo(18.2f, 7.8f)
+            quadTo(20f, 7.8f, 20f, 9.6f)
+            lineTo(20f, 17.4f)
+            quadTo(20f, 19.2f, 18.2f, 19.2f)
+            lineTo(5.8f, 19.2f)
+            quadTo(4f, 19.2f, 4f, 17.4f)
+            close()
         }
     }
 
