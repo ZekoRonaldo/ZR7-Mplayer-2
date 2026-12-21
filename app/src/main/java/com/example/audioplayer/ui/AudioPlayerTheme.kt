@@ -219,15 +219,19 @@ val AuroraDark = ZR7Design(
     id = "aurora",
     name = "Aurora",
     palette = ZR7Palette(
-        page = Color(0xFF160E2E),
-        card = Color(0x1FFFFFFF),
-        elevated = Color(0x2EFFFFFF),
-        border = Color(0x33FFFFFF),
-        accent = Color(0xFFA78BFA),
-        onAccent = Color(0xFF1A0F33),
-        accentSoft = Color(0x40A78BFA),
-        textPrimary = Color(0xFFF6F2FF),
-        textMuted = Color(0xFFC4B8E4),
+        // The page is the aurora now, so this is only the fallback a screen paints when it has no
+        // aurora behind it.
+        page = Color(0xFF1A0F33),
+        // Cards are near-white glass with dark ink on them, which is the whole look: light panels
+        // over a saturated wash, not light ink over a dark one.
+        card = Color(0xE6FFFFFF),
+        elevated = Color(0xF2FFFFFF),
+        border = Color(0xCCFFFFFF),
+        accent = Color(0xFF7C4DFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x337C4DFF),
+        textPrimary = Color(0xFF1B1233),
+        textMuted = Color(0xFF5F5578),
         washStart = Color(0xFF3B1470),
         washEnd = Color(0xFF0B1026)
     ),
