@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -594,7 +595,9 @@ private fun ArtworkBackdrop(uri: String?) {
     CoverArt(
         model = uri,
         contentDescription = null,
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f }
+        // Stronger than before: the board lets the artwork's own colour into the page rather than
+        // laying one violet over everything.
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.34f }
     )
     Box(
         Modifier.fillMaxSize().background(
@@ -606,6 +609,17 @@ private fun ArtworkBackdrop(uri: String?) {
                 0.62f to Color(0xF2312E81),
                 0.84f to Color(0xFA3B1E63),
                 1.00f to Color(0xFC120B24)
+            )
+        )
+    )
+    // A warm light low on the left, so the dark screen carries two temperatures the way the
+    // board's does rather than one violet.
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = listOf(Color(0x4DE88FB9), Color(0x00E88FB9)),
+                center = Offset(0f, Float.POSITIVE_INFINITY),
+                radius = 1200f
             )
         )
     )
@@ -622,8 +636,15 @@ private fun ArtworkPanel(uri: String?, seed: String) {
     val artworkShape = RoundedCornerShape(editorialRadius(24.dp, artwork = true))
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).aspectRatio(1f)
-            .then(if (flatDesign) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
-            .clip(artworkShape).instrumentFrame(),
+            .then(if (flatDesign) Modifier else Modifier.shadow(30.dp, artworkShape, clip = false))
+            .clip(artworkShape)
+            // The light catches the top edge of the sleeve, the way it does on the board.
+            .border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color(0x80FFFFFF), Color(0x1AFFFFFF))),
+                artworkShape
+            )
+            .instrumentFrame(),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
