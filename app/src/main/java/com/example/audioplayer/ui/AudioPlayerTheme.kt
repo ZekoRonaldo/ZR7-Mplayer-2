@@ -245,6 +245,28 @@ val AuroraDark = ZR7Design(
     glassCards = true
 )
 
+/**
+ * The same glass language at the other end of the scale, for the one dark screen.
+ *
+ * Now Playing puts the artwork behind everything and washes it dark, so the ink there has to be
+ * light. Same shapes, same tokens, same accent: the language holds, the light changes.
+ */
+val AuroraNight = AuroraDark.copy(
+    id = "aurora-night",
+    name = "Aurora Night",
+    palette = AuroraDark.palette.copy(
+        page = Color(0xFF120B24),
+        card = Color(0x2EFFFFFF),
+        elevated = Color(0x3DFFFFFF),
+        border = Color(0x40FFFFFF),
+        accent = Color(0xFFA78BFA),
+        onAccent = Color(0xFF1A0F33),
+        accentSoft = Color(0x4DA78BFA),
+        textPrimary = Color(0xFFF7F3FF),
+        textMuted = Color(0xFFD3C7EE)
+    )
+)
+
 /** The same language on a pale wash, for a phone set to light. */
 val AuroraLight = ZR7Design(
     id = "aurora",
@@ -353,6 +375,24 @@ fun AudioPlayerTheme(
                 val corners = RoundedCornerShape(design.shape.card)
                 Shapes(extraSmall = corners, small = corners, medium = corners, large = corners, extraLarge = corners)
             } else Shapes(),
+            content = content
+        )
+    }
+}
+
+/**
+ * Puts one screen in the dark half of the glass language.
+ *
+ * Everything else in the app is light glass with dark ink. Now Playing is the exception the board
+ * makes: artwork large, a dark wash over it, light ink and the transport on top of the dark.
+ */
+@Composable
+fun DarkGlassTheme(content: @Composable () -> Unit) {
+    val design = AuroraNight
+    CompositionLocalProvider(LocalZR7Design provides design) {
+        MaterialTheme(
+            colorScheme = colorSchemeFor(design),
+            typography = Typography(),
             content = content
         )
     }
