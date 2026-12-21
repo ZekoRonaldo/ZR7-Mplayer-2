@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +57,7 @@ import com.example.audioplayer.domain.Track
  * Every level ends in the same thing: a list of tracks he can tap, which plays inside that list so
  * next and previous stay inside the album, artist or folder he opened.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BrowseScreen(
     viewModel: MainViewModel,
@@ -62,6 +66,8 @@ fun BrowseScreen(
     openValue: String? = null
 ) {
     val tracks by viewModel.tracks.collectAsState()
+    val sortOrder by viewModel.sortOrder.collectAsState()
+    val favouritesOnly by viewModel.favouritesOnly.collectAsState()
     val unavailableIds by viewModel.unavailableIds.collectAsState()
     val fileMessage by viewModel.fileMessage.collectAsState()
     var mode by remember { mutableStateOf(BrowseMode.ALBUMS) }
@@ -123,6 +129,28 @@ fun BrowseScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 TextButton(onClick = { goUp() }) { Text("Back") }
+            }
+
+            // Sort and filter live here now. Home is the greeting, the hero, the tiles and what was
+            // played; the same controls sit one screen along, so taking the row off home lost
+            // nothing.
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilterChip(
+                    selected = favouritesOnly,
+                    onClick = viewModel::toggleFavouritesOnly,
+                    label = { Text("Favourites") }
+                )
+                com.example.audioplayer.domain.LibrarySort.Order.values().forEach { order ->
+                    FilterChip(
+                        selected = sortOrder == order,
+                        onClick = { viewModel.setSortOrder(order) },
+                        label = { Text(order.label) }
+                    )
+                }
             }
 
             // What the last look for a missing file found, where he is looking at that track.
