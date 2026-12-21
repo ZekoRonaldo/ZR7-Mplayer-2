@@ -223,7 +223,7 @@ fun NowPlayingScreen(
         ) {
             // No header label: the board leads with the artwork, so the cover is the top of the
             // screen and the title sits under it.
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
 
             // A Crossfade rather than a queued animation: skipping three tracks in a row starts
@@ -574,7 +574,7 @@ fun NowPlayingScreen(
                         "cb=$captureCallbacks frames=$captureFrames",
                     style = MaterialTheme.typography.labelSmall,
                     color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 24.dp)
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
                 )
             }
         }
