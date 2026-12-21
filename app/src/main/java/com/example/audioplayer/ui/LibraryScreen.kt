@@ -163,7 +163,11 @@ fun LibraryScreen(
                         Modifier.fillMaxWidth().padding(top = 12.dp)
                             .clip(RoundedCornerShape(editorialRadius(22.dp)))
                             .background(
-                                Brush.linearGradient(listOf(Color(0xFF7C4DFF), Color(0xFF4F46E5))),
+                                // The hero's own gradient, sampled across his card: a violet
+                                // left edge into slate blue and deep navy.
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF8E7BD8), Color(0xFF565C95), Color(0xFF2A3260))
+                                ),
                                 RoundedCornerShape(editorialRadius(22.dp))
                             )
                             .clickable(onClick = onOpenBrowse)
