@@ -256,7 +256,14 @@ fun AuroraArtworkContainer(
             CoverArt(model = model, contentDescription = contentDescription, modifier = Modifier.fillMaxSize())
         } else {
             ArtworkPlaceholder(seed.ifEmpty { "zr7" }, Modifier.fillMaxSize()) {
-                Zr7Icon(Zr7Icons.Album, contentDescription = null, tint = ZR7Theme.tokens.textMuted)
+                // Sized to the frame it sits in: an unsized icon drew nothing at all in a small
+                // tile, which left a blank square where the fallback should be.
+                Zr7Icon(
+                    Zr7Icons.Album,
+                    contentDescription = null,
+                    tint = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.fillMaxSize(0.42f)
+                )
             }
         }
     }
