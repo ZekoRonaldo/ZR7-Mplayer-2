@@ -57,6 +57,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -250,7 +254,24 @@ fun LibraryScreen(
                 // One row of controls, not three. Quick Access already carries artists, albums,
                 // genres and folders, so the browse pill and the extra chip stacks are gone; what
                 // is left is the filter and the order the list is in.
-                Box(Modifier.fillMaxWidth()) {
+                // The chip row scrolls, and a scroll row that ends on a sliced chip looks
+                // unfinished. The fade has to erase the content to the page, not paint a rectangle
+                // over it: an offscreen layer plus a destination-out gradient does that.
+                Box(
+                    Modifier.fillMaxWidth()
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    0f to Color.Transparent,
+                                    0.82f to Color.Transparent,
+                                    1f to Color.Black
+                                ),
+                                blendMode = BlendMode.DstOut
+                            )
+                        }
+                ) {
                 Row(
                     Modifier.fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
@@ -277,16 +298,6 @@ fun LibraryScreen(
                         )
                     }
                 }
-                    // A scroll row that ends on a sliced chip looks unfinished, so the edge fades
-                    // into the page instead of cutting one in half.
-                    Box(
-                        Modifier.align(Alignment.CenterEnd).height(46.dp).width(34.dp)
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0x00DCD3F0), Color(0xF2DCD3F0))
-                                )
-                            )
-                    )
                 }
 
 
