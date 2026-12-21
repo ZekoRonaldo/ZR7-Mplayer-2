@@ -53,6 +53,14 @@ class AudioEffectController private constructor(private val context: Context) {
     private val _bandLevels = MutableStateFlow(IntArray(5) { 0 })
     val bandLevels: StateFlow<IntArray> = _bandLevels.asStateFlow()
 
+    private val _bandCentres = MutableStateFlow(STANDARD_CENTRES)
+    /** The centre of each band in milliHertz, from the effect itself where it will say. */
+    val bandCentres: StateFlow<List<Int>> = _bandCentres.asStateFlow()
+
+    private val _preamp = MutableStateFlow(0)
+    /** The preamp in milliBels: the whole curve shifted, before the effect clamps it. */
+    val preamp: StateFlow<Int> = _preamp.asStateFlow()
+
     private val _bassBoostEnabled = MutableStateFlow(false)
     val bassBoostEnabled: StateFlow<Boolean> = _bassBoostEnabled.asStateFlow()
 
@@ -102,14 +110,33 @@ class AudioEffectController private constructor(private val context: Context) {
         if (_bandLevels.value.size != bandCount) {
             _bandLevels.value = IntArray(bandCount) { _bandLevels.value.getOrElse(it) { 0 } }
         }
+        // The effect knows its own band centres on most devices. Where it will not say, the
+        // standard five-band set stands in, so the label is a real frequency either way.
+        val deviceCentres = equalizer?.let { eq ->
+            runCatching { (0 until bandCount).map { eq.getCenterFreq(it.toShort()) } }.getOrNull()
+        }
+        _bandCentres.value = deviceCentres
+            ?.takeIf { it.size == bandCount && it.all { centre -> centre > 0 } }
+            ?: STANDARD_CENTRES.take(bandCount)
         _supported.value = equalizer != null
         try { equalizer?.enabled = _enabled.value } catch (_: RuntimeException) { }
         _bandLevels.value.forEachIndexed { index, level -> writeBand(index, level) }
         applyBassBoost()
         applyVirtualizer()
         applyReverb()
+        restoreSavedPreamp()
         restoreSavedPreset()
         startWatchingOutput()
+    }
+
+    private fun restoreSavedPreamp() {
+        scope.launch {
+            val saved = runCatching { SettingsDataStore.getEqPreampFlow(context).first() }.getOrNull() ?: 0
+            if (saved != _preamp.value) {
+                _preamp.value = saved.coerceIn(PREAMP_MIN, PREAMP_MAX)
+                _bandLevels.value.forEachIndexed { index, level -> writeBand(index, level) }
+            }
+        }
     }
 
     private fun restoreSavedPreset() {
@@ -202,12 +229,22 @@ class AudioEffectController private constructor(private val context: Context) {
     private fun writeBand(band: Int, level: Int) {
         val effect = equalizer ?: return
         val range = try { effect.bandLevelRange } catch (_: RuntimeException) { shortArrayOf(-1500, 1500) }
-        val safeLevel = level.coerceIn(range[0].toInt(), range[1].toInt())
-        try { effect.setBandLevel(band.toShort(), safeLevel.toShort()) } catch (_: RuntimeException) { return }
+        val curve = level.coerceIn(range[0].toInt(), range[1].toInt())
+        // The preamp shifts the whole curve. What the effect receives is the curve plus the shift,
+        // clamped to the range the effect supports, so the value the screen shows stays the curve
+        // he set rather than the shifted copy.
+        val applied = (curve + _preamp.value).coerceIn(range[0].toInt(), range[1].toInt())
+        try { effect.setBandLevel(band.toShort(), applied.toShort()) } catch (_: RuntimeException) { return }
         val levels = _bandLevels.value.copyOf()
         if (band !in levels.indices) return
-        levels[band] = safeLevel
+        levels[band] = curve
         _bandLevels.value = levels
+    }
+
+    fun setPreamp(millibels: Int) {
+        _preamp.value = millibels.coerceIn(PREAMP_MIN, PREAMP_MAX)
+        _bandLevels.value.forEachIndexed { index, level -> writeBand(index, level) }
+        scope.launch { runCatching { SettingsDataStore.saveEqPreamp(context, _preamp.value) } }
     }
 
     fun setBassBoost(enabled: Boolean, strength: Int = _bassBoostStrength.value) {
@@ -299,6 +336,14 @@ class AudioEffectController private constructor(private val context: Context) {
         private const val SHARED_KEY = "shared"
         @Volatile
         private var instance: AudioEffectController? = null
+
+        /** The five bands a standard equalizer has, in milliHertz: 60, 230, 910, 3.6k, 14k. */
+        val STANDARD_CENTRES: List<Int> =
+            listOf(60_000, 230_000, 910_000, 3_600_000, 14_000_000)
+
+        /** The preamp's real range: -12 dB to +12 dB, in milliBels. */
+        const val PREAMP_MIN = -1_200
+        const val PREAMP_MAX = 1_200
 
         fun getInstance(context: Context): AudioEffectController =
             instance ?: synchronized(this) {
