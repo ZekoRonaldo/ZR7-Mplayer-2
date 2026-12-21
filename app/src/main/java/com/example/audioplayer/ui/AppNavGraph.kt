@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -72,6 +74,15 @@ fun AppNavGraph() {
         unselectedIconColor = ZR7Theme.tokens.textMuted,
         unselectedTextColor = ZR7Theme.tokens.textMuted
     ) else NavigationBarItemDefaults.colors()
+    // The board's bar: the active destination is the one thing in violet, everything else quiet.
+    val glassBarColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = ZR7Theme.tokens.accent,
+        selectedTextColor = ZR7Theme.tokens.accent,
+        indicatorColor = Color.Transparent,
+        unselectedIconColor = ZR7Theme.tokens.textMuted,
+        unselectedTextColor = ZR7Theme.tokens.textMuted
+    )
+    val barColors = if (ZR7Theme.design.glassCards) glassBarColors else editorialColors
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -80,9 +91,17 @@ fun AppNavGraph() {
                 NavigationBar(
                     modifier = Modifier
                         .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(26.dp)),
+                        .shadow(
+                            elevation = 22.dp,
+                            shape = RoundedCornerShape(26.dp),
+                            clip = false,
+                            ambientColor = Color(0x334C1D95),
+                            spotColor = Color(0x556D28D9)
+                        )
+                        .clip(RoundedCornerShape(26.dp))
+                        .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(26.dp)),
                     // Glass, like every other surface in this language: the aurora shows through it.
-                    containerColor = Color(0x1FFFFFFF),
+                    containerColor = Color(0x99FFFFFF),
                     contentColor = ZR7Theme.tokens.textMuted,
                     tonalElevation = 0.dp
                 ) {
@@ -90,29 +109,29 @@ fun AppNavGraph() {
                         selected = currentRoute?.destination?.route == Screens.Library,
                         onClick = { navController.navigateTo(Screens.Library) },
                         icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Library") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Library", (ruled || block) && currentRoute?.destination?.route == Screens.Library) }
+                        colors = barColors,
+                        label = { DestinationLabel("Library", ruled || block || ZR7Theme.design.glassCards) }
                     )
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Playlists,
                         onClick = { navController.navigateTo(Screens.Playlists) },
                         icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Playlists") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Playlists", (ruled || block) && currentRoute?.destination?.route == Screens.Playlists) }
+                        colors = barColors,
+                        label = { DestinationLabel("Playlists", ruled || block || ZR7Theme.design.glassCards) }
                     )
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Equalizer,
                         onClick = { navController.navigateTo(Screens.Equalizer) },
                         icon = { Icon(Icons.Default.Equalizer, contentDescription = "Equalizer") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Equalizer", (ruled || block) && currentRoute?.destination?.route == Screens.Equalizer) }
+                        colors = barColors,
+                        label = { DestinationLabel("Equalizer", ruled || block || ZR7Theme.design.glassCards) }
                     )
                     NavigationBarItem(
                         selected = currentRoute?.destination?.route == Screens.Settings,
                         onClick = { navController.navigateTo(Screens.Settings) },
                         icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Settings", (ruled || block) && currentRoute?.destination?.route == Screens.Settings) }
+                        colors = barColors,
+                        label = { DestinationLabel("Settings", ruled || block || ZR7Theme.design.glassCards) }
                     )
                 }
             }
