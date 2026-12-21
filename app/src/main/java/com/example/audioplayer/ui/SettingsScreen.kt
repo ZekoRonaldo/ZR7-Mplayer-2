@@ -31,6 +31,7 @@ import com.example.audioplayer.domain.CoverFetch
 import com.example.audioplayer.domain.SmartShuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -190,21 +191,31 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
+            // What the scan covers, as a label over the action rather than a third control
+            // floating beside it.
+            Text(
+                if (folders.isEmpty()) "Scanning the whole device"
+                else if (folders.size == 1) "Scanning 1 folder"
+                else "Scanning ${folders.size} folders",
+                style = ZR7Theme.type.rowSubtitle,
+                color = ZR7Theme.tokens.textMuted
+            )
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(onClick = { viewModel.scanLibrary() }, modifier = Modifier.weight(1f)) {
-                    Text("Scan now")
-                }
-                Text(
-                    if (folders.isEmpty()) "Whole device"
-                    else if (folders.size == 1) "1 folder"
-                    else "${folders.size} folders",
-                    style = ZR7Theme.type.rowTitle,
-                    color = ZR7Theme.tokens.textMuted
+                // One primary. Scanning is the action; adding a folder is how you change what it
+                // covers, so it is secondary.
+                AuroraGradientButton(
+                    text = "Scan now",
+                    onClick = { viewModel.scanLibrary() },
+                    modifier = Modifier.weight(1f)
                 )
+                OutlinedButton(onClick = { picker.launch(null) }, modifier = Modifier.weight(1f)) {
+                    Text("Add a folder")
+                }
             }
             val scanReport by viewModel.scanReport.collectAsState()
             scanReport?.let { report ->
@@ -214,10 +225,6 @@ fun SettingsScreen(
                     color = ZR7Theme.tokens.textMuted,
                     modifier = Modifier.padding(top = 4.dp)
                 )
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = { picker.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Add a folder")
             }
             if (folders.isNotEmpty()) {
                 Text(
