@@ -56,11 +56,18 @@ object Zr7Icons {
         pathBuilder = build
     )
 
-    private fun PathBuilder.dot(x: Float, y: Float, r: Float = 1.6f) =
-        addOval(Rect(x - r, y - r, x + r, y + r))
+    /** A circle drawn from four cubic segments: the vector path builder has no oval of its own. */
+    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
+        val k = r * 0.5523f
+        moveTo(cx, cy - r)
+        curveTo(cx + k, cy - r, cx + r, cy - k, cx + r, cy)
+        curveTo(cx + r, cy + k, cx + k, cy + r, cx, cy + r)
+        curveTo(cx - k, cy + r, cx - r, cy + k, cx - r, cy)
+        curveTo(cx - r, cy - k, cx - k, cy - r, cx, cy - r)
+        close()
+    }
 
-    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) =
-        addOval(Rect(cx - r, cy - r, cx + r, cy + r))
+    private fun PathBuilder.dot(x: Float, y: Float, r: Float = 1.6f) = circle(x, y, r)
 
     // ---- library and browsing ----
 
