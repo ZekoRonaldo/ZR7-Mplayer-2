@@ -191,16 +191,8 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            // What the scan covers, as a label over the action rather than a third control
-            // floating beside it.
-            Text(
-                if (folders.isEmpty()) "Scanning the whole device"
-                else if (folders.size == 1) "Scanning 1 folder"
-                else "Scanning ${folders.size} folders",
-                style = ZR7Theme.type.rowSubtitle,
-                color = ZR7Theme.tokens.textMuted
-            )
-            Spacer(Modifier.height(10.dp))
+            // The heading above already says what the scan covers, so the actions follow it
+            // directly: one primary, one secondary.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
