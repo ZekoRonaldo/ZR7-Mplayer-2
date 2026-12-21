@@ -153,15 +153,20 @@ fun PlaylistScreen(
                         .padding(horizontal = 4.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(kind.label, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            kind.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ZR7Theme.tokens.textMuted
-                        )
-                    }
-                    Text("›", style = MaterialTheme.typography.bodyLarge, color = ZR7Theme.tokens.textMuted)
+                    // The title alone. The board's rows are a title and a count; a sentence under
+                    // every one turned the list into a wall of grey.
+                    Text(
+                        kind.label,
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Zr7Icon(
+                        Zr7Icons.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
