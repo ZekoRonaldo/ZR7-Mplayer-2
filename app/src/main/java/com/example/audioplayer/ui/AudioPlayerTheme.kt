@@ -205,10 +205,12 @@ val ConceptLight = ZR7Design(
 private val AuroraType = ZR7Type(
     // Heavy and tight at the top, small and quiet underneath: the board's contrast between levels
     // is in the weight, not in the size alone. A light 30sp heading reads thin next to it.
-    headline = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp),
-    sectionLabel = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-    rowTitle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-    rowSubtitle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal),
+    // The board steps hard: a greeting you cannot miss, quiet section labels, song titles in
+    // between. One weight everywhere is what made the screens read as a list of equal things.
+    headline = TextStyle(fontSize = 31.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.0).sp),
+    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+    rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    rowSubtitle = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Normal),
     body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
 )
 
