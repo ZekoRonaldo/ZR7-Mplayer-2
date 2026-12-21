@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -259,9 +260,9 @@ val AuroraNight = AuroraDark.copy(
         card = Color(0x2EFFFFFF),
         elevated = Color(0x3DFFFFFF),
         border = Color(0x40FFFFFF),
-        accent = Color(0xFFA78BFA),
-        onAccent = Color(0xFF1A0F33),
-        accentSoft = Color(0x4DA78BFA),
+        accent = Color(0xFF7C4DFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x4D7C4DFF),
         textPrimary = Color(0xFFF7F3FF),
         textMuted = Color(0xFFD3C7EE)
     )
@@ -367,7 +368,12 @@ fun AudioPlayerTheme(
 ) {
     val design = designFor(designId, darkTheme)
     val colorScheme = if (darkTheme) colorSchemeFor(design) else lightColorSchemeFor(design)
-    CompositionLocalProvider(LocalZR7Design provides design) {
+    // Text that sets no colour of its own has to get one from the design. Without this it falls
+    // back to black, which is how a light title ended up near-black on a dark wash.
+    CompositionLocalProvider(
+        LocalZR7Design provides design,
+        LocalContentColor provides design.palette.textPrimary
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography(),
@@ -389,7 +395,10 @@ fun AudioPlayerTheme(
 @Composable
 fun DarkGlassTheme(content: @Composable () -> Unit) {
     val design = AuroraNight
-    CompositionLocalProvider(LocalZR7Design provides design) {
+    CompositionLocalProvider(
+        LocalZR7Design provides design,
+        LocalContentColor provides design.palette.textPrimary
+    ) {
         MaterialTheme(
             colorScheme = colorSchemeFor(design),
             typography = Typography(),
@@ -481,7 +490,10 @@ internal fun DesignGroup(
         Column(modifier.background(ZR7Theme.tokens.elevated).editorialRule().padding(14.dp), content = content)
     } else {
         Card(modifier = modifier, shape = shape, border = border,
-            colors = CardDefaults.cardColors(containerColor = containerColor)) {
+            colors = CardDefaults.cardColors(
+                containerColor = containerColor,
+                contentColor = ZR7Theme.tokens.textPrimary
+            )) {
             Column(Modifier.padding(16.dp), content = content)
         }
     }
