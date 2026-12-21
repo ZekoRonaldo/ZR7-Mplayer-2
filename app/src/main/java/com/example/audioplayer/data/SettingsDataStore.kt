@@ -125,6 +125,19 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[stringPreferencesKey("eq_bands_" + routeKey)] = levels }
     }
 
+    /**
+     * The preamp, in milliBels, for the equalizer.
+     *
+     * A key of its own rather than part of the saved curve, so a curve written by an older build
+     * still reads as a curve and a preamp of zero is simply the default.
+     */
+    fun getEqPreampFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[intPreferencesKey("eq_preamp")] ?: 0 }
+
+    suspend fun saveEqPreamp(context: Context, millibels: Int) {
+        context.audioPlayerDataStore.edit { it[intPreferencesKey("eq_preamp")] = millibels }
+    }
+
     /** The fade between tracks in seconds. Off until he turns it on. */
     fun getCrossfadeSecondsFlow(context: Context): Flow<Int> =
         context.audioPlayerDataStore.data.map { it[CROSSFADE_SECONDS] ?: 0 }
