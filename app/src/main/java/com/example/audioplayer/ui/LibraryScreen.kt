@@ -20,6 +20,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,7 +77,7 @@ import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
     viewModel: MainViewModel,
@@ -254,30 +256,12 @@ fun LibraryScreen(
                 // One row of controls, not three. Quick Access already carries artists, albums,
                 // genres and folders, so the browse pill and the extra chip stacks are gone; what
                 // is left is the filter and the order the list is in.
-                // The chip row scrolls, and a scroll row that ends on a sliced chip looks
-                // unfinished. The fade has to erase the content to the page, not paint a rectangle
-                // over it: an offscreen layer plus a destination-out gradient does that.
-                Box(
-                    Modifier.fillMaxWidth()
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            drawRect(
-                                brush = Brush.horizontalGradient(
-                                    0f to Color.Transparent,
-                                    0.82f to Color.Transparent,
-                                    1f to Color.Black
-                                ),
-                                blendMode = BlendMode.DstOut
-                            )
-                        }
-                ) {
-                Row(
-                    Modifier.fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                // Chips wrap to a second line rather than scrolling under a cut edge. A clean edge
+                // beats a clever one, and nothing is hidden behind a gradient that may not render.
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FilterChip(
                         selected = favouritesOnly,
@@ -285,7 +269,7 @@ fun LibraryScreen(
                         label = { Text("Favourites") },
                         leadingIcon = {
                             Icon(
-                                if (favouritesOnly) Zr7Icons.Favorite else Zr7Icons.FavoriteBorder,
+                                if (favouritesOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                 contentDescription = null
                             )
                         }
@@ -298,8 +282,6 @@ fun LibraryScreen(
                         )
                     }
                 }
-                }
-
 
                 // The count of rows whose file is not there, so a missing row in a folder he does
                 // not open is still noticed rather than quietly accumulating.
