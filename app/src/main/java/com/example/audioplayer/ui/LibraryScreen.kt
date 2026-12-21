@@ -213,10 +213,8 @@ fun LibraryScreen(
                         }
                     }
 
-                    Text(
+                    AuroraSectionHeader(
                         "Quick Access",
-                        style = ZR7Theme.type.sectionLabel,
-                        color = ZR7Theme.tokens.textMuted,
                         modifier = Modifier.padding(top = 18.dp)
                     )
                     Row(
@@ -356,23 +354,15 @@ fun LibraryScreen(
                     }
                 }
 
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Recently Played",
-                        style = ZR7Theme.type.sectionLabel,
-                        color = ZR7Theme.tokens.textPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = {
+                AuroraSectionHeader(
+                    "Recently Played",
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp),
+                    action = "See All",
+                    onAction = {
                         viewModel.setSearchQuery("")
                         if (favouritesOnly) viewModel.toggleFavouritesOnly()
-                    }) {
-                        Text("See All", style = MaterialTheme.typography.labelMedium)
                     }
-                }
+                )
 
                 // Which of the four states the screen is in, so the change from the loading rows
                 // to the list changes over instead of cutting.
