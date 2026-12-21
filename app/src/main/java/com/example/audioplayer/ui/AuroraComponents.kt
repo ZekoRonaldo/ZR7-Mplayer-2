@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -192,7 +194,8 @@ fun AuroraSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     action: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    large: Boolean = false
 ) {
     Row(
         modifier.fillMaxWidth().padding(vertical = AuroraSpacing.xs),
@@ -200,7 +203,17 @@ fun AuroraSectionHeader(
     ) {
         Text(
             title,
-            style = ZR7Theme.type.sectionLabel,
+            // The board's section titles are the loudest small thing on the page: about 19sp and
+            // bold. The quiet 11sp label stays where a section is a footnote.
+            style = if (large) {
+                ZR7Theme.type.rowTitle.copy(
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
+                )
+            } else {
+                ZR7Theme.type.sectionLabel
+            },
             color = ZR7Theme.tokens.textPrimary,
             modifier = Modifier.weight(1f)
         )
