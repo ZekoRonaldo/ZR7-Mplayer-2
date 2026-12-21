@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,33 +52,62 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
                 )
             )
         )
-        content()
+        AuroraSheet { content() }
     }
+}
+
+/**
+ * The frosted sheet the app sits on.
+ *
+ * The board is light glass over a saturated aurora, not dark ink over purple: a near-white
+ * translucent sheet with the light coming through it, big rounded top corners, and a hairline of
+ * white along the edge. Everything the screens draw sits on this, which is why the ink on it is
+ * dark.
+ */
+@Composable
+fun AuroraSheet(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+    Box(
+        modifier
+            .fillMaxSize()
+            .padding(top = 26.dp)
+            .shadow(
+                elevation = 24.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color(0x66000000),
+                spotColor = Color(0x99000000)
+            )
+            .clip(shape)
+            .background(Color(0xC2FFFFFF), shape)
+            .border(1.dp, Color(0x99FFFFFF), shape)
+    ) { content() }
 }
 
 /**
  * A frosted panel: the glass card the redesign is built from.
  *
- * Translucent white, a hairline of light along the edge, a soft shadow underneath, and a large
+ * Translucent white, a hairline of light along the edge, a soft shadow underneath and a large
  * corner radius. Nothing inside it changes: a panel is a surface, not a new kind of content.
  */
 @Composable
 fun GlassPanel(
     modifier: Modifier = Modifier,
-    corner: Dp = 28.dp,
+    corner: Dp = 26.dp,
     content: @Composable () -> Unit
 ) {
     val shape = RoundedCornerShape(corner)
     Box(
         modifier
             .shadow(
-                elevation = 18.dp,
+                elevation = 14.dp,
                 shape = shape,
                 clip = false,
-                ambientColor = Color(0x66000000),
-                spotColor = Color(0x99000000)
+                ambientColor = Color(0x55000000),
+                spotColor = Color(0x88000000)
             )
-            .background(Color(0x1FFFFFFF), shape)
-            .border(1.dp, Color(0x33FFFFFF), shape)
+            .clip(shape)
+            .background(Color(0xE6FFFFFF), shape)
+            .border(1.dp, Color(0xCCFFFFFF), shape)
     ) { content() }
 }
