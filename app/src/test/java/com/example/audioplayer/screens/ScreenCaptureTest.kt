@@ -3,6 +3,7 @@ package com.example.audioplayer.screens
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
@@ -95,7 +96,7 @@ class ScreenCaptureTest {
         album = album,
         durationMs = durationMs,
         filePath = path,
-        albumArtUri = null,
+        albumArtUri = "android.resource://com.example.audioplayer/drawable/ic_launcher_foreground",
         genre = "Arabic",
         dateAdded = 1_700_000_000_000L,
         isFavorite = favourite,
@@ -136,9 +137,15 @@ class ScreenCaptureTest {
         }
     }
 
-    /** Draws the window straight to a bitmap: no Compose idling involved. */
+    /**
+     * Draws the app's own content straight to a bitmap.
+     *
+     * The content view, not the whole window: the window carries a title bar in a test that a phone
+     * never shows, and it would sit over the top of the screen in every capture.
+     */
     private fun drawWindow(): Bitmap {
-        val decor = compose.activity.window.decorView
+        val content = compose.activity.findViewById<ViewGroup>(android.R.id.content)
+        val decor = if (content.childCount > 0) content.getChildAt(0) else content
         if (decor.width == 0 || decor.height == 0) {
             decor.measure(
                 View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
