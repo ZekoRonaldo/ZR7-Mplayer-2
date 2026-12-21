@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
@@ -53,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -128,16 +132,83 @@ fun LibraryScreen(
     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                GlassPanel(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                LibraryHeader(
-                    trackCount = tracks.size,
-                    visibleCount = visibleTracks.size,
-                    favouritesOnly = favouritesOnly,
-                    searchQuery = searchQuery
-                )
+                // The board's home top: the greeting is type on the page, then the library as one
+                // card, then the four ways into it. Nothing here is a white box on a purple page.
+                Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(greetingForNow(), style = ZR7Theme.type.headline)
+                            Text(
+                                if (tracks.isEmpty()) "Let's find your music" else "${tracks.size} songs in your library",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ZR7Theme.tokens.textMuted,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                        IconButton(onClick = {
+                            if (hasAudioPermission) {
+                                viewModel.scanLibrary()
+                            } else {
+                                permissionLauncher.launch(AudioPermission.required())
+                            }
+                        }) {
+                            Icon(Icons.Default.Add, contentDescription = "Scan music", tint = ZR7Theme.tokens.textPrimary)
+                        }
+                    }
+
+                    // The library as one card, filled with the gradient the board gives it.
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 12.dp)
+                            .clip(RoundedCornerShape(editorialRadius(22.dp)))
+                            .background(
+                                Brush.linearGradient(listOf(Color(0xFF7C4DFF), Color(0xFF4F46E5))),
+                                RoundedCornerShape(editorialRadius(22.dp))
+                            )
+                            .clickable(onClick = onOpenBrowse)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(42.dp)
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .background(Color(0x33FFFFFF)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.PlaylistPlay,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text("Your Music", style = ZR7Theme.type.rowTitle, color = Color.White)
+                                Text(
+                                    "${tracks.size} songs",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xCCFFFFFF)
+                                )
+                            }
+                            Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = Color.White)
+                        }
+                    }
+
+                    Text(
+                        "Quick Access",
+                        style = ZR7Theme.type.sectionLabel,
+                        color = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.padding(top = 18.dp)
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        QuickTile("Artists", Icons.Default.Person) { onOpenBrowseTarget(SEARCH_ARTIST, "") }
+                        QuickTile("Albums", Icons.Default.Album) { onOpenBrowseTarget(SEARCH_ALBUM, "") }
+                        QuickTile("Genres", Icons.Default.PlaylistPlay, onOpenBrowse)
+                        QuickTile("Folders", Icons.Default.Folder, onOpenBrowse)
                     }
                 }
 
@@ -871,3 +942,40 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
  * cutting, so the loading rows give way to the list rather than blinking out.
  */
 private enum class LibraryState { LOADING, EMPTY, NO_MATCHES, LIST }
+
+
+/** The greeting the board opens with, taken from the clock rather than fixed. */
+private fun greetingForNow(): String {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    return when {
+        hour < 12 -> "Good morning"
+        hour < 18 -> "Good afternoon"
+        else -> "Good evening"
+    }
+}
+
+/** One of the four ways in: a glass tile with its name under it. */
+@Composable
+private fun QuickTile(
+    name: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(58.dp)
+                .clip(RoundedCornerShape(editorialRadius(19.dp)))
+                .background(Color(0x99FFFFFF))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = name, tint = ZR7Theme.tokens.accent, modifier = Modifier.size(24.dp))
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall,
+            color = ZR7Theme.tokens.textPrimary,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
