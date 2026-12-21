@@ -83,8 +83,22 @@ fun EqualizerScreen() {
         Spacer(Modifier.height(16.dp))
         AuroraGlassCard(Modifier.fillMaxWidth()) {
             Column {
-                EqualizerCurve(levels = bandLevels, enabled = enabled && supported)
-                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier.height(150.dp).padding(end = 8.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        ScaleLabel("+15")
+                        ScaleLabel("0")
+                        ScaleLabel("-15")
+                    }
+                    EqualizerCurve(
+                        levels = bandLevels,
+                        enabled = enabled && supported,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -130,8 +144,7 @@ fun EqualizerScreen() {
                     enabled = supported && enabled
                 )
                 Text(
-                    "Shifts the whole curve before the equalizer clamps it, so a boosted curve has " +
-                        "somewhere to go without running out of range.",
+                    "Shifts the whole curve.",
                     style = MaterialTheme.typography.bodySmall,
                     color = ZR7Theme.tokens.textMuted
                 )
@@ -237,11 +250,15 @@ fun EqualizerScreen() {
  * player is not actually applying.
  */
 @Composable
-private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
+private fun EqualizerCurve(
+    levels: IntArray,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
     val accent = ZR7Theme.tokens.accent
     val muted = ZR7Theme.tokens.textMuted
     val line = if (enabled) accent else muted.copy(alpha = 0.55f)
-    Canvas(Modifier.fillMaxWidth().height(150.dp)) {
+    Canvas(modifier.fillMaxWidth().height(150.dp)) {
         val midY = size.height / 2f
         // Inset by the dot's own radius so the first and last dot are whole, not sliced by the edge.
         val inset = 5f
@@ -274,6 +291,16 @@ private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
             }
         }
     }
+}
+
+/** A mark on the curve's scale: the top of the range, zero, and the bottom. */
+@Composable
+private fun ScaleLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = ZR7Theme.tokens.textMuted
+    )
 }
 
 /** A band centre as the frequency it is: 60 Hz, 910 Hz, 3.6 kHz, 14 kHz. */
