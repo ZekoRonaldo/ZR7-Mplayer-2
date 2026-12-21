@@ -61,117 +61,120 @@ fun SmartPlaylistScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                return@Column
-            }
-            Text(
-                kind.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted,
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
-            Spacer(Modifier.height(10.dp))
-
-            if (kind == SmartPlaylists.Kind.BY_ARTIST) {
-                val artists = LibraryBrowse.artists(tracks)
-                val empty = SmartPlaylists.emptyMessage(kind, tracks.size, artists.size)
-                if (empty != null) {
-                    Text(
-                        empty,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ZR7Theme.tokens.textMuted,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                    return@Column
-                }
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    items(artists, key = { it.artist }) { group ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenArtist(group.artist) }
-                                .padding(horizontal = 8.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    group.artist,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    group.trackCount.toString() + " tracks  ·  " +
-                                        group.albums.size + " albums" +
-                                        if (group.fromFolder) "  ·  named from the folder" else "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = ZR7Theme.tokens.textMuted,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-                return@Column
-            }
-
-            val list = SmartPlaylists.tracks(kind, tracks)
-            val empty = SmartPlaylists.emptyMessage(kind, tracks.size, list.size)
-            if (empty != null) {
+            } else {
+                // Nothing here returns early. A composable that returns from inside its own
+                // lambda skips the end of the group Compose opened for it, and the frame dies
+                // later with an IndexOutOfBoundsException at the end of the root group. That was
+                // the crash on every preset list; every branch below is an if/else instead.
                 Text(
-                    empty,
-                    style = MaterialTheme.typography.bodyMedium,
+                    kind.description,
+                    style = MaterialTheme.typography.bodySmall,
                     color = ZR7Theme.tokens.textMuted,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                return@Column
-            }
-            if (list.size >= SmartPlaylists.LIMIT) {
-                Text(
-                    "The first " + SmartPlaylists.LIMIT + " of them.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                )
-            }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                items(list, key = { it.id }) { track ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { viewModel.playTrack(track, list) }
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
+                Spacer(Modifier.height(10.dp))
+
+                if (kind == SmartPlaylists.Kind.BY_ARTIST) {
+                    val artists = LibraryBrowse.artists(tracks)
+                    val empty = SmartPlaylists.emptyMessage(kind, tracks.size, artists.size)
+                    if (empty != null) {
+                        Text(
+                            empty,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            items(artists, key = { it.artist }) { group ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenArtist(group.artist) }
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            group.artist,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            group.trackCount.toString() + " tracks  ·  " +
+                                                group.albums.size + " albums" +
+                                                if (group.fromFolder) "  ·  named from the folder" else "",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ZR7Theme.tokens.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val list = SmartPlaylists.tracks(kind, tracks)
+                    val empty = SmartPlaylists.emptyMessage(kind, tracks.size, list.size)
+                    if (empty != null) {
+                        Text(
+                            empty,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    } else {
+                        if (list.size >= SmartPlaylists.LIMIT) {
                             Text(
-                                track.title,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                track.artist + "  ·  " + track.album,
-                                style = MaterialTheme.typography.bodySmall,
+                                "The first " + SmartPlaylists.LIMIT + " of them.",
+                                style = MaterialTheme.typography.labelSmall,
                                 color = ZR7Theme.tokens.textMuted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                             )
                         }
-                        if (track.playCount > 0) {
-                            Text(
-                                track.playCount.toString() + " plays",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ZR7Theme.tokens.textMuted
-                            )
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            items(list, key = { it.id }) { track ->
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { viewModel.playTrack(track, list) }
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            track.title,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            track.artist + "  ·  " + track.album,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = ZR7Theme.tokens.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (track.playCount > 0) {
+                                        Text(
+                                            track.playCount.toString() + " plays",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = ZR7Theme.tokens.textMuted
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
