@@ -1,15 +1,25 @@
 package com.example.audioplayer.screens
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
+import coil.Coil
+import coil.ImageLoader
+import coil.decode.DataSource
+import coil.intercept.Interceptor
+import coil.request.SuccessResult
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.AppDatabase
 import com.example.audioplayer.data.MediaStoreScanner
@@ -22,6 +32,7 @@ import com.example.audioplayer.ui.AudioPlayerTheme
 import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MainViewModel
+import com.example.audioplayer.ui.NowPlayingScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -41,6 +52,10 @@ import java.util.Base64
  * Robolectric with its native graphics mode, so what comes out is the app as it lays itself out,
  * not a drawing of it. It is still not his phone: blur, the system font and actual playback only
  * happen on hardware.
+ *
+ * Covers are drawn in code and handed to the image loader, because the image loader cannot decode
+ * his files in a test. A gradient tile with a glyph is enough to judge a redesign and is honest
+ * about being a stand-in for a cover.
  *
  * The PNG goes into build/screenshots and is also printed as base64, because the account's Actions
  * artifact storage is full and the build log is the one channel that always works.
@@ -80,32 +95,66 @@ class ScreenCaptureTest {
     }
 
     /**
-     * A real picture for an album, written to the cache and pointed at by a file URI.
+     * A cover, drawn here rather than loaded from disk.
      *
-     * The rows have to look like his rows for a redesign to be judged, and a placeholder circle
-     * tells him nothing. A generated gradient stands in for a cover without pretending to be one.
+     * Two stops of one hue, a soft light behind the glyph and a play mark on top: a tile that reads
+     * as a cover at a glance without pretending to be a photograph of an album sleeve.
      */
-    private fun artwork(context: android.content.Context, name: String, from: Int, to: Int): String {
-        val size = 320
+    private fun coverTile(context: Context, key: String): BitmapDrawable {
+        val size = 512
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val paint = Paint()
-        paint.shader = LinearGradient(
-            0f, 0f, size.toFloat(), size.toFloat(), from, to, Shader.TileMode.CLAMP
+        val side = size.toFloat()
+        val hue = (Math.abs(key.hashCode()) % 360).toFloat()
+        val start = Color.HSVToColor(floatArrayOf(hue, 0.58f, 0.70f))
+        val end = Color.HSVToColor(floatArrayOf((hue + 44f) % 360f, 0.66f, 0.94f))
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        fill.shader = LinearGradient(0f, 0f, side, side, start, end, Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, side, side, fill)
+        val light = Paint(Paint.ANTI_ALIAS_FLAG)
+        light.shader = RadialGradient(
+            side * 0.42f, side * 0.28f, side * 0.72f,
+            Color.argb(120, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP
         )
-        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
-        val file = File(context.cacheDir, name + ".png")
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        return "file://" + file.absolutePath
+        canvas.drawRect(0f, 0f, side, side, light)
+        val glyph = Paint(Paint.ANTI_ALIAS_FLAG)
+        glyph.color = Color.argb(232, 255, 255, 255)
+        val centre = side * 0.5f
+        val reach = side * 0.15f
+        val play = Path()
+        play.moveTo(centre - reach * 0.55f, centre - reach)
+        play.lineTo(centre + reach, centre)
+        play.lineTo(centre - reach * 0.55f, centre + reach)
+        play.close()
+        canvas.drawPath(play, glyph)
+        return BitmapDrawable(context.resources, bitmap)
     }
 
-    private fun libraryTracks(context: android.content.Context): List<TrackEntity> = listOf(
-        entity("Balaya", "Amadou Balake", "Live", 214_000L, "/music/balaya.mp3", artwork(context, "balaya", 0xFF6D28D9.toInt(), 0xFFF472B6.toInt()), favourite = true),
-        entity("Nour El Ain", "Amr Diab", "Nour El Ain", 289_000L, "/music/nour.mp3", artwork(context, "nour", 0xFF1E3A8A.toInt(), 0xFF22D3EE.toInt())),
-        entity("Tamally Maak", "Amr Diab", "Tamally Maak", 265_000L, "/music/tamally.mp3", artwork(context, "tamally", 0xFF4C1D95.toInt(), 0xFFA78BFA.toInt())),
-        entity("Starboy", "The Weeknd", "Starboy", 230_000L, "/music/starboy.mp3", artwork(context, "starboy", 0xFF0F172A.toInt(), 0xFFE11D48.toInt())),
-        entity("Fix You", "Coldplay", "X&Y", 295_000L, "/music/fixyou.mp3", artwork(context, "fixyou", 0xFF0E7490.toInt(), 0xFF34D399.toInt())),
-        entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3", artwork(context, "habibi", 0xFF7C2D12.toInt(), 0xFFFBBF24.toInt()))
+    /** Gives every image request a drawn tile instead of a file, which a test cannot decode. */
+    private fun installCoverLoader(context: Context) {
+        Coil.setImageLoader(
+            ImageLoader.Builder(context)
+                .components {
+                    add(Interceptor { chain ->
+                        val request = chain.request
+                        SuccessResult(
+                            drawable = coverTile(context, request.data.toString()),
+                            request = request,
+                            dataSource = DataSource.MEMORY
+                        )
+                    })
+                }
+                .build()
+        )
+    }
+
+    private fun libraryTracks(): List<TrackEntity> = listOf(
+        entity("Balaya", "Amadou Balake", "Live", 214_000L, "/music/balaya.mp3", "balaya", favourite = true),
+        entity("Nour El Ain", "Amr Diab", "Nour El Ain", 289_000L, "/music/nour.mp3", "nour"),
+        entity("Tamally Maak", "Amr Diab", "Tamally Maak", 265_000L, "/music/tamally.mp3", "tamally"),
+        entity("Starboy", "The Weeknd", "Starboy", 230_000L, "/music/starboy.mp3", "starboy"),
+        entity("Fix You", "Coldplay", "X&Y", 295_000L, "/music/fixyou.mp3", "fixyou"),
+        entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3", "habibi")
     )
 
     private fun entity(
@@ -122,7 +171,7 @@ class ScreenCaptureTest {
         album = album,
         durationMs = durationMs,
         filePath = path,
-        albumArtUri = null,
+        albumArtUri = "artwork://" + cover,
         genre = "Arabic",
         dateAdded = 1_700_000_000_000L,
         isFavorite = favourite,
@@ -130,41 +179,103 @@ class ScreenCaptureTest {
         playCount = if (favourite) 7 else 0
     )
 
-    @Test
-    fun libraryScreenAsItLooksToday() {
-        val context = RuntimeEnvironment.getApplication()
+    private class Seeded(
+        val database: AppDatabase,
+        val viewModel: MainViewModel,
+        val track: Track
+    )
+
+    /**
+     * A library of six tracks, a player that reports a real position, and the screen's view model.
+     *
+     * Six rows is enough for the list to run past the fold, which is where a redesign has to hold
+     * up. The position is mid-track so the scrubber is not sitting at zero.
+     */
+    private fun seeded(context: Context): Seeded {
         val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
+        runBlocking { database.trackDao().insertTracks(libraryTracks()) }
+        val player = SilentPlayer()
+        player.durationMs.value = 265_000L
+        player.positionMs.value = 78_000L
+        val viewModel = MainViewModel(
+            trackRepository = TrackRepositoryImpl(database.trackDao()),
+            exoPlayer = player,
+            mediaStoreScanner = MediaStoreScanner(context),
+            playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
+            context = context
+        )
+        val track = Track(
+            id = 3,
+            title = "Tamally Maak",
+            artist = "Amr Diab",
+            album = "Tamally Maak",
+            durationMs = 265_000L,
+            filePath = "/music/tamally.mp3",
+            albumArtUri = "artwork://tamally",
+            genre = "Arabic",
+            dateAdded = 1_700_000_000_000L,
+            isFavorite = true
+        )
+        return Seeded(database, viewModel, track)
+    }
+
+    /**
+     * Waits for the scan to settle, then lets the animations run on.
+     *
+     * The screen shimmers its skeleton until the scan has finished and an endless animation never
+     * lets Compose go idle, so nothing here waits for idleness: the clock is driven by hand and the
+     * view is drawn straight to a bitmap.
+     */
+    private fun settle(viewModel: MainViewModel) {
+        val deadline = System.currentTimeMillis() + 20_000
+        while ((viewModel.tracks.value.isEmpty() || viewModel.isLoading.value) &&
+            System.currentTimeMillis() < deadline
+        ) {
+            Thread.sleep(50)
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+    }
+
+    @Test
+    fun libraryScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
         try {
-            runBlocking { database.trackDao().insertTracks(libraryTracks(context)) }
-            val viewModel = MainViewModel(
-                trackRepository = TrackRepositoryImpl(database.trackDao()),
-                exoPlayer = SilentPlayer(),
-                mediaStoreScanner = MediaStoreScanner(context),
-                playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
-                context = context
-            )
-            // The screen shimmers its skeleton until the scan has settled, and an endless animation
-            // never lets Compose go idle, so nothing here waits for idleness: the clock is driven by
-            // hand and the view is drawn straight to a bitmap.
+            installCoverLoader(context)
             compose.mainClock.autoAdvance = false
             compose.setContent {
                 // The app's own theme, then the shell the app puts around every screen.
                 AudioPlayerTheme(darkTheme = true) {
-                    AuroraBackdrop { LibraryScreen(viewModel) }
+                    AuroraBackdrop { LibraryScreen(seed.viewModel) }
                 }
             }
-            val deadline = System.currentTimeMillis() + 20_000
-            while ((viewModel.tracks.value.isEmpty() || viewModel.isLoading.value) &&
-                System.currentTimeMillis() < deadline
-            ) {
-                Thread.sleep(50)
-            }
-            compose.mainClock.advanceTimeBy(1_000)
-            capture("library-before")
+            settle(seed.viewModel)
+            capture("library")
         } finally {
-            database.close()
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun nowPlayingScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            installCoverLoader(context)
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        NowPlayingScreen(viewModel = seed.viewModel, track = seed.track, onOpenQueue = {})
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("now-playing")
+        } finally {
+            seed.database.close()
         }
     }
 
