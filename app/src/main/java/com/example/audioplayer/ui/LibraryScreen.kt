@@ -951,10 +951,29 @@ private fun QuickTile(
     onClick: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // The same glass as the cards: a shadow underneath, a lit edge and a sheen on top, so a
+        // tile reads as a surface rather than a pale sticker.
+        val tileShape = RoundedCornerShape(editorialRadius(19.dp))
         Box(
             Modifier.size(58.dp)
-                .clip(RoundedCornerShape(editorialRadius(19.dp)))
-                .background(Color(0x99FFFFFF))
+                .shadow(
+                    elevation = 10.dp,
+                    shape = tileShape,
+                    clip = false,
+                    ambientColor = Color(0x334C1D95),
+                    spotColor = Color(0x4D6D28D9)
+                )
+                .clip(tileShape)
+                .background(Color(0x8CF6F2FF), tileShape)
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color(0x99FFFFFF),
+                        0.4f to Color(0x1FFFFFFF),
+                        1f to Color(0x00FFFFFF)
+                    ),
+                    tileShape
+                )
+                .border(1.dp, Color(0xCCFFFFFF), tileShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
