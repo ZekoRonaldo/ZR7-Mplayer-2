@@ -30,6 +30,7 @@ import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 import com.example.audioplayer.ui.AudioPlayerTheme
 import com.example.audioplayer.ui.AuroraBackdrop
+import com.example.audioplayer.ui.DarkGlassTheme
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MainViewModel
 import com.example.audioplayer.ui.NowPlayingScreen
@@ -268,7 +269,10 @@ class ScreenCaptureTest {
             compose.setContent {
                 AudioPlayerTheme(darkTheme = true) {
                     AuroraBackdrop {
-                        NowPlayingScreen(viewModel = seed.viewModel, track = seed.track, onOpenQueue = {})
+                        // Now Playing is the dark screen, exactly as the app opens it.
+                        DarkGlassTheme {
+                            NowPlayingScreen(viewModel = seed.viewModel, track = seed.track, onOpenQueue = {})
+                        }
                     }
                 }
             }
