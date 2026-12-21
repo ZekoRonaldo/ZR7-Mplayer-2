@@ -149,7 +149,11 @@ fun AppNavGraph() {
                 )
             }
             composable(Screens.NowPlaying) {
-                NowPlayingScreen(viewModel, onOpenQueue = { navController.navigateTo(Screens.Queue) })
+                // The one dark screen: its artwork fills the frame, so it takes the light ink half
+                // of the glass language while the rest of the app keeps dark ink on light glass.
+                DarkGlassTheme {
+                    NowPlayingScreen(viewModel, onOpenQueue = { navController.navigateTo(Screens.Queue) })
+                }
             }
             composable(Screens.Playlists) {
                 PlaylistScreen(
