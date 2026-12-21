@@ -581,6 +581,8 @@ fun NowPlayingScreen(
                         "cb=$captureCallbacks frames=$captureFrames",
                     style = MaterialTheme.typography.labelSmall,
                     color = ZR7Theme.tokens.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
                 )
             }
