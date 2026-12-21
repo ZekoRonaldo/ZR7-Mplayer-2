@@ -77,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
@@ -204,7 +205,8 @@ fun NowPlayingScreen(
     Box(Modifier.fillMaxSize()) {
         // The way back, where the board puts it: a chevron over the artwork at the top left.
         Box(
-            Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 14.dp)
+            // Above the artwork wash, which is drawn after this in the same box.
+            Modifier.align(Alignment.TopStart).zIndex(1f).padding(start = 14.dp, top = 14.dp)
                 .size(40.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(Color(0x40FFFFFF))
