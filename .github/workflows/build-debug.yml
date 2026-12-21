@@ -71,8 +71,13 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The artifact is a convenience copy, not the delivery path: the release below is. When the
+      # account's Actions storage quota is full this step fails with "Artifact storage quota has
+      # been hit", and without this line that failure stops the job before the release is made, so
+      # a build that compiled and passed its tests ships nothing. The release is unaffected.
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: modern-audio-player-debug-apk
           path: app/build/outputs/apk/debug/*.apk
