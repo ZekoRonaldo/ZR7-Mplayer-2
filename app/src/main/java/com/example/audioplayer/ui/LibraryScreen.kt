@@ -943,7 +943,7 @@ private fun greetingForNow(): String {
     }
 }
 
-/** One of the four ways in: a glass tile with its name under it. */
+/** One of the four ways in: a light tile with its name under it. */
 @Composable
 private fun QuickTile(
     name: String,
@@ -951,29 +951,20 @@ private fun QuickTile(
     onClick: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // The same glass as the cards: a shadow underneath, a lit edge and a sheen on top, so a
-        // tile reads as a surface rather than a pale sticker.
+        // Solid, near-opaque white. The glass film on these made them pale and cost the page its
+        // contrast; a tile is a light surface, not a window.
         val tileShape = RoundedCornerShape(editorialRadius(19.dp))
         Box(
             Modifier.size(58.dp)
                 .shadow(
-                    elevation = 10.dp,
+                    elevation = 8.dp,
                     shape = tileShape,
                     clip = false,
-                    ambientColor = Color(0x334C1D95),
-                    spotColor = Color(0x4D6D28D9)
+                    ambientColor = Color(0x264C1D95),
+                    spotColor = Color(0x336D28D9)
                 )
                 .clip(tileShape)
-                .background(Color(0x8CF6F2FF), tileShape)
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color(0x99FFFFFF),
-                        0.4f to Color(0x1FFFFFFF),
-                        1f to Color(0x00FFFFFF)
-                    ),
-                    tileShape
-                )
-                .border(1.dp, Color(0xCCFFFFFF), tileShape)
+                .background(Color(0xF7FFFFFF), tileShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
