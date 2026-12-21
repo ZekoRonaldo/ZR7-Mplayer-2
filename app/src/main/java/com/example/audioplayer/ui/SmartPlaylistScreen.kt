@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,15 +43,16 @@ fun SmartPlaylistScreen(
     val kind = SmartPlaylists.Kind.of(kindId)
     val tracks by viewModel.tracks.collectAsState()
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    kind?.label ?: "Smart list",
-                    style = MaterialTheme.typography.headlineSmall,
+                    panelHeading(kind?.label ?: "Smart list"),
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onBack) { Text("Back") }
