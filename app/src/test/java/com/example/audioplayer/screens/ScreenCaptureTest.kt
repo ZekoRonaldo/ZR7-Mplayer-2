@@ -39,6 +39,8 @@ import com.example.audioplayer.ui.DarkGlassTheme
 import com.example.audioplayer.ui.EqualizerScreen
 import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.LibraryScreen
+import com.example.audioplayer.ui.MoreScreen
+import com.example.audioplayer.ui.SearchScreen
 import com.example.audioplayer.ui.SplashScreen
 import com.example.audioplayer.ui.MainViewModel
 import com.example.audioplayer.ui.NowPlayingScreen
@@ -336,6 +338,56 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("equalizer")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun searchScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            installCoverLoader(context)
+            compose.mainClock.autoAdvance = false
+            seed.viewModel.setSearchQuery("ha")
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) {
+                                SearchScreen(viewModel = seed.viewModel)
+                            }
+                            GlassBottomBar(currentRoute = "search", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("search")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun moreScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { MoreScreen(onNavigate = {}) }
+                            GlassBottomBar(currentRoute = "more", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("more")
         } finally {
             seed.database.close()
         }
