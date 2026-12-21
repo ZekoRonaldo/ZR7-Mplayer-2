@@ -1,5 +1,14 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.SleepTimerManager
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SleepTimerScreen() {
     val context = LocalContext.current
@@ -44,83 +54,137 @@ fun SleepTimerScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        Text(panelHeading("Sleep timer"), style = ZR7Theme.type.headline)
-        Spacer(Modifier.height(8.dp))
         Text(
-            "The volume fades out over the last " + sleepTimer.fadeSeconds +
-                " seconds, then playback pauses. You will hear it coming down.",
-            style = MaterialTheme.typography.bodySmall
+            panelHeading("Sleep timer"),
+            style = ZR7Theme.type.headline,
+            color = ZR7Theme.tokens.textPrimary
         )
-        Spacer(Modifier.height(20.dp))
+        Text(
+            "The volume fades out over the last ${sleepTimer.fadeSeconds} seconds, then playback " +
+                "pauses. You will hear it coming down.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(top = 2.dp)
+        )
 
-        Text("Choose a duration", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(18.dp))
+        AuroraSectionHeader("Choose a duration")
         Spacer(Modifier.height(8.dp))
-        listOf(5, 10, 15, 30, 60, 120).chunked(3).forEach { rowMinutes ->
-            Row(
-                modifier = Modifier.fillMaxWidth().editorialRule().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowMinutes.forEach { preset ->
-                    Button(
-                        onClick = {
+        // The durations are chips, not a grid of buttons: one of them is a choice, and the choice
+        // is the one that carries the accent.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf(5, 10, 15, 30, 60, 120).forEach { preset ->
+                val chosen = minutes == preset
+                val shape = RoundedCornerShape(AuroraRadius.chip)
+                Box(
+                    Modifier
+                        .clip(shape)
+                        .background(
+                            if (chosen) ZR7Theme.tokens.accent else Color(0x66FFFFFF),
+                            shape
+                        )
+                        .clickable(enabled = !running) {
                             minutes = preset
                             customMinutes.value = preset.toFloat()
-                        },
-                        enabled = !running,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("$preset min")
-                    }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        "$preset min",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (chosen) ZR7Theme.tokens.onAccent else ZR7Theme.tokens.textPrimary
+                    )
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        Text("Custom duration: ${customMinutes.value.toInt()} minutes", style = MaterialTheme.typography.titleMedium)
-        Slider(
-            value = customMinutes.value,
-            onValueChange = {
-                customMinutes.value = it
-                minutes = it.toInt()
-            },
-            valueRange = 1f..180f,
-            enabled = !running
-        )
-
-        Spacer(Modifier.height(20.dp))
-        if (running) {
-            Text(
-                "Time remaining ${formatRemaining(remainingSeconds)}",
-                style = MaterialTheme.typography.headlineSmall
-            )
-            if (remainingSeconds in 1..sleepTimer.fadeSeconds.toLong()) {
-                Text(
-                    "Fading out now",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(top = 4.dp)
+        Spacer(Modifier.height(18.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Custom duration",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Text(
+                        "${customMinutes.value.toInt()} min",
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+                AuroraSlider(
+                    value = customMinutes.value,
+                    onValueChange = {
+                        customMinutes.value = it
+                        minutes = it.toInt()
+                    },
+                    valueRange = 1f..180f,
+                    enabled = !running
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { sleepTimer.stop() },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) {
-                Text("Cancel timer")
-            }
-        } else {
-            Text("No timer running", style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { sleepTimer.start(if (minutes > 0) minutes else customMinutes.value.toInt()) },
-                enabled = minutes > 0 || customMinutes.value.toInt() > 0
-            ) {
-                Text("Start sleep timer")
+        }
+
+        Spacer(Modifier.height(18.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                if (running) {
+                    Text(
+                        "Time remaining",
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                    Text(
+                        formatRemaining(remainingSeconds),
+                        style = ZR7Theme.type.headline,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    if (remainingSeconds in 1..sleepTimer.fadeSeconds.toLong()) {
+                        Text(
+                            "Fading out now",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // Stopping is the only action while a timer runs, so it is the one primary.
+                    AuroraGradientButton(
+                        text = "Cancel timer",
+                        onClick = { sleepTimer.stop() },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text(
+                        "No timer running",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    AuroraGradientButton(
+                        text = "Start sleep timer",
+                        onClick = {
+                            sleepTimer.start(
+                                if (minutes > 0) minutes else customMinutes.value.toInt()
+                            )
+                        },
+                        enabled = minutes > 0 || customMinutes.value.toInt() > 0,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
+
+        Spacer(Modifier.height(10.dp))
         Text(
             "The timer keeps counting while the app is closed and picks up where it left off.",
             style = MaterialTheme.typography.bodySmall,

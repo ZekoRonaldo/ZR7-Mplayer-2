@@ -5,10 +5,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Equalizer
@@ -16,6 +23,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -25,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -36,7 +46,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
 object Screens {
+    const val Splash = "splash"
     const val Library = "library"
+    const val Search = "search"
+    const val More = "more"
     const val NowPlaying = "now_playing"
     const val Playlists = "playlists"
     const val Equalizer = "equalizer"
@@ -70,54 +83,35 @@ fun AppNavGraph() {
         unselectedIconColor = ZR7Theme.tokens.textMuted,
         unselectedTextColor = ZR7Theme.tokens.textMuted
     ) else NavigationBarItemDefaults.colors()
+    // The board's bar: the active destination is the one thing in violet, everything else quiet.
+    val glassBarColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = ZR7Theme.tokens.accent,
+        selectedTextColor = ZR7Theme.tokens.accent,
+        indicatorColor = Color.Transparent,
+        unselectedIconColor = ZR7Theme.tokens.textMuted,
+        unselectedTextColor = ZR7Theme.tokens.textMuted
+    )
+    val barColors = if (ZR7Theme.design.glassCards) glassBarColors else editorialColors
     Scaffold(
-        containerColor = ZR7Theme.tokens.page,
+        containerColor = Color.Transparent,
         bottomBar = {
+            // The opening screen carries no navigation: it is the app arriving, not a place in it.
+            if (currentRoute?.destination?.route == Screens.Splash) return@Scaffold
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
-                NavigationBar(
-                    modifier = Modifier.instrumentFrame(),
-                    // The page's own colour, so the bar reads as part of the screen above it
-                    // instead of a separate slab.
-                    containerColor = ZR7Theme.tokens.page,
-                    contentColor = ZR7Theme.tokens.textMuted,
-                    tonalElevation = 0.dp
-                ) {
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Library,
-                        onClick = { navController.navigateTo(Screens.Library) },
-                        icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Library") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Library", (ruled || block) && currentRoute?.destination?.route == Screens.Library) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Playlists,
-                        onClick = { navController.navigateTo(Screens.Playlists) },
-                        icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Playlists") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Playlists", (ruled || block) && currentRoute?.destination?.route == Screens.Playlists) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Equalizer,
-                        onClick = { navController.navigateTo(Screens.Equalizer) },
-                        icon = { Icon(Icons.Default.Equalizer, contentDescription = "Equalizer") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Equalizer", (ruled || block) && currentRoute?.destination?.route == Screens.Equalizer) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Settings,
-                        onClick = { navController.navigateTo(Screens.Settings) },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                        colors = editorialColors,
-                        label = { DestinationLabel("Settings", (ruled || block) && currentRoute?.destination?.route == Screens.Settings) }
-                    )
-                }
+                // The bar itself lives in one composable, so the same glass bar is what the app
+                // shows and what a screen is rendered with.
+                GlassBottomBar(
+                    currentRoute = currentRoute?.destination?.route,
+                    onNavigate = { navController.navigateTo(it) }
+                )
             }
         }
     ) { padding ->
+        AuroraBackdrop {
         NavHost(
             navController = navController,
-            startDestination = Screens.Library,
+            startDestination = Screens.Splash,
             modifier = Modifier.padding(padding),
             // Short and quiet: a fade with a few pixels of lift, so moving between screens reads as
             // one app rather than a page swap.
@@ -132,6 +126,15 @@ fun AppNavGraph() {
             },
             popExitTransition = { fadeOut(animationSpec = tween(140)) }
         ) {
+            composable(Screens.Splash) {
+                SplashScreen(
+                    onFinished = {
+                        navController.navigate(Screens.Library) {
+                            popUpTo(Screens.Splash) { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable(Screens.Library) {
                 LibraryScreen(
                     viewModel,
@@ -141,11 +144,20 @@ fun AppNavGraph() {
                         navController.navigate(
                             Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
                         )
-                    }
+                    },
+                    onOpenSearch = { navController.navigateTo(Screens.Search) }
                 )
             }
             composable(Screens.NowPlaying) {
-                NowPlayingScreen(viewModel, onOpenQueue = { navController.navigateTo(Screens.Queue) })
+                // The one dark screen: its artwork fills the frame, so it takes the light ink half
+                // of the glass language while the rest of the app keeps dark ink on light glass.
+                DarkGlassTheme {
+                    NowPlayingScreen(
+                        viewModel,
+                        onOpenQueue = { navController.navigateTo(Screens.Queue) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
             composable(Screens.Playlists) {
                 PlaylistScreen(
@@ -168,6 +180,15 @@ fun AppNavGraph() {
                         )
                     }
                 )
+            }
+            composable(Screens.Search) {
+                SearchScreen(
+                    viewModel = viewModel,
+                    onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) }
+                )
+            }
+            composable(Screens.More) {
+                MoreScreen(onNavigate = { navController.navigateTo(it) })
             }
             composable(Screens.Equalizer) { EqualizerScreen() }
             composable(Screens.Settings) {
@@ -232,6 +253,7 @@ fun AppNavGraph() {
                 PlaylistDetailScreen(entry.arguments?.getLong("playlistId") ?: 0L, viewModel)
             }
         }
+        }
     }
 }
 
@@ -248,4 +270,82 @@ private fun DestinationLabel(title: String, marked: Boolean) {
         Text(panelHeading(title))
         if (marked) Box(Modifier.padding(top = 2.dp).width(22.dp).height(if (ZR7Theme.design.containerStyle == ContainerStyle.BLOCK) 3.dp else 1.dp).background(ZR7Theme.tokens.accent))
     }
+}
+
+/**
+ * The bottom bar: a floating glass slab with the active destination in violet.
+ *
+ * Every destination it holds is one the app already has. Pulled out of the scaffold so a screen can
+ * be rendered with the real bar under it rather than a drawing of one.
+ */
+@Composable
+fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+            .shadow(
+                elevation = 22.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color(0x334C1D95),
+                spotColor = Color(0x556D28D9)
+            )
+            .clip(shape)
+            .background(Color(0x99FFFFFF), shape)
+            .border(1.dp, Color(0xCCFFFFFF), shape)
+            .padding(vertical = 10.dp)
+    ) {
+        // Drawn here rather than through a navigation component: the active item is simply a
+        // violet icon and a violet label, with no pill behind it and no rule under it.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            BarItem("Home", Zr7Icons.LibraryMusic, Screens.Library, currentRoute, onNavigate)
+            BarItem("Search", Zr7Icons.Search, Screens.Search, currentRoute, onNavigate)
+            BarItem("Library", Zr7Icons.Album, Screens.Browse, currentRoute, onNavigate)
+            BarItem("More", Zr7Icons.MoreVert, Screens.More, currentRoute, onNavigate)
+        }
+    }
+}
+
+@Composable
+private fun BarItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    route: String,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit
+) {
+    val active = currentRoute == route
+    val ink = if (active) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
+    Column(
+        Modifier.clip(RoundedCornerShape(16.dp))
+            .clickable { onNavigate(route) }
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(22.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ink,
+            modifier = Modifier.padding(top = 3.dp)
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.BottomDestination(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    route: String,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit,
+    colors: androidx.compose.material3.NavigationBarItemColors
+) {
+    NavigationBarItem(
+        selected = currentRoute == route,
+        onClick = { onNavigate(route) },
+        icon = { Icon(icon, contentDescription = label) },
+        colors = colors,
+        label = { DestinationLabel(label, true) }
+    )
 }

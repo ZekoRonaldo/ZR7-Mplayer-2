@@ -1,5 +1,13 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,13 +55,18 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val queueIndex by viewModel.queueIndex.collectAsState()
     var filter by remember { mutableStateOf("") }
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Queue", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text(
+                    panelHeading("Queue"),
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
                 TextButton(onClick = onBack) { Text("Back") }
             }
             if (queue.isEmpty()) {
@@ -66,14 +79,44 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             } else {
                 // The queue is the order he built, so a search here only narrows what is shown:
                 // moving a row still moves it in the real queue, at its real position.
-                OutlinedTextField(
-                    value = filter,
-                    onValueChange = { filter = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    label = { Text("Search the queue") }
-                )
+                // The same glass field as Search and Playlists.
+                val fieldShape = RoundedCornerShape(AuroraRadius.chip)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(fieldShape)
+                        .background(Color(0x66FFFFFF))
+                        .border(1.dp, Color(0xCCFFFFFF), fieldShape)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Zr7Icon(
+                        Zr7Icons.Search,
+                        contentDescription = null,
+                        tint = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    BasicTextField(
+                        value = filter,
+                        onValueChange = { filter = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = ZR7Theme.tokens.textPrimary
+                        ),
+                        cursorBrush = SolidColor(ZR7Theme.tokens.accent),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            if (filter.isEmpty()) {
+                                Text(
+                                    "Search the queue",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ZR7Theme.tokens.textMuted
+                                )
+                            }
+                            inner()
+                        }
+                    )
+                }
                 val shown = queue.withIndex().filter { LibrarySearch.matches(it.value, filter) }
                 if (shown.isEmpty()) {
                     Text(
@@ -115,21 +158,40 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            IconButton(
-                                onClick = { viewModel.moveInQueue(index, index - 1) },
-                                enabled = index > 0
-                            ) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up")
-                            }
-                            IconButton(
-                                onClick = { viewModel.moveInQueue(index, index + 1) },
-                                enabled = index < queue.lastIndex
-                            ) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down")
-                            }
-                            IconButton(onClick = { viewModel.removeFromQueue(index) }) {
-                                Icon(Icons.Default.Close, contentDescription = "Remove from queue")
-                            }
+                            // The component's round control. A move that cannot happen is dimmed
+                            // and does nothing, rather than a dead button that looks alive.
+                            AuroraIconButton(
+                                icon = Zr7Icons.KeyboardArrowUp,
+                                contentDescription = "Move up",
+                                onClick = { if (index > 0) viewModel.moveInQueue(index, index - 1) },
+                                size = 32.dp,
+                                tint = ZR7Theme.tokens.textMuted.copy(
+                                    alpha = if (index > 0) 1f else 0.3f
+                                ),
+                                fill = Color.Transparent
+                            )
+                            AuroraIconButton(
+                                icon = Zr7Icons.KeyboardArrowDown,
+                                contentDescription = "Move down",
+                                onClick = {
+                                    if (index < queue.lastIndex) {
+                                        viewModel.moveInQueue(index, index + 1)
+                                    }
+                                },
+                                size = 32.dp,
+                                tint = ZR7Theme.tokens.textMuted.copy(
+                                    alpha = if (index < queue.lastIndex) 1f else 0.3f
+                                ),
+                                fill = Color.Transparent
+                            )
+                            AuroraIconButton(
+                                icon = Zr7Icons.Close,
+                                contentDescription = "Remove from queue",
+                                onClick = { viewModel.removeFromQueue(index) },
+                                size = 32.dp,
+                                tint = ZR7Theme.tokens.textMuted,
+                                fill = Color.Transparent
+                            )
                         }
                     }
                 }

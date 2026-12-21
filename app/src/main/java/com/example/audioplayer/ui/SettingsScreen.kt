@@ -31,6 +31,7 @@ import com.example.audioplayer.domain.CoverFetch
 import com.example.audioplayer.domain.SmartShuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,7 +108,7 @@ fun SettingsScreen(
                         color = ZR7Theme.tokens.textMuted
                     )
                 }
-                Switch(
+                AuroraSwitch(
                     checked = darkMode,
                     onCheckedChange = { dark ->
                         scope.launch { SettingsDataStore.saveThemeMode(context, dark) }
@@ -190,21 +191,23 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
+            // The heading above already says what the scan covers, so the actions follow it
+            // directly: one primary, one secondary.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(onClick = { viewModel.scanLibrary() }, modifier = Modifier.weight(1f)) {
-                    Text("Scan now")
-                }
-                Text(
-                    if (folders.isEmpty()) "Whole device"
-                    else if (folders.size == 1) "1 folder"
-                    else "${folders.size} folders",
-                    style = ZR7Theme.type.rowTitle,
-                    color = ZR7Theme.tokens.textMuted
+                // One primary. Scanning is the action; adding a folder is how you change what it
+                // covers, so it is secondary.
+                AuroraGradientButton(
+                    text = "Scan now",
+                    onClick = { viewModel.scanLibrary() },
+                    modifier = Modifier.weight(1f)
                 )
+                OutlinedButton(onClick = { picker.launch(null) }, modifier = Modifier.weight(1f)) {
+                    Text("Add a folder")
+                }
             }
             val scanReport by viewModel.scanReport.collectAsState()
             scanReport?.let { report ->
@@ -214,10 +217,6 @@ fun SettingsScreen(
                     color = ZR7Theme.tokens.textMuted,
                     modifier = Modifier.padding(top = 4.dp)
                 )
-            }
-            Spacer(Modifier.height(8.dp))
-            Button(onClick = { picker.launch(null) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Add a folder")
             }
             if (folders.isNotEmpty()) {
                 Text(
@@ -351,7 +350,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(if (levelling) "On" else "Off", style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = levelling, onCheckedChange = { viewModel.setLevelling(it) })
+                AuroraSwitch(checked = levelling, onCheckedChange = { viewModel.setLevelling(it) })
             }
             // What the app has measured for itself, since his files carry no ReplayGain to read.
             val loudnessProgress by viewModel.loudnessProgress.collectAsState()
@@ -590,10 +589,10 @@ fun SettingsScreen(
     }
 }
 
-/** One group of settings, on the same surface and corner radius the rest of the app uses. */
+/** One group of settings, on the design system's own glass. */
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    DesignGroup(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, ZR7Theme.tokens.border)) { content() }
+    AuroraGlassCard(Modifier.fillMaxWidth()) { Column { content() } }
 }
 
 
