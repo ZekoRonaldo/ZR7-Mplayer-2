@@ -72,6 +72,9 @@ fun MoreScreen(onNavigate: (String) -> Unit) {
                 MoreRow("Settings", "Playback, theme, library", Screens.Settings, onNavigate)
             }
         }
+
+        // Room under the last card, so the final row is not sitting on the bar.
+        Spacer(Modifier.height(24.dp))
     }
 }
 
