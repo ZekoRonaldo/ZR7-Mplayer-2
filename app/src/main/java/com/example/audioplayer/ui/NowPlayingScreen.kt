@@ -251,6 +251,7 @@ fun NowPlayingScreen(
                         Text(
                             text = panelHeading(shown?.title ?: "No track selected"),
                             style = ZR7Theme.type.headline,
+                            color = ZR7Theme.tokens.textPrimary,
                             fontWeight = ZR7Theme.type.headline.fontWeight,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -600,19 +601,26 @@ private fun ArtworkBackdrop(uri: String?) {
         )
         return
     }
+    // The cover sits behind the wash at low strength, so the screen keeps one colour whatever the
+    // artwork is. No blur: it is the wash that carries the screen, and a blurred layer that does
+    // not render leaves a hard-edged wedge across the middle of it.
     CoverArt(
         model = uri,
         contentDescription = null,
-        modifier = Modifier
-            .fillMaxSize()
-            // Scaled past the edges first: a blurred layer fades out at its own bounds, and the
-            // fade would otherwise show as a frame around the screen.
-            .graphicsLayer {
-                scaleX = 1.35f
-                scaleY = 1.35f
-                alpha = 0.85f
-            }
-            .blur(64.dp)
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f }
+    )
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                // The board's own light, at strength: violet into indigo, deepest where the
+                // transport sits, so the ink on it is light all the way down.
+                0.00f to Color(0xCC6D28D9),
+                0.32f to Color(0xE04C1D95),
+                0.62f to Color(0xF2312E81),
+                0.84f to Color(0xFA3B1E63),
+                1.00f to Color(0xFC120B24)
+            )
+        )
     )
 }
 
