@@ -144,7 +144,8 @@ fun AppNavGraph() {
                         navController.navigate(
                             Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
                         )
-                    }
+                    },
+                    onOpenSearch = { navController.navigateTo(Screens.Search) }
                 )
             }
             composable(Screens.NowPlaying) {
