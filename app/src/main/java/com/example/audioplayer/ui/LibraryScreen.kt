@@ -154,7 +154,7 @@ fun LibraryScreen(
                                 permissionLauncher.launch(AudioPermission.required())
                             }
                         }) {
-                            Icon(Icons.Default.Add, contentDescription = "Scan music", tint = ZR7Theme.tokens.textPrimary)
+                            Zr7Icon(Zr7Icons.Add, contentDescription = "Scan music", tint = ZR7Theme.tokens.textPrimary)
                         }
                     }
 
@@ -189,7 +189,7 @@ fun LibraryScreen(
                                 } else {
                                     Box(Modifier.fillMaxSize().background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
                                         Icon(
-                                            Icons.Default.PlaylistPlay,
+                                            Zr7Icons.PlaylistPlay,
                                             contentDescription = null,
                                             tint = Color.White,
                                             modifier = Modifier.size(22.dp)
@@ -205,7 +205,7 @@ fun LibraryScreen(
                                     color = Color(0xCCFFFFFF)
                                 )
                             }
-                            Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = Color.White)
+                            Zr7Icon(Zr7Icons.KeyboardArrowRight, contentDescription = null, tint = Color.White)
                         }
                     }
 
@@ -219,10 +219,10 @@ fun LibraryScreen(
                         Modifier.fillMaxWidth().padding(top = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        QuickTile("Artists", Icons.Default.Person) { onOpenBrowseTarget(SEARCH_ARTIST, "") }
-                        QuickTile("Albums", Icons.Default.Album) { onOpenBrowseTarget(SEARCH_ALBUM, "") }
-                        QuickTile("Genres", Icons.Default.PlaylistPlay, onOpenBrowse)
-                        QuickTile("Folders", Icons.Default.Folder, onOpenBrowse)
+                        QuickTile("Artists", Zr7Icons.Person) { onOpenBrowseTarget(SEARCH_ARTIST, "") }
+                        QuickTile("Albums", Zr7Icons.Album) { onOpenBrowseTarget(SEARCH_ALBUM, "") }
+                        QuickTile("Genres", Zr7Icons.PlaylistPlay, onOpenBrowse)
+                        QuickTile("Folders", Zr7Icons.Folder, onOpenBrowse)
                     }
                 }
 
@@ -234,7 +234,7 @@ fun LibraryScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(editorialRadius(16.dp)),
                     label = { Text("Search title, artist or album") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = { Zr7Icon(Zr7Icons.Search, contentDescription = null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.setSearchQuery("") }) {
@@ -261,7 +261,7 @@ fun LibraryScreen(
                         label = { Text("Favourites") },
                         leadingIcon = {
                             Icon(
-                                if (favouritesOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                if (favouritesOnly) Zr7Icons.Favorite else Zr7Icons.FavoriteBorder,
                                 contentDescription = null
                             )
                         }
@@ -434,7 +434,7 @@ fun LibraryScreen(
                                             .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.PlaylistPlay, contentDescription = null)
+                                        Zr7Icon(Zr7Icons.PlaylistPlay, contentDescription = null)
                                         Spacer(Modifier.width(12.dp))
                                         Text(playlist.name, style = MaterialTheme.typography.bodyLarge)
                                     }
@@ -667,7 +667,7 @@ private fun TrackRow(
                         Modifier.fillMaxSize()
                     ) {
                         Icon(
-                            Icons.Default.Album,
+                            Zr7Icons.Album,
                             contentDescription = "Album artwork",
                             tint = ZR7Theme.tokens.textMuted
                         )
@@ -701,7 +701,7 @@ private fun TrackRow(
         }
         if (selectionActive) {
             Icon(
-                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                imageVector = if (selected) Zr7Icons.CheckCircle else Zr7Icons.RadioButtonUnchecked,
                 contentDescription = if (selected) "Picked" else "Not picked",
                 tint = if (selected) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
             )
@@ -715,7 +715,7 @@ private fun TrackRow(
         )
         Box {
             IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More actions")
+                Zr7Icon(Zr7Icons.MoreVert, contentDescription = "More actions")
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 if (unavailable) {
@@ -749,7 +749,7 @@ private fun TrackRow(
         }
         IconButton(onClick = onToggleFavourite) {
             Icon(
-                imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                imageVector = if (track.isFavorite) Zr7Icons.Favorite else Zr7Icons.FavoriteBorder,
                 contentDescription = if (track.isFavorite) "Remove from favourites" else "Add to favourites",
                 tint = if (track.isFavorite) {
                     ZR7Theme.tokens.accent
