@@ -2,6 +2,9 @@ package com.example.audioplayer.screens
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
@@ -15,6 +18,7 @@ import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepositoryImpl
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
+import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MainViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,13 +78,33 @@ class ScreenCaptureTest {
         override fun setShuffleModeEnabled(enabled: Boolean) = Unit
     }
 
-    private fun libraryTracks(): List<TrackEntity> = listOf(
-        entity("Balaya", "Amadou Balake", "Live", 214_000L, "/music/balaya.mp3", favourite = true),
-        entity("Nour El Ain", "Amr Diab", "Nour El Ain", 289_000L, "/music/nour.mp3"),
-        entity("Tamally Maak", "Amr Diab", "Tamally Maak", 265_000L, "/music/tamally.mp3"),
-        entity("Starboy", "The Weeknd", "Starboy", 230_000L, "/music/starboy.mp3"),
-        entity("Fix You", "Coldplay", "X&Y", 295_000L, "/music/fixyou.mp3"),
-        entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3")
+    /**
+     * A real picture for an album, written to the cache and pointed at by a file URI.
+     *
+     * The rows have to look like his rows for a redesign to be judged, and a placeholder circle
+     * tells him nothing. A generated gradient stands in for a cover without pretending to be one.
+     */
+    private fun artwork(context: android.content.Context, name: String, from: Int, to: Int): String {
+        val size = 320
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint()
+        paint.shader = LinearGradient(
+            0f, 0f, size.toFloat(), size.toFloat(), from, to, Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+        val file = File(context.cacheDir, name + ".png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return "file://" + file.absolutePath
+    }
+
+    private fun libraryTracks(context: android.content.Context): List<TrackEntity> = listOf(
+        entity("Balaya", "Amadou Balake", "Live", 214_000L, "/music/balaya.mp3", artwork(context, "balaya", 0xFF6D28D9.toInt(), 0xFFF472B6.toInt()), favourite = true),
+        entity("Nour El Ain", "Amr Diab", "Nour El Ain", 289_000L, "/music/nour.mp3", artwork(context, "nour", 0xFF1E3A8A.toInt(), 0xFF22D3EE.toInt())),
+        entity("Tamally Maak", "Amr Diab", "Tamally Maak", 265_000L, "/music/tamally.mp3", artwork(context, "tamally", 0xFF4C1D95.toInt(), 0xFFA78BFA.toInt())),
+        entity("Starboy", "The Weeknd", "Starboy", 230_000L, "/music/starboy.mp3", artwork(context, "starboy", 0xFF0F172A.toInt(), 0xFFE11D48.toInt())),
+        entity("Fix You", "Coldplay", "X&Y", 295_000L, "/music/fixyou.mp3", artwork(context, "fixyou", 0xFF0E7490.toInt(), 0xFF34D399.toInt())),
+        entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3", artwork(context, "habibi", 0xFF7C2D12.toInt(), 0xFFFBBF24.toInt()))
     )
 
     private fun entity(
@@ -89,6 +113,7 @@ class ScreenCaptureTest {
         album: String,
         durationMs: Long,
         path: String,
+        cover: String,
         favourite: Boolean = false
     ) = TrackEntity(
         title = title,
@@ -96,7 +121,7 @@ class ScreenCaptureTest {
         album = album,
         durationMs = durationMs,
         filePath = path,
-        albumArtUri = "android.resource://com.example.audioplayer/drawable/ic_launcher_foreground",
+        albumArtUri = cover,
         genre = "Arabic",
         dateAdded = 1_700_000_000_000L,
         isFavorite = favourite,
@@ -111,7 +136,7 @@ class ScreenCaptureTest {
             .allowMainThreadQueries()
             .build()
         try {
-            runBlocking { database.trackDao().insertTracks(libraryTracks()) }
+            runBlocking { database.trackDao().insertTracks(libraryTracks(context)) }
             val viewModel = MainViewModel(
                 trackRepository = TrackRepositoryImpl(database.trackDao()),
                 exoPlayer = SilentPlayer(),
@@ -123,7 +148,7 @@ class ScreenCaptureTest {
             // never lets Compose go idle, so nothing here waits for idleness: the clock is driven by
             // hand and the view is drawn straight to a bitmap.
             compose.mainClock.autoAdvance = false
-            compose.setContent { LibraryScreen(viewModel) }
+            compose.setContent { AuroraBackdrop { LibraryScreen(viewModel) } }
             val deadline = System.currentTimeMillis() + 20_000
             while ((viewModel.tracks.value.isEmpty() || viewModel.isLoading.value) &&
                 System.currentTimeMillis() < deadline
