@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -71,15 +73,16 @@ fun AppNavGraph() {
         unselectedTextColor = ZR7Theme.tokens.textMuted
     ) else NavigationBarItemDefaults.colors()
     Scaffold(
-        containerColor = ZR7Theme.tokens.page,
+        containerColor = Color.Transparent,
         bottomBar = {
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
                 NavigationBar(
-                    modifier = Modifier.instrumentFrame(),
-                    // The page's own colour, so the bar reads as part of the screen above it
-                    // instead of a separate slab.
-                    containerColor = ZR7Theme.tokens.page,
+                    modifier = Modifier
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .clip(RoundedCornerShape(26.dp)),
+                    // Glass, like every other surface in this language: the aurora shows through it.
+                    containerColor = Color(0x1FFFFFFF),
                     contentColor = ZR7Theme.tokens.textMuted,
                     tonalElevation = 0.dp
                 ) {
@@ -115,6 +118,7 @@ fun AppNavGraph() {
             }
         }
     ) { padding ->
+        AuroraBackdrop {
         NavHost(
             navController = navController,
             startDestination = Screens.Library,
@@ -231,6 +235,7 @@ fun AppNavGraph() {
             ) { entry ->
                 PlaylistDetailScreen(entry.arguments?.getLong("playlistId") ?: 0L, viewModel)
             }
+        }
         }
     }
 }
