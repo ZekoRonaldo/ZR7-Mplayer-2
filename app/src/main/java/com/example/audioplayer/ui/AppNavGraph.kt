@@ -46,6 +46,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 
 object Screens {
+    const val Splash = "splash"
     const val Library = "library"
     const val NowPlaying = "now_playing"
     const val Playlists = "playlists"
@@ -92,6 +93,8 @@ fun AppNavGraph() {
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
+            // The opening screen carries no navigation: it is the app arriving, not a place in it.
+            if (currentRoute?.destination?.route == Screens.Splash) return@Scaffold
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
                 // The bar itself lives in one composable, so the same glass bar is what the app
@@ -106,7 +109,7 @@ fun AppNavGraph() {
         AuroraBackdrop {
         NavHost(
             navController = navController,
-            startDestination = Screens.Library,
+            startDestination = Screens.Splash,
             modifier = Modifier.padding(padding),
             // Short and quiet: a fade with a few pixels of lift, so moving between screens reads as
             // one app rather than a page swap.
@@ -121,6 +124,15 @@ fun AppNavGraph() {
             },
             popExitTransition = { fadeOut(animationSpec = tween(140)) }
         ) {
+            composable(Screens.Splash) {
+                SplashScreen(
+                    onFinished = {
+                        navController.navigate(Screens.Library) {
+                            popUpTo(Screens.Splash) { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable(Screens.Library) {
                 LibraryScreen(
                     viewModel,
