@@ -21,10 +21,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,10 +32,14 @@ import com.example.audioplayer.R
 import kotlinx.coroutines.delay
 
 /**
- * The opening screen: the aurora, the mark, the app's name, and a quiet sign that it is working.
+ * The opening screen: the app arriving.
+ *
+ * Every colour here was sampled off the board's own splash: the pale periwinkle page that turns to
+ * deep navy at the bottom, the flowing ribbons that cross the lower third, and the mark's gradient,
+ * which runs violet, blue, pink and peach rather than a blue-cyan fade.
  *
  * The name is read from the one string the app keeps it in, so the splash never carries a second
- * copy of it. The waves are drawn, not an image: they are the same light the rest of the app sits in.
+ * copy of it.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
@@ -45,31 +49,42 @@ fun SplashScreen(onFinished: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        // Three soft waves rising from the bottom, in the accent's own light.
+        // The board's own page: light periwinkle above, deep navy where the light gathers below.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color(0xFFF0F3FF),
+                    0.40f to Color(0xFFCBD2FC),
+                    0.70f to Color(0xFFB7BDF6),
+                    0.86f to Color(0xFF3A4A9E),
+                    1f to Color(0xFF10225F)
+                )
+            )
+        )
+
+        // The ribbons: cyan on the left, violet and pink crossing them, the way the board's wave runs.
         Canvas(Modifier.fillMaxSize()) {
-            fun wave(offsetY: Float, alpha: Float, width: Float) {
+            fun ribbon(
+                heightFraction: Float,
+                amplitude: Float,
+                colour: Color,
+                width: Float,
+                alpha: Float
+            ) {
+                val base = size.height * heightFraction
                 val path = Path()
-                val startY = size.height * offsetY
-                path.moveTo(0f, startY)
+                path.moveTo(0f, base)
                 path.cubicTo(
-                    size.width * 0.28f, startY - size.height * 0.06f,
-                    size.width * 0.62f, startY + size.height * 0.05f,
-                    size.width, startY - size.height * 0.02f
+                    size.width * 0.30f, base - size.height * amplitude,
+                    size.width * 0.66f, base + size.height * amplitude,
+                    size.width, base - size.height * amplitude * 0.65f
                 )
-                path.lineTo(size.width, size.height)
-                path.lineTo(0f, size.height)
-                path.close()
-                drawPath(path, color = Color(0xFF7260FC).copy(alpha = alpha), style = androidx.compose.ui.graphics.drawscope.Fill)
-                drawLine(
-                    color = Color(0xFFFFFFFF).copy(alpha = alpha * 0.9f),
-                    start = Offset(0f, startY),
-                    end = Offset(size.width, startY - size.height * 0.02f),
-                    strokeWidth = width
-                )
+                drawPath(path, color = colour.copy(alpha = alpha), style = Stroke(width))
             }
-            wave(0.82f, 0.05f, 2f)
-            wave(0.88f, 0.08f, 2f)
-            wave(0.94f, 0.12f, 3f)
+            ribbon(0.72f, 0.045f, Color(0xFF5EA9FC), 7f, 0.55f)
+            ribbon(0.76f, 0.055f, Color(0xFF7C6BF0), 6f, 0.45f)
+            ribbon(0.81f, 0.050f, Color(0xFFC78BFD), 6f, 0.45f)
+            ribbon(0.86f, 0.040f, Color(0xFFEE8FB9), 5f, 0.40f)
         }
 
         Column(
@@ -77,20 +92,26 @@ fun SplashScreen(onFinished: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // The mark: a rounded square of the app's own gradient with the play glyph in it.
+            // The mark: the board's gradient, violet into blue into pink into peach, with the play
+            // glyph in it. It is the shape the app will keep once the wordmark is decided.
             Box(
                 Modifier
                     .size(112.dp)
                     .clip(RoundedCornerShape(32.dp))
                     .background(
-                        Brush.linearGradient(listOf(Color(0xFF7260FC), Color(0xFF368CFA), Color(0xFF43C9E9)))
+                        Brush.linearGradient(
+                            0f to Color(0xFF7280FC),
+                            0.35f to Color(0xFF91B2F9),
+                            0.70f to Color(0xFFC78BFD),
+                            1f to Color(0xFFDBA68F)
+                        )
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Zr7Icon(
                     Zr7Icons.PlayArrow,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = Color(0xFFF7F4FB),
                     modifier = Modifier.size(46.dp)
                 )
             }
@@ -113,18 +134,18 @@ fun SplashScreen(onFinished: () -> Unit) {
         }
 
         Column(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LinearProgressIndicator(
                 modifier = Modifier.width(132.dp).height(4.dp).clip(CircleShape),
-                color = ZR7Theme.tokens.accent,
-                trackColor = Color(0x337260FC)
+                color = Color(0xFFA9B8FF),
+                trackColor = Color(0x33FFFFFF)
             )
             Text(
                 "Loading your library",
                 style = MaterialTheme.typography.labelSmall,
-                color = ZR7Theme.tokens.textMuted,
+                color = Color(0xCCE8ECFF),
                 modifier = Modifier.padding(top = 12.dp)
             )
         }
