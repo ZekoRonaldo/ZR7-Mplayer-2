@@ -204,21 +204,15 @@ fun NowPlayingScreen(
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
         // The way back, where the board puts it: a chevron over the artwork at the top left.
-        Box(
+        AuroraIconButton(
+            icon = Zr7Icons.KeyboardArrowDown,
+            contentDescription = "Collapse",
+            onClick = onBack,
             // Above the artwork wash, which is drawn after this in the same box.
-            Modifier.align(Alignment.TopStart).zIndex(1f).padding(start = 14.dp, top = 14.dp)
-                .size(40.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color(0x40FFFFFF))
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center
-        ) {
-            Zr7Icon(
-                Zr7Icons.KeyboardArrowDown,
-                contentDescription = "Collapse",
-                tint = ZR7Theme.tokens.textPrimary
-            )
-        }
+            modifier = Modifier.align(Alignment.TopStart).zIndex(1f).padding(start = 14.dp, top = 14.dp),
+            size = 40.dp,
+            fill = Color(0x40FFFFFF)
+        )
         val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
         if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
             ArtworkBackdrop(currentTrack?.albumArtUri)
@@ -409,61 +403,20 @@ fun NowPlayingScreen(
 
 
                 Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
-                ) {
-                    IconButton(onClick = { viewModel.toggleShuffle() }, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            Zr7Icons.Shuffle,
-                            contentDescription = if (shuffleEnabled) "Shuffle on" else "Shuffle off",
-                            tint = if (shuffleEnabled) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
-                        Zr7Icon(Zr7Icons.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
-                    }
-                    FilledIconButton(
-                        onClick = { viewModel.togglePlayback() },
-                        modifier = Modifier.size(72.dp),
-                        shape = RoundedCornerShape(editorialRadius(36.dp)),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (ZR7Theme.design.accentRole == AccentRole.ACTIVE_ONLY && playbackState is PlaybackState.Playing)
-                                ZR7Theme.tokens.accent else if (flatDesign) ZR7Theme.tokens.textPrimary else ZR7Theme.tokens.accent,
-                            contentColor = if (ZR7Theme.design.accentRole == AccentRole.ACTIVE_ONLY && playbackState is PlaybackState.Playing)
-                                ZR7Theme.tokens.onAccent else MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (playbackState is PlaybackState.Playing) {
-                                Zr7Icons.Pause
-                            } else {
-                                Zr7Icons.PlayArrow
-                            },
-                            contentDescription = "Play or pause",
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
-                        Zr7Icon(Zr7Icons.SkipNext, "Next", modifier = Modifier.size(34.dp))
-                    }
-                    IconButton(onClick = { viewModel.cycleRepeatMode() }, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            if (repeatMode == PlaybackController.REPEAT_ONE) Zr7Icons.RepeatOne
-                            else Zr7Icons.Repeat,
-                            contentDescription = when (repeatMode) {
-                                PlaybackController.REPEAT_ALL -> "Repeat all"
-                                PlaybackController.REPEAT_ONE -> "Repeat one"
-                                else -> "Repeat off"
-                            },
-                            tint = if (repeatMode == PlaybackController.REPEAT_OFF) ZR7Theme.tokens.textMuted
-                            else ZR7Theme.tokens.accent,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                // The transport is the component set's own row, so the controls here are the same
+                // shapes and the same ink as everywhere else in the app.
+                AuroraPlaybackControls(
+                    isPlaying = playbackState is PlaybackState.Playing,
+                    onPlayPause = { viewModel.togglePlayback() },
+                    onNext = { viewModel.seekToNext() },
+                    onPrevious = { viewModel.seekToPrevious() },
+                    onShuffle = { viewModel.toggleShuffle() },
+                    onRepeat = { viewModel.cycleRepeatMode() },
+                    shuffleOn = shuffleEnabled,
+                    repeatOn = repeatMode != PlaybackController.REPEAT_OFF,
+                    repeatOne = repeatMode == PlaybackController.REPEAT_ONE,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
 
                 LyricsSection(
