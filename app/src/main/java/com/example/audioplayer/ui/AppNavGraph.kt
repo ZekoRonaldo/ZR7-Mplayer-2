@@ -88,52 +88,12 @@ fun AppNavGraph() {
         bottomBar = {
             Column {
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
-                NavigationBar(
-                    modifier = Modifier
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .shadow(
-                            elevation = 22.dp,
-                            shape = RoundedCornerShape(26.dp),
-                            clip = false,
-                            ambientColor = Color(0x334C1D95),
-                            spotColor = Color(0x556D28D9)
-                        )
-                        .clip(RoundedCornerShape(26.dp))
-                        .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(26.dp)),
-                    // Glass, like every other surface in this language: the aurora shows through it.
-                    containerColor = Color(0x99FFFFFF),
-                    contentColor = ZR7Theme.tokens.textMuted,
-                    tonalElevation = 0.dp
-                ) {
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Library,
-                        onClick = { navController.navigateTo(Screens.Library) },
-                        icon = { Icon(Icons.Default.LibraryMusic, contentDescription = "Library") },
-                        colors = barColors,
-                        label = { DestinationLabel("Library", ruled || block || ZR7Theme.design.glassCards) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Playlists,
-                        onClick = { navController.navigateTo(Screens.Playlists) },
-                        icon = { Icon(Icons.Default.QueueMusic, contentDescription = "Playlists") },
-                        colors = barColors,
-                        label = { DestinationLabel("Playlists", ruled || block || ZR7Theme.design.glassCards) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Equalizer,
-                        onClick = { navController.navigateTo(Screens.Equalizer) },
-                        icon = { Icon(Icons.Default.Equalizer, contentDescription = "Equalizer") },
-                        colors = barColors,
-                        label = { DestinationLabel("Equalizer", ruled || block || ZR7Theme.design.glassCards) }
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.destination?.route == Screens.Settings,
-                        onClick = { navController.navigateTo(Screens.Settings) },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                        colors = barColors,
-                        label = { DestinationLabel("Settings", ruled || block || ZR7Theme.design.glassCards) }
-                    )
-                }
+                // The bar itself lives in one composable, so the same glass bar is what the app
+                // shows and what a screen is rendered with.
+                GlassBottomBar(
+                    currentRoute = currentRoute?.destination?.route,
+                    onNavigate = { navController.navigateTo(it) }
+                )
             }
         }
     ) { padding ->
@@ -276,4 +236,60 @@ private fun DestinationLabel(title: String, marked: Boolean) {
         Text(panelHeading(title))
         if (marked) Box(Modifier.padding(top = 2.dp).width(22.dp).height(if (ZR7Theme.design.containerStyle == ContainerStyle.BLOCK) 3.dp else 1.dp).background(ZR7Theme.tokens.accent))
     }
+}
+
+/**
+ * The bottom bar: a floating glass slab with the active destination in violet.
+ *
+ * Every destination it holds is one the app already has. Pulled out of the scaffold so a screen can
+ * be rendered with the real bar under it rather than a drawing of one.
+ */
+@Composable
+fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
+    val barColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = ZR7Theme.tokens.accent,
+        selectedTextColor = ZR7Theme.tokens.accent,
+        indicatorColor = Color.Transparent,
+        unselectedIconColor = ZR7Theme.tokens.textMuted,
+        unselectedTextColor = ZR7Theme.tokens.textMuted
+    )
+    NavigationBar(
+        modifier = Modifier
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .shadow(
+                elevation = 22.dp,
+                shape = RoundedCornerShape(26.dp),
+                clip = false,
+                ambientColor = Color(0x334C1D95),
+                spotColor = Color(0x556D28D9)
+            )
+            .clip(RoundedCornerShape(26.dp))
+            .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(26.dp)),
+        containerColor = Color(0x99FFFFFF),
+        contentColor = ZR7Theme.tokens.textMuted,
+        tonalElevation = 0.dp
+    ) {
+        BottomDestination("Library", Icons.Default.LibraryMusic, Screens.Library, currentRoute, onNavigate, barColors)
+        BottomDestination("Playlists", Icons.Default.QueueMusic, Screens.Playlists, currentRoute, onNavigate, barColors)
+        BottomDestination("Equalizer", Icons.Default.Equalizer, Screens.Equalizer, currentRoute, onNavigate, barColors)
+        BottomDestination("Settings", Icons.Default.Settings, Screens.Settings, currentRoute, onNavigate, barColors)
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.BottomDestination(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    route: String,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit,
+    colors: androidx.compose.material3.NavigationBarItemColors
+) {
+    NavigationBarItem(
+        selected = currentRoute == route,
+        onClick = { onNavigate(route) },
+        icon = { Icon(icon, contentDescription = label) },
+        colors = colors,
+        label = { DestinationLabel(label, true) }
+    )
 }
