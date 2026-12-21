@@ -122,7 +122,7 @@ class ScreenCaptureTest {
         album = album,
         durationMs = durationMs,
         filePath = path,
-        albumArtUri = cover,
+        albumArtUri = null,
         genre = "Arabic",
         dateAdded = 1_700_000_000_000L,
         isFavorite = favourite,
@@ -151,7 +151,7 @@ class ScreenCaptureTest {
             compose.mainClock.autoAdvance = false
             compose.setContent {
                 // The app's own theme, then the shell the app puts around every screen.
-                AudioPlayerTheme {
+                AudioPlayerTheme(darkTheme = true) {
                     AuroraBackdrop { LibraryScreen(viewModel) }
                 }
             }
