@@ -1,6 +1,8 @@
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -197,12 +200,14 @@ fun AuroraSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f
 ) {
     Slider(
         value = value,
         onValueChange = onValueChange,
         enabled = enabled,
+        valueRange = valueRange,
         modifier = modifier,
         colors = SliderDefaults.colors(
             thumbColor = ZR7Theme.tokens.accent,
@@ -413,16 +418,21 @@ fun AuroraPlaybackControls(
 }
 
 /** A row of presets, the chosen one filled with the accent. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuroraPresetSelector(
     presets: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
 ) {
-    Row(
+    // Wrapped, not scrolled: a preset row that runs off the edge hides the ones at the end, and the
+    // equalizer's list is long enough to do it.
+    FlowRow(
         modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(AuroraSpacing.s)
+        horizontalArrangement = Arrangement.spacedBy(AuroraSpacing.s),
+        verticalArrangement = Arrangement.spacedBy(AuroraSpacing.xs)
     ) {
         presets.forEachIndexed { index, name ->
             val chosen = index == selected
@@ -431,7 +441,8 @@ fun AuroraPresetSelector(
                 Modifier
                     .clip(shape)
                     .background(if (chosen) ZR7Theme.tokens.accent else Color(0x66FFFFFF), shape)
-                    .clickable { onSelect(index) }
+                    .clickable(enabled = enabled) { onSelect(index) }
+                    .alpha(if (enabled) 1f else 0.5f)
                     .padding(horizontal = AuroraSpacing.m, vertical = AuroraSpacing.xs),
                 contentAlignment = Alignment.Center
             ) {
