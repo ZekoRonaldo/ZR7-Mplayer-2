@@ -125,15 +125,21 @@ fun LibraryScreen(
     }
 
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
+                GlassPanel(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
                 LibraryHeader(
                     trackCount = tracks.size,
                     visibleCount = visibleTracks.size,
                     favouritesOnly = favouritesOnly,
                     searchQuery = searchQuery
                 )
+                    }
+                }
 
 
                 OutlinedTextField(
