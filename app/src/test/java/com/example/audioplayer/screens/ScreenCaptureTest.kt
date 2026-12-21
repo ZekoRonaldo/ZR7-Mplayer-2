@@ -38,9 +38,11 @@ import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.DarkGlassTheme
 import com.example.audioplayer.ui.EqualizerScreen
 import com.example.audioplayer.ui.GlassBottomBar
+import com.example.audioplayer.ui.HistoryScreen
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MoreScreen
 import com.example.audioplayer.ui.PlaylistScreen
+import com.example.audioplayer.ui.QueueScreen
 import com.example.audioplayer.ui.SearchScreen
 import com.example.audioplayer.ui.SettingsScreen
 import com.example.audioplayer.ui.SleepTimerScreen
@@ -460,6 +462,50 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("sleep-timer")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun historyScreenAsItLooksToday() {
+        val seed = seeded(RuntimeEnvironment.getApplication())
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { HistoryScreen(seed.viewModel) }
+                            GlassBottomBar(currentRoute = "history", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("history")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun queueScreenAsItLooksToday() {
+        val seed = seeded(RuntimeEnvironment.getApplication())
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { QueueScreen(seed.viewModel) }
+                            GlassBottomBar(currentRoute = "queue", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("queue")
         } finally {
             seed.database.close()
         }
