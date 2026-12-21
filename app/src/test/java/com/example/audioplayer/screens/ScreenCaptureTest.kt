@@ -13,6 +13,10 @@ import android.graphics.drawable.BitmapDrawable
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
 import coil.Coil
@@ -31,6 +35,7 @@ import com.example.audioplayer.domain.Track
 import com.example.audioplayer.ui.AudioPlayerTheme
 import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.DarkGlassTheme
+import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MainViewModel
 import com.example.audioplayer.ui.NowPlayingScreen
@@ -249,7 +254,14 @@ class ScreenCaptureTest {
             compose.setContent {
                 // The app's own theme, then the shell the app puts around every screen.
                 AudioPlayerTheme(darkTheme = true) {
-                    AuroraBackdrop { LibraryScreen(seed.viewModel) }
+                    AuroraBackdrop {
+                        // The home screen with the app's own bottom bar under it, not a drawing
+                        // of one: the bar is the same composable the app shows.
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { LibraryScreen(seed.viewModel) }
+                            GlassBottomBar(currentRoute = "library", onNavigate = {})
+                        }
+                    }
                 }
             }
             settle(seed.viewModel)
