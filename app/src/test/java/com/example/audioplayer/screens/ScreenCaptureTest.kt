@@ -316,7 +316,14 @@ class ScreenCaptureTest {
         println("SCREENSHOT " + name + " " + file.length() + " bytes " + bitmap.width + "x" + bitmap.height)
         val encoded = Base64.getEncoder().encodeToString(file.readBytes())
         println("SCREENSHOT_BASE64_BEGIN " + name)
-        println(encoded)
+        // Chunked: the log view cuts a single line off at a megabyte, and a full screenshot is
+        // already past that. The reader joins the lines back together.
+        var from = 0
+        while (from < encoded.length) {
+            val to = minOf(from + 200_000, encoded.length)
+            println(encoded.substring(from, to))
+            from = to
+        }
         println("SCREENSHOT_BASE64_END " + name)
     }
 }
