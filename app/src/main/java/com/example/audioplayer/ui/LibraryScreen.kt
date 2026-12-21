@@ -15,6 +15,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -655,6 +656,14 @@ private fun TrackRow(
                 )
                 .size(64.dp)
                 .clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
+                // A lit edge on the sleeve, so a flat cover still reads as a tile with depth.
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color(0x66FFFFFF), Color(0x1AFFFFFF))
+                    ),
+                    RoundedCornerShape(editorialRadius(14.dp, artwork = true))
+                )
         ) { cover ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (cover != null) {
