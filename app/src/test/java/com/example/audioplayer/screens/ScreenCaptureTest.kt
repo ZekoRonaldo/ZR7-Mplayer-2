@@ -118,8 +118,19 @@ class ScreenCaptureTest {
                 playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
                 context = context
             )
+            // The screen shows its skeleton, with an endless shimmer, until the scan has settled.
+            // Waiting for Compose to be idle would never return while that shimmer runs, so the
+            // scan is waited on first and the clock is driven by hand afterwards.
+            viewModel.scanLibrary()
+            val deadline = System.currentTimeMillis() + 30_000
+            while ((viewModel.tracks.value.isEmpty() || viewModel.isLoading.value) &&
+                System.currentTimeMillis() < deadline
+            ) {
+                Thread.sleep(50)
+            }
+            compose.mainClock.autoAdvance = false
             compose.setContent { LibraryScreen(viewModel) }
-            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(1_500)
             capture("library-before")
         } finally {
             database.close()
