@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +70,8 @@ fun PlaylistScreen(
         )
 
         Spacer(Modifier.height(16.dp))
-        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.card) {
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+          Column {
             TextField(
                 value = playlistName,
                 onValueChange = { playlistName = it },
@@ -78,16 +80,15 @@ fun PlaylistScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
-            Button(
+            AuroraGradientButton(
+                text = "Create Playlist",
                 onClick = {
                     viewModel.createPlaylist(playlistName)
                     playlistName = ""
                 },
                 enabled = playlistName.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Create Playlist")
-            }
+            )
             Spacer(Modifier.height(8.dp))
             TextButton(
                 onClick = {
@@ -107,6 +108,7 @@ fun PlaylistScreen(
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
+          }
         }
 
         Spacer(Modifier.height(18.dp))
@@ -185,23 +187,13 @@ private fun PlaylistCard(
     ) {
         // His own cover when he chose one, the app's placeholder when he did not. The picture is a
         // copy in the app's files, so it survives a restart and a lost picker permission.
-        CoverArt(
+        AuroraArtworkContainer(
             model = coverPath,
+            modifier = Modifier.size(56.dp),
+            corner = AuroraRadius.tile,
             contentDescription = "Playlist cover",
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
-        ) {
-            ArtworkPlaceholder(
-                seed = name,
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true))),
-                conceptBrush = androidx.compose.ui.graphics.SolidColor(ZR7Theme.tokens.accentSoft)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PlaylistPlay,
-                    contentDescription = "Playlist",
-                    tint = controlTint()
-                )
-            }
-        }
+            seed = name
+        )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -218,13 +210,14 @@ private fun PlaylistCard(
                 maxLines = 1
             )
         }
-        IconButton(onClick = onDelete) {
-            Icon(
-                Icons.Default.Delete,
-                contentDescription = "Delete playlist",
-                tint = ZR7Theme.tokens.textMuted
-            )
-        }
+        AuroraIconButton(
+            icon = Zr7Icons.Delete,
+            contentDescription = "Delete playlist",
+            onClick = onDelete,
+            size = 36.dp,
+            tint = ZR7Theme.tokens.textMuted,
+            fill = Color.Transparent
+        )
     }
 }
 
