@@ -32,12 +32,13 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    // Nearly clear at the top, colour gathering as the page goes down: the board
-                    // lets the eye start on the heading rather than on the wash.
-                    0f to Color(0xFFF8F4FF),
-                    0.34f to Color(0xFFFBF8FF),
-                    0.66f to Color(0xFFF2E7FF),
-                    1f to Color(0xFFE7D4FF)
+                    // Sampled off his home screen: #E0D8F8 under the greeting, #D8D0E8 through the
+                    // list, #CAC7DF at the bottom, so the page darkens as it goes down and the
+                    // colour lives in the light rather than in the paint.
+                    0f to Color(0xFFE4DCF9),
+                    0.34f to Color(0xFFEDE7FB),
+                    0.68f to Color(0xFFDCD3F0),
+                    1f to Color(0xFFC9C2DF)
                 )
             )
         )
@@ -53,10 +54,10 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
             }
             // Violet high on the left, blue on the right, magenta low on the left, deep violet in
             // the far corner: where they meet, the light goes soft rather than banded.
-            bloom(Offset(-0.12f, 0.46f), 0.55f, Color(0x99B79CFF))
-            bloom(Offset(1.08f, 0.62f), 0.52f, Color(0x8CA9C4FF))
-            bloom(Offset(0.02f, 1.04f), 0.62f, Color(0xB3F0A6D0))
-            bloom(Offset(0.96f, 1.00f), 0.56f, Color(0x8C8B5CF6))
+            bloom(Offset(-0.10f, 0.44f), 0.55f, Color(0x667260FC))
+            bloom(Offset(1.06f, 0.60f), 0.52f, Color(0x4D4E5A96))
+            bloom(Offset(0.02f, 1.06f), 0.60f, Color(0x59D9A8D0))
+            bloom(Offset(0.96f, 1.00f), 0.55f, Color(0x4D3A3F78))
         }
         AuroraSheet { content() }
     }
@@ -121,7 +122,7 @@ fun GlassPanel(
             // light ink on it on the dark screen.
             // Glass, not a white box: the aurora comes through at about half strength, with a
             // hairline of light along the edge and a soft shadow so the card sits above the page.
-            .background(Color(0x99FFFFFF), shape)
+            .background(Color(0x8CF6F2FF), shape)
             .border(1.dp, Color(0xCCFFFFFF), shape)
     ) { content() }
 }
