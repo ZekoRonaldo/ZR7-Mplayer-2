@@ -200,12 +200,7 @@ fun NowPlayingScreen(
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
         val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
-        // The glass designs already have the aurora behind them, so this screen draws nothing over
-        // it: the artwork wash belongs to the flat designs, and on glass it buried the aurora and
-        // put light ink back on the screen.
-        if (ZR7Theme.design.glassCards) {
-            // The aurora is the backdrop.
-        } else if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
+        if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
             ArtworkBackdrop(currentTrack?.albumArtUri)
             Box(
                 Modifier.fillMaxSize().background(
@@ -226,12 +221,9 @@ fun NowPlayingScreen(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                panelHeading("Now Playing"),
-                style = MaterialTheme.typography.labelLarge,
-                color = ZR7Theme.tokens.textMuted,
-                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
-            )
+            // No header label: the board leads with the artwork, so the cover is the top of the
+            // screen and the title sits under it.
+            Spacer(Modifier.height(10.dp))
 
 
             // A Crossfade rather than a queued animation: skipping three tracks in a row starts
