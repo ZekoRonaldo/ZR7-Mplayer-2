@@ -294,8 +294,10 @@ private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
     onPrimary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.page else design.palette.onAccent,
 
     secondary = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.textPrimary else design.palette.washEnd ?: design.palette.accent,
-    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
-    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
+    // A chosen chip is the accent with its own ink on top, which is what the board shows. The old
+    // luminance rule turned every chosen chip grey on a dark page.
+    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
+    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
     surface = design.palette.card,
@@ -311,8 +313,10 @@ private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
     onPrimary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.page else design.palette.onAccent,
 
     secondary = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.textPrimary else design.palette.washEnd ?: design.palette.accent,
-    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
-    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
+    // A chosen chip is the accent with its own ink on top, which is what the board shows. The old
+    // luminance rule turned every chosen chip grey on a dark page.
+    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
+    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
     surface = design.palette.card,
