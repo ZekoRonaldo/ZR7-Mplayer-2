@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -42,6 +44,11 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
                 )
             )
         )
+        // The photograph slot. The board's home is led by an image at the top of the page; this is
+        // where that image goes once he says which one. Nothing is drawn in it yet on purpose: the
+        // aurora underneath carries the page, and no stock picture is passed off as his.
+        Box(Modifier.fillMaxWidth().height(240.dp))
+
         Canvas(Modifier.fillMaxSize()) {
             fun bloom(centre: Offset, reach: Float, colour: Color) {
                 drawRect(
