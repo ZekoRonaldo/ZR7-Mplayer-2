@@ -180,11 +180,58 @@ fun LibraryScreen(
 
 
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onOpenBrowse) { Text("Browse albums, artists and folders") }
+                    // Glass pills rather than violet text on a violet field: the way into browsing
+                    // has to hold its own against the wash, and the scan control lives here now
+                    // instead of floating over the last row's heart.
+                    GlassPanel(Modifier.weight(1f), corner = 18.dp) {
+                        Row(
+                            Modifier.clickable(onClick = onOpenBrowse)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Album,
+                                contentDescription = null,
+                                tint = ZR7Theme.tokens.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Browse albums, artists and folders",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = ZR7Theme.tokens.textPrimary
+                            )
+                        }
+                    }
+                    GlassPanel(corner = 18.dp) {
+                        Row(
+                            Modifier.clickable {
+                                if (hasAudioPermission) {
+                                    viewModel.scanLibrary()
+                                } else {
+                                    permissionLauncher.launch(AudioPermission.required())
+                                }
+                            }.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Scan music",
+                                tint = ZR7Theme.tokens.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Scan",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = ZR7Theme.tokens.textPrimary
+                            )
+                        }
+                    }
                 }
 
 
@@ -463,16 +510,8 @@ fun LibraryScreen(
                     onDismiss = { reviewingMissing = false }
                 )
             }
-            FloatingActionButton(
-                onClick = {
-                    if (hasAudioPermission) {
-                        viewModel.scanLibrary()
-                    } else {
-                        permissionLauncher.launch(AudioPermission.required())
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            ) { Icon(Icons.Default.Add, contentDescription = "Scan music") }
+            // The scan control moved into the header row. A floating button here sat on top of the
+            // last row's heart, and a list row is not something a control should ever cover.
         }
     }
 }
