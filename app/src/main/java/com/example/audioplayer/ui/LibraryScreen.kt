@@ -176,92 +176,114 @@ fun LibraryScreen(
                         }
                     }
 
-                    // The hero card. The whole card is the image slot the board uses for a
-                    // photograph: until he says which picture belongs there, the app's own light
-                    // stands in, so the card carries an image rather than a flat fill and nothing
-                    // invented is passed off as his art.
+                    // The hero card: light glass outside, and inside it the image slot the board
+                    // fills with a photograph. Until he says which picture, the app's own light
+                    // stands in it, so the card reads as a window rather than a painted bar.
                     val heroShape = RoundedCornerShape(editorialRadius(22.dp))
                     Box(
                         Modifier.fillMaxWidth().padding(top = 12.dp)
-                            .clip(heroShape)
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(Color(0xFF8E7BD8), Color(0xFF565C95), Color(0xFF2A3260))
-                                ),
-                                heroShape
+                            .shadow(
+                                elevation = 18.dp,
+                                shape = heroShape,
+                                clip = false,
+                                ambientColor = Color(0x3D4C1D95),
+                                spotColor = Color(0x4D6D28D9)
                             )
-                            .clickable(onClick = onOpenBrowse)
+                            .clip(heroShape)
+                            .background(Color(0x66FFFFFF), heroShape)
+                            .border(1.dp, Color(0xCCFFFFFF), heroShape)
+                            .padding(6.dp)
                     ) {
-                        // The light in the slot: brighter to the right, where the photograph's sky
-                        // would be, so the card already reads as image-led.
                         Box(
-                            Modifier.matchParentSize().background(
-                                Brush.horizontalGradient(
-                                    listOf(
-                                        Color(0x00000000),
-                                        Color(0x1AFFFFFF),
-                                        Color(0x4DFFFFFF)
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(editorialRadius(18.dp)))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color(0xFF8E7BD8),
+                                            Color(0xFF565C95),
+                                            Color(0xFF2A3260)
+                                        )
+                                    ),
+                                    RoundedCornerShape(editorialRadius(18.dp))
+                                )
+                                .clickable(onClick = onOpenBrowse)
+                        ) {
+                            // The light in the slot, brighter to the right where the photograph's
+                            // sky would be.
+                            Box(
+                                Modifier.matchParentSize().background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color(0x00000000),
+                                            Color(0x1AFFFFFF),
+                                            Color(0x4DFFFFFF)
+                                        )
                                     )
                                 )
                             )
-                        )
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // His card leads with a tile, not a sleeve: the blue app mark.
-                            Box(
-                                Modifier.size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFF5EA9FC), Color(0xFF7260FC))
-                                        ),
-                                        RoundedCornerShape(14.dp)
-                                    ),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Zr7Icons.PlaylistPlay,
+                                Box(
+                                    Modifier.size(46.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(Color(0xFF5EA9FC), Color(0xFF7260FC))
+                                            ),
+                                            RoundedCornerShape(14.dp)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Zr7Icons.PlaylistPlay,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                }
+                                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                    Text(
+                                        "Your Music",
+                                        style = ZR7Theme.type.rowTitle,
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        if (tracks.isEmpty()) "Nothing scanned yet"
+                                        else "${tracks.size} songs",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xE6FFFFFF)
+                                    )
+                                }
+                                Zr7Icon(
+                                    Zr7Icons.KeyboardArrowRight,
                                     contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
+                                    tint = Color.White
                                 )
                             }
-                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                Text(
-                                    "Your Music",
-                                    style = ZR7Theme.type.rowTitle,
-                                    color = Color.White
-                                )
-                                Text(
-                                    if (tracks.isEmpty()) "Nothing scanned yet"
-                                    else "${tracks.size} songs",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xE6FFFFFF)
-                                )
-                            }
-                            Zr7Icon(Zr7Icons.KeyboardArrowRight, contentDescription = null, tint = Color.White)
                         }
                     }
 
                     AuroraSectionHeader(
                         "Quick Access",
-                        modifier = Modifier.padding(top = 18.dp)
+                        modifier = Modifier.padding(top = 18.dp),
+                        large = true
                     )
                     Row(
                         Modifier.fillMaxWidth().padding(top = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         // His tiles carry a colour each, not one accent four times.
-                        QuickTile("Artists", Zr7Icons.Person, Color(0xFF3B82F6)) {
+                        QuickTile("Artists", Zr7Icons.PersonFilled, Color(0xFF3B82F6)) {
                             onOpenBrowseTarget(SEARCH_ARTIST, "")
                         }
-                        QuickTile("Albums", Zr7Icons.Album, Color(0xFF7260FC)) {
+                        QuickTile("Albums", Zr7Icons.AlbumFilled, Color(0xFF7260FC)) {
                             onOpenBrowseTarget(SEARCH_ALBUM, "")
                         }
-                        QuickTile("Genres", Zr7Icons.PlaylistPlay, Color(0xFFF0739B), onOpenBrowse)
-                        QuickTile("Folders", Zr7Icons.Folder, Color(0xFFE08A5C), onOpenBrowse)
+                        QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF0739B), onOpenBrowse)
+                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFE08A5C), onOpenBrowse)
                     }
                 }
 
@@ -334,8 +356,14 @@ fun LibraryScreen(
 
                 AuroraSectionHeader(
                     "Recently Played",
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 10.dp,
+                        bottom = 2.dp
+                    ),
                     action = "See All",
+                    large = true,
                     onAction = {
                         viewModel.setSearchQuery("")
                         if (favouritesOnly) viewModel.toggleFavouritesOnly()
@@ -965,7 +993,7 @@ private fun QuickTile(
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = name, tint = glyph, modifier = Modifier.size(26.dp))
+            Icon(icon, contentDescription = name, tint = glyph, modifier = Modifier.size(30.dp))
         }
         Text(
             name,
