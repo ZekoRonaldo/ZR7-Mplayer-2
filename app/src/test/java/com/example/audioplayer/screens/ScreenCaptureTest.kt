@@ -40,7 +40,9 @@ import com.example.audioplayer.ui.EqualizerScreen
 import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MoreScreen
+import com.example.audioplayer.ui.PlaylistScreen
 import com.example.audioplayer.ui.SearchScreen
+import com.example.audioplayer.ui.SettingsScreen
 import com.example.audioplayer.ui.SplashScreen
 import com.example.audioplayer.ui.MainViewModel
 import com.example.audioplayer.ui.NowPlayingScreen
@@ -388,6 +390,53 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("more")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun playlistsScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            installCoverLoader(context)
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { PlaylistScreen(seed.viewModel) }
+                            GlassBottomBar(currentRoute = "playlists", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("playlists")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun settingsScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) { SettingsScreen(seed.viewModel) }
+                            GlassBottomBar(currentRoute = "settings", onNavigate = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("settings")
         } finally {
             seed.database.close()
         }
