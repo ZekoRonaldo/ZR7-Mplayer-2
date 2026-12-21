@@ -203,9 +203,11 @@ val ConceptLight = ZR7Design(
 
 
 private val AuroraType = ZR7Type(
-    headline = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.6).sp),
-    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.6.sp),
-    rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium),
+    // Heavy and tight at the top, small and quiet underneath: the board's contrast between levels
+    // is in the weight, not in the size alone. A light 30sp heading reads thin next to it.
+    headline = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp),
+    sectionLabel = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+    rowTitle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
     rowSubtitle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal),
     body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
 )
