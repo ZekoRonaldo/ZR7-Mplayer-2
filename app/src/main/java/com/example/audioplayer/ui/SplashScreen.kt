@@ -1,5 +1,6 @@
 package com.example.audioplayer.ui
 
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,12 +32,16 @@ import androidx.compose.ui.unit.dp
 import com.example.audioplayer.R
 import kotlinx.coroutines.delay
 
+
 /**
  * The opening screen: the app arriving.
  *
  * Every colour here was sampled off the board's own splash: the pale periwinkle page that turns to
  * deep navy at the bottom, the flowing ribbons that cross the lower third, and the mark's gradient,
  * which runs violet, blue, pink and peach rather than a blue-cyan fade.
+ *
+ * The mark is sized to the board's proportion, near half the screen width, so it reads as the
+ * app's identity rather than an icon in the middle of an empty page.
  *
  * The name is read from the one string the app keeps it in, so the splash never carries a second
  * copy of it.
@@ -47,6 +52,7 @@ fun SplashScreen(onFinished: () -> Unit) {
         delay(1200)
         onFinished()
     }
+
 
     Box(Modifier.fillMaxSize()) {
         // The board's own page: light periwinkle above, deep navy where the light gathers below.
@@ -62,7 +68,9 @@ fun SplashScreen(onFinished: () -> Unit) {
             )
         )
 
+
         // The ribbons: cyan on the left, violet and pink crossing them, the way the board's wave runs.
+        // They are drawn bright enough to read against the navy, which is the only place they show.
         Canvas(Modifier.fillMaxSize()) {
             fun ribbon(
                 heightFraction: Float,
@@ -81,14 +89,15 @@ fun SplashScreen(onFinished: () -> Unit) {
                 )
                 drawPath(path, color = colour.copy(alpha = alpha), style = Stroke(width))
             }
-            ribbon(0.72f, 0.045f, Color(0xFF5EA9FC), 7f, 0.55f)
-            ribbon(0.76f, 0.055f, Color(0xFF7C6BF0), 6f, 0.45f)
-            ribbon(0.81f, 0.050f, Color(0xFFC78BFD), 6f, 0.45f)
-            ribbon(0.86f, 0.040f, Color(0xFFEE8FB9), 5f, 0.40f)
+            ribbon(0.71f, 0.045f, Color(0xFF5EA9FC), 9f, 0.90f)
+            ribbon(0.755f, 0.055f, Color(0xFF7C6BF0), 8f, 0.85f)
+            ribbon(0.80f, 0.050f, Color(0xFFC78BFD), 8f, 0.82f)
+            ribbon(0.85f, 0.040f, Color(0xFFEE8FB9), 7f, 0.78f)
         }
 
+
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 32.dp),
+            Modifier.fillMaxSize().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -96,8 +105,8 @@ fun SplashScreen(onFinished: () -> Unit) {
             // glyph in it. It is the shape the app will keep once the wordmark is decided.
             Box(
                 Modifier
-                    .size(112.dp)
-                    .clip(RoundedCornerShape(32.dp))
+                    .size(184.dp)
+                    .clip(RoundedCornerShape(52.dp))
                     .background(
                         Brush.linearGradient(
                             0f to Color(0xFF7280FC),
@@ -112,11 +121,13 @@ fun SplashScreen(onFinished: () -> Unit) {
                     Zr7Icons.PlayArrow,
                     contentDescription = null,
                     tint = Color(0xFFF7F4FB),
-                    modifier = Modifier.size(46.dp)
+                    modifier = Modifier.size(76.dp)
                 )
             }
 
-            Spacer(Modifier.height(28.dp))
+
+            Spacer(Modifier.height(34.dp))
+
 
             Text(
                 stringResource(R.string.app_name),
@@ -132,6 +143,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 modifier = Modifier.padding(top = 6.dp)
             )
         }
+
 
         Column(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 40.dp),
