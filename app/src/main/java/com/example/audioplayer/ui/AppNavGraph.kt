@@ -269,10 +269,10 @@ fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
         // Drawn here rather than through a navigation component: the active item is simply a
         // violet icon and a violet label, with no pill behind it and no rule under it.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BarItem("Library", Icons.Default.LibraryMusic, Screens.Library, currentRoute, onNavigate)
-            BarItem("Playlists", Icons.Default.QueueMusic, Screens.Playlists, currentRoute, onNavigate)
-            BarItem("Equalizer", Icons.Default.Equalizer, Screens.Equalizer, currentRoute, onNavigate)
-            BarItem("Settings", Icons.Default.Settings, Screens.Settings, currentRoute, onNavigate)
+            BarItem("Library", Zr7Icons.LibraryMusic, Screens.Library, currentRoute, onNavigate)
+            BarItem("Playlists", Zr7Icons.QueueMusic, Screens.Playlists, currentRoute, onNavigate)
+            BarItem("Equalizer", Zr7Icons.Equalizer, Screens.Equalizer, currentRoute, onNavigate)
+            BarItem("Settings", Zr7Icons.Settings, Screens.Settings, currentRoute, onNavigate)
         }
     }
 }
