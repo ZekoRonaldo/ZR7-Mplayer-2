@@ -252,6 +252,7 @@ fun LibraryScreen(
                 // One row of controls, not three. Quick Access already carries artists, albums,
                 // genres and folders, so the browse pill and the extra chip stacks are gone; what
                 // is left is the filter and the order the list is in.
+                Box(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
@@ -277,6 +278,17 @@ fun LibraryScreen(
                             label = { Text(order.label) }
                         )
                     }
+                }
+                    // A scroll row that ends on a sliced chip looks unfinished, so the edge fades
+                    // into the page instead of cutting one in half.
+                    Box(
+                        Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(34.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0x00DCD3F0), Color(0xF2DCD3F0))
+                                )
+                            )
+                    )
                 }
 
 
