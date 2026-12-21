@@ -37,10 +37,13 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
                     // Sampled off his home screen: #E0D8F8 under the greeting, #D8D0E8 through the
                     // list, #CAC7DF at the bottom, so the page darkens as it goes down and the
                     // colour lives in the light rather than in the paint.
-                    0f to Color(0xFFE4DCF9),
-                    0.34f to Color(0xFFEDE7FB),
-                    0.68f to Color(0xFFDCD3F0),
-                    1f to Color(0xFFC9C2DF)
+                    // The colour gathers at the top and the edges; the list area itself is almost
+                    // white, which is what makes his rows read as objects on a light page.
+                    0f to Color(0xFFE7DFFA),
+                    0.18f to Color(0xFFEFE9FC),
+                    0.42f to Color(0xFFF8F6FE),
+                    0.72f to Color(0xFFFBFAFE),
+                    1f to Color(0xFFF4F2FA)
                 )
             )
         )
