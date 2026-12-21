@@ -1,10 +1,10 @@
 package com.example.audioplayer.screens
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import android.graphics.Canvas
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.AppDatabase
@@ -45,7 +45,7 @@ import java.util.Base64
 class ScreenCaptureTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     /** The player, as far as a screen can see it: nothing plays, and nothing needs to. */
     private class SilentPlayer : PlaybackController {
@@ -118,27 +118,45 @@ class ScreenCaptureTest {
                 playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
                 context = context
             )
-            // The screen shows its skeleton, with an endless shimmer, until the scan has settled.
-            // Waiting for Compose to be idle would never return while that shimmer runs, so the
-            // scan is waited on first and the clock is driven by hand afterwards.
-            viewModel.scanLibrary()
-            val deadline = System.currentTimeMillis() + 30_000
+            // The screen shimmers its skeleton until the scan has settled, and an endless animation
+            // never lets Compose go idle, so nothing here waits for idleness: the clock is driven by
+            // hand and the view is drawn straight to a bitmap.
+            compose.mainClock.autoAdvance = false
+            compose.setContent { LibraryScreen(viewModel) }
+            val deadline = System.currentTimeMillis() + 20_000
             while ((viewModel.tracks.value.isEmpty() || viewModel.isLoading.value) &&
                 System.currentTimeMillis() < deadline
             ) {
                 Thread.sleep(50)
             }
-            compose.mainClock.autoAdvance = false
-            compose.setContent { LibraryScreen(viewModel) }
-            compose.mainClock.advanceTimeBy(1_500)
+            compose.mainClock.advanceTimeBy(1_000)
             capture("library-before")
         } finally {
             database.close()
         }
     }
 
+    /** Draws the window straight to a bitmap: no Compose idling involved. */
+    private fun drawWindow(): Bitmap {
+        val decor = compose.activity.window.decorView
+        if (decor.width == 0 || decor.height == 0) {
+            decor.measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY)
+            )
+            decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+        }
+        val bitmap = Bitmap.createBitmap(
+            decor.width.coerceAtLeast(1),
+            decor.height.coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888
+        )
+        decor.draw(Canvas(bitmap))
+        return bitmap
+    }
+
     private fun capture(name: String) {
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = drawWindow()
         val dir = File("build/screenshots").apply { mkdirs() }
         val file = File(dir, name + ".png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
