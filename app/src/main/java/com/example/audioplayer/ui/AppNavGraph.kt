@@ -48,6 +48,8 @@ import androidx.navigation.compose.rememberNavController
 object Screens {
     const val Splash = "splash"
     const val Library = "library"
+    const val Search = "search"
+    const val More = "more"
     const val NowPlaying = "now_playing"
     const val Playlists = "playlists"
     const val Equalizer = "equalizer"
@@ -178,6 +180,15 @@ fun AppNavGraph() {
                     }
                 )
             }
+            composable(Screens.Search) {
+                SearchScreen(
+                    viewModel = viewModel,
+                    onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) }
+                )
+            }
+            composable(Screens.More) {
+                MoreScreen(onNavigate = { navController.navigateTo(it) })
+            }
             composable(Screens.Equalizer) { EqualizerScreen() }
             composable(Screens.Settings) {
                 SettingsScreen(
@@ -286,10 +297,10 @@ fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
         // Drawn here rather than through a navigation component: the active item is simply a
         // violet icon and a violet label, with no pill behind it and no rule under it.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BarItem("Library", Zr7Icons.LibraryMusic, Screens.Library, currentRoute, onNavigate)
-            BarItem("Playlists", Zr7Icons.QueueMusic, Screens.Playlists, currentRoute, onNavigate)
-            BarItem("Equalizer", Zr7Icons.Equalizer, Screens.Equalizer, currentRoute, onNavigate)
-            BarItem("Settings", Zr7Icons.Settings, Screens.Settings, currentRoute, onNavigate)
+            BarItem("Home", Zr7Icons.LibraryMusic, Screens.Library, currentRoute, onNavigate)
+            BarItem("Search", Zr7Icons.Search, Screens.Search, currentRoute, onNavigate)
+            BarItem("Library", Zr7Icons.Album, Screens.Browse, currentRoute, onNavigate)
+            BarItem("More", Zr7Icons.MoreVert, Screens.More, currentRoute, onNavigate)
         }
     }
 }
