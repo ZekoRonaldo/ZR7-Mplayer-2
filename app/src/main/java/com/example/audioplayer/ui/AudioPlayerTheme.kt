@@ -200,6 +200,74 @@ val ConceptLight = ZR7Design(
 )
 
 
+private val AuroraType = ZR7Type(
+    headline = TextStyle(fontSize = 30.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.6).sp),
+    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.6.sp),
+    rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium),
+    rowSubtitle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal),
+    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
+)
+
+/**
+ * The redesign: frosted glass over a violet aurora.
+ *
+ * Deep violet page, a lit wash behind it, cards that are translucent rather than filled, large
+ * rounded corners and a light type scale for headings. The screens read the same tokens they always
+ * did, so this is a design language and not a repaint of every screen.
+ */
+val AuroraDark = ZR7Design(
+    id = "aurora",
+    name = "Aurora",
+    palette = ZR7Palette(
+        page = Color(0xFF160E2E),
+        card = Color(0x1FFFFFFF),
+        elevated = Color(0x2EFFFFFF),
+        border = Color(0x33FFFFFF),
+        accent = Color(0xFFA78BFA),
+        onAccent = Color(0xFF1A0F33),
+        accentSoft = Color(0x40A78BFA),
+        textPrimary = Color(0xFFF6F2FF),
+        textMuted = Color(0xFFC4B8E4),
+        washStart = Color(0xFF3B1470),
+        washEnd = Color(0xFF0B1026)
+    ),
+    shape = ZR7Shape(card = 28.dp, artwork = 18.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    type = AuroraType,
+    accentRole = AccentRole.HIGHLIGHT,
+    artworkStyle = ArtworkStyle.GRADIENT,
+    artHueFrom = 276f,
+    artHueTo = 196f,
+    containerStyle = ContainerStyle.CARD,
+    glassCards = true
+)
+
+/** The same language on a pale wash, for a phone set to light. */
+val AuroraLight = ZR7Design(
+    id = "aurora",
+    name = "Aurora",
+    palette = ZR7Palette(
+        page = Color(0xFFF7F3FF),
+        card = Color(0xCCFFFFFF),
+        elevated = Color(0xFFFFFFFF),
+        border = Color(0x332A1055),
+        accent = Color(0xFF7C4DFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x227C4DFF),
+        textPrimary = Color(0xFF1B1233),
+        textMuted = Color(0xFF5F5578),
+        washStart = Color(0xFFE9DFFF),
+        washEnd = Color(0xFFDDEBFF)
+    ),
+    shape = ZR7Shape(card = 28.dp, artwork = 18.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    type = AuroraType,
+    accentRole = AccentRole.HIGHLIGHT,
+    artworkStyle = ArtworkStyle.GRADIENT,
+    artHueFrom = 276f,
+    artHueTo = 196f,
+    containerStyle = ContainerStyle.CARD,
+    glassCards = true
+)
+
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
@@ -287,7 +355,7 @@ fun designFor(designId: String, darkTheme: Boolean): ZR7Design {
     // Only the main theme is offered now. Anything else - including an install that still has
     // "editorial" or "instrument" stored from an earlier build - lands on it rather than on a
     // design that no longer exists.
-    return if (darkTheme) ConceptDark else ConceptLight
+    return if (darkTheme) AuroraDark else AuroraLight
 }
 
 /**
