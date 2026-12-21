@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -83,7 +84,8 @@ fun LibraryScreen(
     viewModel: MainViewModel,
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenBrowse: () -> Unit = {},
-    onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> }
+    onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> },
+    onOpenSearch: () -> Unit = {}
 ) {
     val tracks by viewModel.tracks.collectAsState()
     val visibleTracks by viewModel.visibleTracks.collectAsState()
@@ -151,6 +153,15 @@ fun LibraryScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ZR7Theme.tokens.textMuted,
                                 modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                        // Search is an icon in the header, the way the board has it. The field
+                        // lives on the Search tab, and this is the way in.
+                        IconButton(onClick = onOpenSearch) {
+                            Zr7Icon(
+                                Zr7Icons.Search,
+                                contentDescription = "Search",
+                                tint = ZR7Theme.tokens.textPrimary
                             )
                         }
                         IconButton(onClick = {
@@ -235,22 +246,6 @@ fun LibraryScreen(
                 }
 
 
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = viewModel::setSearchQuery,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(editorialRadius(16.dp)),
-                    label = { Text("Search title, artist or album") },
-                    leadingIcon = { Zr7Icon(Zr7Icons.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                Text("Clear", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                )
 
 
                 // One row of controls, not three. Quick Access already carries artists, albums,
@@ -650,7 +645,16 @@ private fun TrackRow(
             targetState = track.albumArtUri,
             animationSpec = tween(artworkMs),
             label = "row-artwork",
-            modifier = Modifier.size(50.dp).clip(RoundedCornerShape(editorialRadius(11.dp, artwork = true)))
+            modifier = Modifier
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(editorialRadius(14.dp, artwork = true)),
+                    clip = false,
+                    ambientColor = Color(0x334C1D95),
+                    spotColor = Color(0x4D6D28D9)
+                )
+                .size(64.dp)
+                .clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
         ) { cover ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (cover != null) {
