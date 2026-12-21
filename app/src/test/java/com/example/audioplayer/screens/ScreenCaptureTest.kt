@@ -1,0 +1,140 @@
+package com.example.audioplayer.screens
+
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.room.Room
+import com.example.audioplayer.audio.PlaybackController
+import com.example.audioplayer.data.AppDatabase
+import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.PlaylistRepositoryImpl
+import com.example.audioplayer.data.TrackEntity
+import com.example.audioplayer.data.TrackRepositoryImpl
+import com.example.audioplayer.domain.PlaybackState
+import com.example.audioplayer.domain.Track
+import com.example.audioplayer.ui.LibraryScreen
+import com.example.audioplayer.ui.MainViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.util.Base64
+
+/**
+ * Renders the app's own screens and writes them out as PNGs.
+ *
+ * These are the real composables with the real theme, drawn by Compose on the JVM under
+ * Robolectric with its native graphics mode, so what comes out is the app as it lays itself out,
+ * not a drawing of it. It is still not his phone: blur, the system font and actual playback only
+ * happen on hardware.
+ *
+ * The PNG goes into build/screenshots and is also printed as base64, because the account's Actions
+ * artifact storage is full and the build log is the one channel that always works.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ScreenCaptureTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    /** The player, as far as a screen can see it: nothing plays, and nothing needs to. */
+    private class SilentPlayer : PlaybackController {
+        override val playbackState = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
+        override val positionMs = MutableStateFlow(0L)
+        override val durationMs = MutableStateFlow(0L)
+        override val diagnostics = MutableStateFlow("path=test queue=0")
+        override val queue = MutableStateFlow<List<Track>>(emptyList())
+        override val queueIndex = MutableStateFlow(-1)
+        override val speed = MutableStateFlow(1f)
+        override fun loadTrack(track: Track, autoPlay: Boolean) = Unit
+        override fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean) = Unit
+        override fun play() = Unit
+        override fun pause() = Unit
+        override fun seekTo(positionMs: Long) = Unit
+        override fun playNext(track: Track) = Unit
+        override fun removeFromQueue(index: Int) = Unit
+        override fun moveInQueue(from: Int, to: Int) = Unit
+        override fun setSpeed(speed: Float) = Unit
+        override fun setCrossfadeSeconds(seconds: Int) = Unit
+        override fun setGain(gain: Float) = Unit
+        override fun seekToNext() = Unit
+        override fun seekToPrevious() = Unit
+        override fun setRepeatMode(repeatMode: Int) = Unit
+        override fun setShuffleModeEnabled(enabled: Boolean) = Unit
+    }
+
+    private fun libraryTracks(): List<TrackEntity> = listOf(
+        entity("Balaya", "Amadou Balake", "Live", 214_000L, "/music/balaya.mp3", favourite = true),
+        entity("Nour El Ain", "Amr Diab", "Nour El Ain", 289_000L, "/music/nour.mp3"),
+        entity("Tamally Maak", "Amr Diab", "Tamally Maak", 265_000L, "/music/tamally.mp3"),
+        entity("Starboy", "The Weeknd", "Starboy", 230_000L, "/music/starboy.mp3"),
+        entity("Fix You", "Coldplay", "X&Y", 295_000L, "/music/fixyou.mp3"),
+        entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3")
+    )
+
+    private fun entity(
+        title: String,
+        artist: String,
+        album: String,
+        durationMs: Long,
+        path: String,
+        favourite: Boolean = false
+    ) = TrackEntity(
+        title = title,
+        artist = artist,
+        album = album,
+        durationMs = durationMs,
+        filePath = path,
+        albumArtUri = null,
+        genre = "Arabic",
+        dateAdded = 1_700_000_000_000L,
+        isFavorite = favourite,
+        relativePath = "Music/" + artist,
+        playCount = if (favourite) 7 else 0
+    )
+
+    @Test
+    fun libraryScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            runBlocking { database.trackDao().insertTracks(libraryTracks()) }
+            val viewModel = MainViewModel(
+                trackRepository = TrackRepositoryImpl(database.trackDao()),
+                exoPlayer = SilentPlayer(),
+                mediaStoreScanner = MediaStoreScanner(context),
+                playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
+                context = context
+            )
+            compose.setContent { LibraryScreen(viewModel) }
+            compose.waitForIdle()
+            capture("library-before")
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun capture(name: String) {
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        val file = File(dir, name + ".png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        println("SCREENSHOT " + name + " " + file.length() + " bytes " + bitmap.width + "x" + bitmap.height)
+        val encoded = Base64.getEncoder().encodeToString(file.readBytes())
+        println("SCREENSHOT_BASE64_BEGIN " + name)
+        println(encoded)
+        println("SCREENSHOT_BASE64_END " + name)
+    }
+}
