@@ -542,25 +542,18 @@ class ScreenCaptureTest {
         val file = File(dir, name + ".png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         println("SCREENSHOT " + name + " " + file.length() + " bytes " + bitmap.width + "x" + bitmap.height)
-        // A third-size copy as well. The full render is 1233 px wide and several megabytes; the
-        // copy is what can be read back out of a browser without dragging a wall of base64
-        // through it, and it is the size the screens are looked at anyway.
-        val small = Bitmap.createScaledBitmap(
-            bitmap,
-            bitmap.width / 3,
-            bitmap.height / 3,
-            true
-        )
-        File(dir, name + "-small.png").outputStream().use {
-            small.compress(Bitmap.CompressFormat.PNG, 95, it)
-        }
-        val encoded = Base64.getEncoder().encodeToString(file.readBytes())
+        // A third-size copy as well, and only the copy is printed as base64. The full render is
+        // 1233 px wide and several megabytes; printing it turned every CI log into a multi-megabyte
+        // wall that had to be scraped back out. The full PNG goes to the release assets, the copy
+        // is what is read from the log.
+        val small = Bitmap.createScaledBitmap(bitmap, bitmap.width / 3, bitmap.height / 3, true)
+        val smallFile = File(dir, name + "-small.png")
+        smallFile.outputStream().use { small.compress(Bitmap.CompressFormat.PNG, 95, it) }
+        val encoded = Base64.getEncoder().encodeToString(smallFile.readBytes())
         println("SCREENSHOT_BASE64_BEGIN " + name)
-        // Chunked: the log view cuts a single line off at a megabyte, and a full screenshot is
-        // already past that. The reader joins the lines back together.
         var from = 0
         while (from < encoded.length) {
-            val to = minOf(from + 200_000, encoded.length)
+            val to = minOf(from + 100_000, encoded.length)
             println(encoded.substring(from, to))
             from = to
         }
