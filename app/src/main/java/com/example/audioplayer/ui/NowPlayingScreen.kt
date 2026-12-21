@@ -99,7 +99,8 @@ import com.example.audioplayer.lyrics.LyricsRepository
 fun NowPlayingScreen(
     viewModel: MainViewModel,
     track: Track? = null,
-    onOpenQueue: () -> Unit = {}
+    onOpenQueue: () -> Unit = {},
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     // The visualizer needs the audio session id, which a MediaController does not expose, so it
@@ -147,6 +148,7 @@ fun NowPlayingScreen(
     val findingArtwork by viewModel.findingArtwork.collectAsState()
     val artworkNotice by viewModel.artworkNotice.collectAsState()
     var showArtistEditor by remember { mutableStateOf(false) }
+    var showDiagnostics by remember { mutableStateOf(false) }
     var showSpeedPicker by remember { mutableStateOf(false) }
     val playbackSpeed by viewModel.speed.collectAsState()
     var artistDraft by remember { mutableStateOf("") }
@@ -200,6 +202,21 @@ fun NowPlayingScreen(
     // The artwork fills the screen behind everything, blurred and darkened, so the screen keeps
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
+        // The way back, where the board puts it: a chevron over the artwork at the top left.
+        Box(
+            Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 14.dp)
+                .size(40.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0x40FFFFFF))
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Zr7Icon(
+                Zr7Icons.KeyboardArrowDown,
+                contentDescription = "Collapse",
+                tint = ZR7Theme.tokens.textPrimary
+            )
+        }
         val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
         if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
             ArtworkBackdrop(currentTrack?.albumArtUri)
@@ -466,7 +483,11 @@ fun NowPlayingScreen(
                         ZR7Theme.tokens.card.copy(alpha = 0.72f)
                     }
                 ) {
-                    Text("Visualizer", style = ZR7Theme.type.rowTitle)
+                    Text(
+                        "Visualizer",
+                        style = ZR7Theme.type.rowTitle,
+                        modifier = Modifier.clickable { showDiagnostics = !showDiagnostics }
+                    )
                     // Our own tap first: it sees every sample the player renders, so it works even
                     // where the platform visualizer is starved by the output path.
                     val drawn = if (tapWaveform.isNotEmpty()) tapWaveform else waveform
@@ -574,7 +595,9 @@ fun NowPlayingScreen(
                 }
 
 
-                Text(
+                // The readout is a diagnostic, not part of the screen: it shows when the visualiser
+                // card's title is tapped, and stays out of the way otherwise.
+                if (showDiagnostics) Text(
                     text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
                         "sess=$audioSessionId vis=${visualizer.attachedSessionId} " +
                         "rate=${visualizer.captureRate} en=${visualizerStatusName(visualizer.enableStatus)} " +
