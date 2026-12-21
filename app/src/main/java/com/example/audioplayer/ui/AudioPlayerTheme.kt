@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -317,7 +318,13 @@ object ZR7Theme {
 }
 
 private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
-    primary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.textPrimary else design.palette.accent,
+    primary = when {
+        // Text links on the dark screen: a deep violet link on a deep violet page is unreadable, so
+        // the ink goes lighter while filled controls keep the brand violet underneath.
+        design.palette.textPrimary.luminance() > 0.5f -> Color(0xFFB9A0FF)
+        design.accentRole != AccentRole.HIGHLIGHT -> design.palette.textPrimary
+        else -> design.palette.accent
+    },
     onPrimary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.page else design.palette.onAccent,
 
     secondary = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.textPrimary else design.palette.washEnd ?: design.palette.accent,
@@ -489,12 +496,18 @@ internal fun DesignGroup(
     } else if (ZR7Theme.design.containerStyle == ContainerStyle.BLOCK) {
         Column(modifier.background(ZR7Theme.tokens.elevated).editorialRule().padding(14.dp), content = content)
     } else {
-        Card(modifier = modifier, shape = shape, border = border,
-            colors = CardDefaults.cardColors(
-                containerColor = containerColor,
-                contentColor = ZR7Theme.tokens.textPrimary
-            )) {
-            Column(Modifier.padding(16.dp), content = content)
+        // Drawn from the design's own tokens instead of a Material card. A Material card picks its
+        // own tint and its own ink, which is how a pale card ended up carrying pale text on the
+        // dark screen.
+        Box(
+            modifier
+                .clip(shape)
+                .background(containerColor, shape)
+                .then(if (border != null) Modifier.border(border, shape) else Modifier)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides ZR7Theme.tokens.textPrimary) {
+                Column(Modifier.padding(16.dp), content = content)
+            }
         }
     }
 }
