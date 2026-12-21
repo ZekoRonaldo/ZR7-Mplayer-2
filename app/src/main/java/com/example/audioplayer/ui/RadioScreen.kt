@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -44,15 +45,16 @@ fun RadioScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
     LaunchedEffect(Unit) { viewModel.loadRadioStations() }
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Radio",
-                    style = MaterialTheme.typography.headlineSmall,
+                    panelHeading("Radio"),
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onBack) { Text("Back") }
@@ -84,7 +86,8 @@ fun RadioScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                Button(
+                AuroraGradientButton(
+                    text = "Add station",
                     onClick = {
                         viewModel.addRadioStation(name, url)
                         name = ""
@@ -92,9 +95,7 @@ fun RadioScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     },
                     enabled = url.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Add station")
-                }
+                )
                 if (message != null) {
                     Spacer(Modifier.height(6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -117,12 +118,7 @@ fun RadioScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(stations, key = { it.id }) { station ->
-                    Surface(
-                        Modifier.fillMaxWidth(),
-                        color = ZR7Theme.tokens.page,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, ZR7Theme.tokens.border)
-                    ) {
+                    AuroraGlassCard(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
