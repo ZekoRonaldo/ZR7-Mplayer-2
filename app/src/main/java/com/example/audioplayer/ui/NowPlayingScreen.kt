@@ -397,14 +397,14 @@ fun NowPlayingScreen(
                 ) {
                     IconButton(onClick = { viewModel.toggleShuffle() }, modifier = Modifier.size(44.dp)) {
                         Icon(
-                            Icons.Default.Shuffle,
+                            Zr7Icons.Shuffle,
                             contentDescription = if (shuffleEnabled) "Shuffle on" else "Shuffle off",
                             tint = if (shuffleEnabled) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
-                        Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
+                        Zr7Icon(Zr7Icons.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
                     }
                     FilledIconButton(
                         onClick = { viewModel.togglePlayback() },
@@ -419,21 +419,21 @@ fun NowPlayingScreen(
                     ) {
                         Icon(
                             imageVector = if (playbackState is PlaybackState.Playing) {
-                                Icons.Default.Pause
+                                Zr7Icons.Pause
                             } else {
-                                Icons.Default.PlayArrow
+                                Zr7Icons.PlayArrow
                             },
                             contentDescription = "Play or pause",
                             modifier = Modifier.size(36.dp)
                         )
                     }
                     IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
-                        Icon(Icons.Default.SkipNext, "Next", modifier = Modifier.size(34.dp))
+                        Zr7Icon(Zr7Icons.SkipNext, "Next", modifier = Modifier.size(34.dp))
                     }
                     IconButton(onClick = { viewModel.cycleRepeatMode() }, modifier = Modifier.size(44.dp)) {
                         Icon(
-                            if (repeatMode == PlaybackController.REPEAT_ONE) Icons.Default.RepeatOne
-                            else Icons.Default.Repeat,
+                            if (repeatMode == PlaybackController.REPEAT_ONE) Zr7Icons.RepeatOne
+                            else Zr7Icons.Repeat,
                             contentDescription = when (repeatMode) {
                                 PlaybackController.REPEAT_ALL -> "Repeat all"
                                 PlaybackController.REPEAT_ONE -> "Repeat one"
@@ -663,7 +663,7 @@ private fun ArtworkPanel(uri: String?, seed: String) {
 private fun FullArtworkPlaceholder(seed: String) {
     ArtworkPlaceholder(seed, Modifier.fillMaxSize()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
+            Zr7Icon(Zr7Icons.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
                 tint = ZR7Theme.tokens.textMuted.copy(alpha = 0.85f))
             Spacer(Modifier.height(10.dp))
             Text("No artwork", style = MaterialTheme.typography.labelMedium, color = ZR7Theme.tokens.textMuted)
