@@ -7,10 +7,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Equalizer
@@ -246,33 +251,55 @@ private fun DestinationLabel(title: String, marked: Boolean) {
  */
 @Composable
 fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
-    val barColors = NavigationBarItemDefaults.colors(
-        selectedIconColor = ZR7Theme.tokens.accent,
-        selectedTextColor = ZR7Theme.tokens.accent,
-        indicatorColor = Color.Transparent,
-        unselectedIconColor = ZR7Theme.tokens.textMuted,
-        unselectedTextColor = ZR7Theme.tokens.textMuted
-    )
-    NavigationBar(
-        modifier = Modifier
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
             .shadow(
                 elevation = 22.dp,
-                shape = RoundedCornerShape(26.dp),
+                shape = shape,
                 clip = false,
                 ambientColor = Color(0x334C1D95),
                 spotColor = Color(0x556D28D9)
             )
-            .clip(RoundedCornerShape(26.dp))
-            .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(26.dp)),
-        containerColor = Color(0x99FFFFFF),
-        contentColor = ZR7Theme.tokens.textMuted,
-        tonalElevation = 0.dp
+            .clip(shape)
+            .background(Color(0x99FFFFFF), shape)
+            .border(1.dp, Color(0xCCFFFFFF), shape)
+            .padding(vertical = 10.dp)
     ) {
-        BottomDestination("Library", Icons.Default.LibraryMusic, Screens.Library, currentRoute, onNavigate, barColors)
-        BottomDestination("Playlists", Icons.Default.QueueMusic, Screens.Playlists, currentRoute, onNavigate, barColors)
-        BottomDestination("Equalizer", Icons.Default.Equalizer, Screens.Equalizer, currentRoute, onNavigate, barColors)
-        BottomDestination("Settings", Icons.Default.Settings, Screens.Settings, currentRoute, onNavigate, barColors)
+        // Drawn here rather than through a navigation component: the active item is simply a
+        // violet icon and a violet label, with no pill behind it and no rule under it.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            BarItem("Library", Icons.Default.LibraryMusic, Screens.Library, currentRoute, onNavigate)
+            BarItem("Playlists", Icons.Default.QueueMusic, Screens.Playlists, currentRoute, onNavigate)
+            BarItem("Equalizer", Icons.Default.Equalizer, Screens.Equalizer, currentRoute, onNavigate)
+            BarItem("Settings", Icons.Default.Settings, Screens.Settings, currentRoute, onNavigate)
+        }
+    }
+}
+
+@Composable
+private fun BarItem(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    route: String,
+    currentRoute: String?,
+    onNavigate: (String) -> Unit
+) {
+    val active = currentRoute == route
+    val ink = if (active) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
+    Column(
+        Modifier.clip(RoundedCornerShape(16.dp))
+            .clickable { onNavigate(route) }
+            .padding(horizontal = 12.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(22.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ink,
+            modifier = Modifier.padding(top = 3.dp)
+        )
     }
 }
 
