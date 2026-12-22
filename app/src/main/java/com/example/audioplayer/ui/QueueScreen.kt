@@ -363,7 +363,11 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
 /** One of his two pills: a rounded button with a mark and a word. */
 @Composable
-private fun QueuePill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.QueuePill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
     Row(
         Modifier
             .weight(1f)
