@@ -17,12 +17,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,7 @@ fun AudioInfoScreen(
     track: Track? = null,
     onBack: () -> Unit = {}
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
     val playbackState by viewModel.playbackState.collectAsState()
     val showAlbumArt by viewModel.showAlbumArt.collectAsState()
     val current = when (val state = playbackState) {
@@ -76,8 +81,34 @@ fun AudioInfoScreen(
             Text(
                 panelHeading("Audio Info"),
                 style = ZR7Theme.type.headline,
-                modifier = Modifier.padding(start = 4.dp)
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
             )
+            // His top bar carries a three-dot: the track's own actions, not the screen's.
+            Box {
+                AuroraIconButton(
+                    icon = Zr7Icons.MoreVert,
+                    contentDescription = "Track actions",
+                    onClick = { menuOpen = true },
+                    size = 40.dp,
+                    fill = Color.Transparent
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Play next") },
+                        onClick = {
+                            menuOpen = false
+                            current?.let { viewModel.playNext(it) }
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Play now") },
+                        onClick = {
+                            menuOpen = false
+                            current?.let { viewModel.playTrack(it) }
+                        }
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -161,24 +192,13 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(AuroraRadius.tile))
-                .border(
-                    1.5.dp,
-                    ZR7Theme.tokens.accent.copy(alpha = 0.5f),
-                    RoundedCornerShape(AuroraRadius.tile)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Zr7Icon(
-                icon,
-                contentDescription = null,
-                tint = ZR7Theme.tokens.accent,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        // His rows carry a bare mark, not a boxed one.
+        Zr7Icon(
+            icon,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.accent,
+            modifier = Modifier.size(22.dp)
+        )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
