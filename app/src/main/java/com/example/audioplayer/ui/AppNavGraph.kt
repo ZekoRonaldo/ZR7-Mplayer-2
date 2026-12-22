@@ -268,6 +268,7 @@ fun AppNavGraph() {
         )
         }
     }
+    }
 }
 
 /** Moves to a top-level screen without stacking the same destination twice. */
