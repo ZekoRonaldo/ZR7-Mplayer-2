@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -374,15 +376,34 @@ private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
 fun AudioPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     designId: String = "concept",
+    // His own settings, applied here once so every screen follows: a scale on the app's text and
+    // an accent that replaces the measured one without touching the page or the ink.
+    fontScale: Float = 1f,
+    accentColor: Color? = null,
     content: @Composable () -> Unit
 ) {
-    val design = designFor(designId, darkTheme)
+    val baseDesign = designFor(designId, darkTheme)
+    val design = if (accentColor != null) {
+        baseDesign.copy(
+            palette = baseDesign.palette.copy(
+                accent = accentColor,
+                accentSoft = accentColor.copy(alpha = 0.25f)
+            )
+        )
+    } else baseDesign
+    val baseDensity = LocalDensity.current
     val colorScheme = if (darkTheme) colorSchemeFor(design) else lightColorSchemeFor(design)
     // Text that sets no colour of its own has to get one from the design. Without this it falls
     // back to black, which is how a light title ended up near-black on a dark wash.
     CompositionLocalProvider(
         LocalZR7Design provides design,
-        LocalContentColor provides design.palette.textPrimary
+        LocalContentColor provides design.palette.textPrimary,
+        // The scale rides on the density, so text set in sp anywhere in the app follows it,
+        // including the Material components that never read the design's own type scale.
+        LocalDensity provides Density(
+            density = baseDensity.density,
+            fontScale = baseDensity.fontScale * fontScale
+        )
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -407,7 +428,13 @@ fun DarkGlassTheme(content: @Composable () -> Unit) {
     val design = AuroraNight
     CompositionLocalProvider(
         LocalZR7Design provides design,
-        LocalContentColor provides design.palette.textPrimary
+        LocalContentColor provides design.palette.textPrimary,
+        // The scale rides on the density, so text set in sp anywhere in the app follows it,
+        // including the Material components that never read the design's own type scale.
+        LocalDensity provides Density(
+            density = baseDensity.density,
+            fontScale = baseDensity.fontScale * fontScale
+        )
     ) {
         MaterialTheme(
             colorScheme = colorSchemeFor(design),
