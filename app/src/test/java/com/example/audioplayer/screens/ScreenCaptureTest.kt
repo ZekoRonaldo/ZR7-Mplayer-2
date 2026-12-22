@@ -513,6 +513,35 @@ class ScreenCaptureTest {
     }
 
     @Test
+    fun appearanceCustomizationAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) {
+                                SettingsScreen(
+                                    seed.viewModel,
+                                    page = SettingsPage.Appearance,
+                                    initialAppearanceTab = 1,
+                                    onBack = {}
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("appearance-customization")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
     fun settingsScreenAsItLooksToday() {
         val context = RuntimeEnvironment.getApplication()
         val seed = seeded(context)
