@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.audioplayer.audio.PlaybackState
+import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.lyrics.LyricsLine
 import com.example.audioplayer.lyrics.LyricsRepository
 
