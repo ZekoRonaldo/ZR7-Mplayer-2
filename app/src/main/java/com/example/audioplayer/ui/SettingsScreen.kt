@@ -86,6 +86,9 @@ enum class SettingsPage(val title: String) {
 fun SettingsScreen(
     viewModel: MainViewModel,
     page: SettingsPage = SettingsPage.Root,
+    // Which Appearance tab opens first. The screen itself keeps the choice from then on; this is
+    // only so the capture harness can photograph the Customization tab without a tap.
+    initialAppearanceTab: Int = 0,
     onOpenPage: (SettingsPage) -> Unit = {},
     onBack: () -> Unit = {},
     onSleepTimerClick: () -> Unit = {},
@@ -104,7 +107,7 @@ fun SettingsScreen(
     val darkMode = storedTheme ?: systemDark
     // His Appearance page has two tabs; ours keeps the same split so the theme cards are not
     // crowded by the rest of the display settings.
-    var appearanceTab by remember { mutableStateOf(0) }
+    var appearanceTab by remember { mutableStateOf(initialAppearanceTab) }
     val showAlbumArt by SettingsDataStore.getShowAlbumArtFlow(context).collectAsState(initial = true)
 
     Column(
