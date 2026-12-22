@@ -162,7 +162,7 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
                             color = ZR7Theme.tokens.textPrimary
                         )
                         Text(
-                            "A short reverb, so a dry recording has somewhere to sit.",
+                            "A short reverb for a dry recording.",
                             style = MaterialTheme.typography.bodySmall,
                             color = ZR7Theme.tokens.textMuted,
                             modifier = Modifier.padding(top = 2.dp)
