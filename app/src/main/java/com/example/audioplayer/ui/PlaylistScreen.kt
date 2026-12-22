@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +62,7 @@ fun PlaylistScreen(
     val playlists by viewModel.playlists.collectAsState()
     val counts by viewModel.playlistCounts.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
+    var headerMenuOpen by remember { mutableStateOf(false) }
     // A .m3u can arrive as any of these, depending on the app that wrote it, so the picker is
     // opened for all of them rather than guessing one.
     val playlistImport = rememberLauncherForActivityResult(
@@ -75,13 +78,46 @@ fun PlaylistScreen(
                 style = ZR7Theme.type.headline,
                 modifier = Modifier.weight(1f).padding(start = 4.dp)
             )
-            // His header carries a plus of its own, the same door as the wide button below.
+            // His header carries a plus and a three-dot, the same door as the wide button below.
             AuroraIconButton(
                 icon = Zr7Icons.Add,
                 contentDescription = "New playlist",
                 onClick = { showNewPlaylist = true },
                 size = 40.dp
             )
+            // The import lives in the header's menu now, so the page opens on his one wide button
+            // and the list, with no stray link between them.
+            Box {
+                AuroraIconButton(
+                    icon = Zr7Icons.MoreVert,
+                    contentDescription = "More",
+                    onClick = { headerMenuOpen = true },
+                    size = 40.dp
+                )
+                DropdownMenu(
+                    expanded = headerMenuOpen,
+                    onDismissRequest = { headerMenuOpen = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Import a .m3u") },
+                        onClick = {
+                            headerMenuOpen = false
+                            playlistImport.launch(
+                                arrayOf(
+                                    "audio/x-mpegurl",
+                                    "audio/mpegurl",
+                                    "application/octet-stream",
+                                    "text/plain"
+                                )
+                            )
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("New playlist") },
+                        onClick = { headerMenuOpen = false; showNewPlaylist = true }
+                    )
+                }
+            }
         }
 
         LazyColumn(
@@ -99,23 +135,6 @@ fun PlaylistScreen(
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                 )
             }
-            item {
-                TextButton(
-                    onClick = {
-                        playlistImport.launch(
-                            arrayOf(
-                                "audio/x-mpegurl",
-                                "audio/mpegurl",
-                                "application/octet-stream",
-                                "text/plain"
-                            )
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Import a .m3u")
-                }
-            }
             playlistMessage?.let { message ->
                 item {
                     Text(
@@ -127,11 +146,6 @@ fun PlaylistScreen(
                 }
             }
 
-            item {
-                SectionLabel(
-                    if (playlists.isEmpty()) "YOUR PLAYLISTS" else "YOUR PLAYLISTS · ${playlists.size}"
-                )
-            }
 
             if (playlists.isEmpty()) {
                 item {
@@ -151,6 +165,10 @@ fun PlaylistScreen(
                         songs = counts[playlist.id] ?: 0,
                         onClick = { onOpenPlaylist(playlist.id) },
                         onLongPress = {
+                            pendingDelete = playlist.id
+                            pendingDeleteName = playlist.name
+                        },
+                        onMenu = {
                             pendingDelete = playlist.id
                             pendingDeleteName = playlist.name
                         }
@@ -295,7 +313,8 @@ private fun PlaylistCard(
     emoji: String,
     songs: Int,
     onClick: () -> Unit,
-    onLongPress: () -> Unit
+    onLongPress: () -> Unit,
+    onMenu: () -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -353,6 +372,18 @@ private fun PlaylistCard(
                 style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted,
                 maxLines = 1
+            )
+        }
+        // His rows end in a three-dot, which opens the same actions a long press does.
+        Box(
+            Modifier.size(32.dp).clip(RoundedCornerShape(50)).clickable(onClick = onMenu),
+            contentAlignment = Alignment.Center
+        ) {
+            Zr7Icon(
+                Zr7Icons.MoreVert,
+                contentDescription = "Playlist actions",
+                tint = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
