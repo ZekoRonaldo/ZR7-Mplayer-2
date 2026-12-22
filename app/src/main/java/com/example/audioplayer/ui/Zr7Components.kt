@@ -300,23 +300,24 @@ fun Zr7Wave(
         val h = size.height
         repeat(lines) { index ->
             val t = (index + 1f) / (lines + 1f)
+            // Smooth, long, low waves rather than a scribble: few bends and a shallow amplitude,
+            // the way the mockup draws them.
+            val amplitude = h * (0.05f + 0.025f * index)
+            val mid = h * (0.62f + 0.09f * t)
             val path = Path()
-            val amplitude = h * (0.10f + 0.05f * index)
-            val mid = h * (0.45f + 0.10f * t)
-            path.moveTo(0f, mid)
-            var x = 0f
-            while (x <= w) {
-                val y = mid + amplitude * kotlin.math.sin((x / w) * (2.4f + index * 0.6f) * Math.PI).toFloat()
-                path.lineTo(x, y)
-                x += w / 40f
+            val steps = 48
+            for (step in 0..steps) {
+                val x = w * step / steps
+                val phase = (x / w) * 2f * Math.PI
+                val y = mid + amplitude * kotlin.math.sin(phase * (1f + index * 0.35f)).toFloat()
+                if (step == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
-            drawPath(
-                path,
-                brush = Brush.horizontalGradient(
-                    listOf(first.copy(alpha = 0.30f - index * 0.04f), second.copy(alpha = 0.26f - index * 0.04f))
-                ),
-                style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+            val brush = Brush.horizontalGradient(
+                listOf(first.copy(alpha = 0.55f - index * 0.06f), second.copy(alpha = 0.45f - index * 0.05f))
             )
+            // Two passes: a wide soft one for the glow, then the bright hairline on top.
+            drawPath(path, brush = brush, style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round))
+            drawPath(path, brush = brush, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
         }
     }
 }
