@@ -84,10 +84,10 @@ fun EqualizerScreen(
     Box(Modifier.fillMaxSize()) {
         // The equalizer's own wave: blue into orange, the one warm screen in the app.
         Zr7Wave(
-            modifier = Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter),
-            first = Color(0xFF4A78FF),
-            second = Color(0xFFFC9922),
-            lines = 5
+            modifier = Modifier.fillMaxWidth().height(120.dp).align(Alignment.BottomCenter),
+            first = Color(0xFF4A78FF).copy(alpha = 0.5f),
+            second = Color(0xFFFC9922).copy(alpha = 0.5f),
+            lines = 4
         )
     Column(
         Modifier
