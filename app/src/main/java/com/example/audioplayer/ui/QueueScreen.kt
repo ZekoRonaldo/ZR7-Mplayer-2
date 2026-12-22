@@ -55,6 +55,7 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val queueIndex by viewModel.queueIndex.collectAsState()
     val showAlbumArt by viewModel.showAlbumArt.collectAsState()
     var filter by remember { mutableStateOf("") }
+    var confirmClear by remember { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
@@ -75,6 +76,11 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     color = ZR7Theme.tokens.textPrimary,
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
+                if (queue.isNotEmpty()) {
+                    // Clear is real: it empties the queue, and it asks first because there is no
+                    // undo for a queue he lined up by hand.
+                    TextButton(onClick = { confirmClear = true }) { Text("Clear") }
+                }
             }
             if (queue.isEmpty()) {
                 Text(
@@ -160,24 +166,40 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 modifier = Modifier.width(20.dp)
                             )
                             if (showAlbumArt) {
-                                AuroraArtworkContainer(
-                                    model = track.albumArtUri,
-                                    modifier = Modifier.size(44.dp),
-                                    corner = AuroraRadius.tile,
-                                    contentDescription = null,
-                                    seed = track.filePath.ifEmpty { track.title }
-                                )
+                                Box(
+                                    Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(AuroraRadius.tile))
+                                ) {
+                                    if (track.albumArtUri != null) {
+                                        AuroraArtworkContainer(
+                                            model = track.albumArtUri,
+                                            modifier = Modifier.size(44.dp),
+                                            corner = AuroraRadius.tile,
+                                            contentDescription = null,
+                                            seed = track.filePath.ifEmpty { track.title }
+                                        )
+                                    } else {
+                                        ArtworkPlaceholder(
+                                            track.filePath.ifEmpty { track.title },
+                                            Modifier.fillMaxSize()
+                                        ) {
+                                            Zr7Icon(
+                                                Zr7Icons.Album,
+                                                contentDescription = null,
+                                                tint = Color.White.copy(alpha = 0.85f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
                                 Spacer(Modifier.width(12.dp))
                             }
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     track.title,
                                     style = ZR7Theme.type.rowTitle,
-                                    color = if (index == queueIndex) {
-                                        ZR7Theme.tokens.accent
-                                    } else {
-                                        ZR7Theme.tokens.textPrimary
-                                    },
+                                    color = ZR7Theme.tokens.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -226,6 +248,30 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         }
                     }
                 }
+            }
+            if (confirmClear) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmClear = false },
+                    title = { Text("Clear the queue?") },
+                    text = {
+                        Text(
+                            "${queue.size} " + (if (queue.size == 1) "track" else "tracks") +
+                                " will leave the queue, the track playing now stops, and nothing " +
+                                "is deleted from your library."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                viewModel.clearQueue()
+                                confirmClear = false
+                            }
+                        ) { Text("Clear") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
+                    }
+                )
             }
             Spacer(Modifier.height(4.dp))
             Text(
