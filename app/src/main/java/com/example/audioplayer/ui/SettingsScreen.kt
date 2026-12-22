@@ -108,6 +108,9 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(context).collectAsState(initial = null)
     val currentThemeId by SettingsDataStore.getThemeIdFlow(context).collectAsState(initial = "concept")
+    val blurEffect by SettingsDataStore.getBlurEffectFlow(context).collectAsState(initial = true)
+    val dynamicColor by SettingsDataStore.getDynamicColorFlow(context).collectAsState(initial = false)
+    val roundedCorners by SettingsDataStore.getRoundedCornersFlow(context).collectAsState(initial = true)
     val systemDark = isSystemInDarkTheme()
     val darkMode = storedTheme ?: systemDark
     // His Appearance page has two tabs; ours keeps the same split so the theme cards are not
@@ -251,6 +254,32 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted
             )
+        }
+
+        // His switches, in his order, each one wired to something you can see.
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
+            SwitchRow(
+                title = "Blur Effect",
+                subtitle = "Frosted cards. Off paints them solid.",
+                checked = blurEffect
+            ) { scope.launch { SettingsDataStore.saveBlurEffect(context, it) } }
+            Spacer(Modifier.height(10.dp))
+            SwitchRow(
+                title = "Dynamic Color",
+                subtitle = if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    "Take the accent from the wallpaper"
+                } else {
+                    "Needs Android 12 or later"
+                },
+                checked = dynamicColor,
+                enabled = android.os.Build.VERSION.SDK_INT >= 31
+            ) { scope.launch { SettingsDataStore.saveDynamicColor(context, it) } }
+            Spacer(Modifier.height(10.dp))
+            SwitchRow(
+                title = "Rounded Corners",
+                subtitle = "Off squares every card in the app",
+                checked = roundedCorners
+            ) { scope.launch { SettingsDataStore.saveRoundedCorners(context, it) } }
         }
 
         SettingsCard(shown = page == SettingsPage.Permissions) {
@@ -539,7 +568,7 @@ fun SettingsScreen(
         }
 
         // The first real display setting on this page: it hides the artwork and nothing else.
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -564,7 +593,7 @@ fun SettingsScreen(
 
         // Font size is a scale on the app's own type, not a second typeface: every screen follows
         // because the scale is applied where the theme is set, once.
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Text("Font Size", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -588,7 +617,7 @@ fun SettingsScreen(
 
         // Accent colour. The first swatch is the one measured from his board and is what the app
         // uses until he picks another; the rest only change the accent, never the page or the ink.
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Text("Accent Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
             Row(
@@ -624,7 +653,7 @@ fun SettingsScreen(
             )
         }
 
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -730,7 +759,7 @@ fun SettingsScreen(
             }
         }
 
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Text("Names", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -910,6 +939,32 @@ private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
  * One theme card: a painted preview of the theme's own colours, its name beneath, ringed in the
  * accent when it is the one in use. Painted, not photographed: no imagery is added to the app.
  */
+/** One labelled switch on the appearance page. */
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = ZR7Theme.tokens.textPrimary
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+        }
+        AuroraSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
 @Composable
 private fun ThemeArtCard(
     name: String,
