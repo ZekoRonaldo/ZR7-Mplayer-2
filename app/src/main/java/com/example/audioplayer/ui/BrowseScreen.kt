@@ -207,6 +207,9 @@ fun BrowseScreen(
                         unavailableIds = unavailableIds
                     )
                     is BrowseLevel.Root -> {
+                        // A Column, not the Crossfade's own Box: the mode row and the list were
+                        // drawn on top of each other, which put the first folder under the tabs.
+                        Column(Modifier.fillMaxSize()) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -228,6 +231,7 @@ fun BrowseScreen(
                             BrowseMode.ALBUMS -> AlbumList(albums, onOpen = { openAlbum = it })
                             BrowseMode.ARTISTS -> ArtistList(artists, onOpen = { openArtist = it })
                             BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
+                        }
                         }
                     }
                 }
