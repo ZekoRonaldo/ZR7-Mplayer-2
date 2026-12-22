@@ -141,8 +141,10 @@ fun BrowseScreen(
 
             // Sort and filter live here now. Home is the greeting, the hero, the tiles and what was
             // played; the same controls sit one screen along, so taking the row off home lost
-            // nothing.
-            FlowRow(
+            // nothing. They are hidden for folders: none of them mean anything above a folder list.
+            val showingFolders = openFolder != null ||
+                (openAlbum == null && openArtist == null && mode == BrowseMode.FOLDERS)
+            if (!showingFolders) FlowRow(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -233,10 +235,59 @@ fun BrowseScreen(
                             BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
                         }
                         }
+                        }
+                        if (showingFolders) {
+                            RootPathChip()
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * The device's music root, the way his board carries it: a chip at the bottom of the folder list.
+ *
+ * It is the folder every one of his folders sits under, read from the platform rather than typed
+ * in, so it says the truth about where his music is.
+ */
+@Composable
+private fun RootPathChip() {
+    val root = remember {
+        runCatching { android.os.Environment.getExternalStorageDirectory().absolutePath }
+            .getOrDefault("/storage/emulated/0")
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(AuroraRadius.chip))
+            .background(Color(0xB3FFFFFF))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Zr7Icon(
+            Zr7Icons.Folder,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            root,
+            style = ZR7Theme.type.rowTitle,
+            color = ZR7Theme.tokens.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Zr7Icon(
+            Zr7Icons.KeyboardArrowRight,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
