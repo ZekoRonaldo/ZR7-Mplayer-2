@@ -54,6 +54,7 @@ import com.example.audioplayer.ui.MoreScreen
 import com.example.audioplayer.ui.PlaylistScreen
 import com.example.audioplayer.ui.QueueScreen
 import com.example.audioplayer.ui.SearchScreen
+import com.example.audioplayer.ui.LyricsScreen
 import com.example.audioplayer.ui.SettingsPage
 import com.example.audioplayer.ui.SettingsScreen
 import com.example.audioplayer.ui.SleepTimerScreen
@@ -597,6 +598,47 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("appearance-customization")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun aboutPageAsItLooksToday() {
+        val seed = seeded(RuntimeEnvironment.getApplication())
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Box(Modifier.fillMaxSize()) {
+                            SettingsScreen(seed.viewModel, page = SettingsPage.About, onBack = {})
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("about")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun lyricsScreenAsItLooksToday() {
+        val seed = seeded(RuntimeEnvironment.getApplication())
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        // Lyrics is pushed: back arrow, no bottom bar.
+                        Box(Modifier.fillMaxSize()) { LyricsScreen(seed.viewModel, onBack = {}) }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("lyrics")
         } finally {
             seed.database.close()
         }
