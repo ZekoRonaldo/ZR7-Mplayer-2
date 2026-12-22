@@ -218,15 +218,15 @@ fun LibraryScreen(
                             // illustration.
                             Text(
                                 "\uD83D\uDC4B",
-                                fontSize = 14.sp,
-                                modifier = Modifier.padding(start = 5.dp, bottom = 3.dp)
+                                fontSize = 21.sp,
+                                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
                             )
                         }
                         Text(
                             if (tracks.isEmpty()) "Let's find your music" else "Let's play something great!",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ZR7Theme.tokens.textMuted,
-                            modifier = Modifier.padding(top = 2.dp)
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                            color = ZR7Theme.tokens.textPrimary.copy(alpha = 0.78f),
+                            modifier = Modifier.padding(top = 4.dp)
                         )
                     }
 
@@ -1065,9 +1065,12 @@ private fun QuickTile(
         }
         Text(
             name,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
             color = ZR7Theme.tokens.textPrimary,
-            modifier = Modifier.padding(top = 6.dp)
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }
