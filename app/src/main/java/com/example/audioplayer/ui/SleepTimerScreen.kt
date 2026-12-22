@@ -89,11 +89,11 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
         // The moon sits in its own soft disc, the way his board has it: a mark, not a picture.
         Box(
             Modifier
-                .size(132.dp)
+                .size(180.dp)
                 .align(Alignment.CenterHorizontally)
                 .clip(CircleShape)
                 .background(Color(0x40FFFFFF))
-                .padding(26.dp),
+                .padding(34.dp),
             contentAlignment = Alignment.Center
         ) {
             MoonMark(Modifier.fillMaxSize())
