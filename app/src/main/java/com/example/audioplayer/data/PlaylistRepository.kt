@@ -2,6 +2,7 @@ package com.example.audioplayer.data
 
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 
 interface PlaylistRepository {
@@ -12,6 +13,9 @@ interface PlaylistRepository {
     suspend fun deletePlaylist(id: Long)
     suspend fun updatePlaylist(id: Long, name: String, coverArtUri: String?)
     fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>>
+
+    /** Song counts for every playlist, keyed by playlist id, as one map. */
+    fun getTrackCounts(): Flow<Map<Long, Int>>
     suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef)
     suspend fun clearPlaylistTracks(playlistId: Long)
     suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef>
@@ -36,6 +40,9 @@ class PlaylistRepositoryImpl(private val playlistDao: PlaylistDao) : PlaylistRep
     override suspend fun deletePlaylist(id: Long) = playlistDao.deletePlaylist(id)
     override suspend fun updatePlaylist(id: Long, name: String, coverArtUri: String?) = playlistDao.updatePlaylist(id, name, coverArtUri)
     override fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>> = playlistDao.getTracksForPlaylist(playlistId)
+
+    override fun getTrackCounts(): Flow<Map<Long, Int>> =
+        playlistDao.getTrackCounts().map { rows -> rows.associate { it.playlistId to it.songCount } }
     override suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef) = playlistDao.insertPlaylistTrack(crossRef)
     override suspend fun clearPlaylistTracks(playlistId: Long) = playlistDao.clearPlaylistTracks(playlistId)
     override suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef> = playlistDao.getPlaylistTrackRefs(playlistId)
