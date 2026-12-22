@@ -48,6 +48,7 @@ import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.HistoryScreen
 import com.example.audioplayer.ui.AudioEffectsScreen
 import com.example.audioplayer.ui.AudioInfoScreen
+import com.example.audioplayer.ui.BrowseScreen
 import com.example.audioplayer.ui.LibraryScreen
 import com.example.audioplayer.ui.MoreScreen
 import com.example.audioplayer.ui.PlaylistScreen
@@ -480,6 +481,30 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("playlists")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun foldersScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) {
+                                BrowseScreen(seed.viewModel, onBack = {}, startOnFolders = true)
+                            }
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("folders")
         } finally {
             seed.database.close()
         }
