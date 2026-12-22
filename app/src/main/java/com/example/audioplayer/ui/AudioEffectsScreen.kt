@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,26 +99,71 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
         }
 
         Spacer(Modifier.height(16.dp))
-        // 3D surround: the virtualiser, which is the one effect that makes headphones sound wider.
-        AuroraGlassCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "3D Surround",
-                        style = ZR7Theme.type.rowTitle,
-                        color = ZR7Theme.tokens.textPrimary
-                    )
-                    Text(
-                        "Widens the sound past the ears, for headphones.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZR7Theme.tokens.textMuted,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-                AuroraSwitch(
-                    checked = virtualizerEnabled,
-                    onCheckedChange = { effects.setVirtualizer(it) },
-                    enabled = supported && enabled
+        // The mockup's preset label, then its big surround card.
+        Text(
+            "Preset",
+            style = MaterialTheme.typography.labelLarge,
+            color = ZR7Theme.tokens.textMuted
+        )
+        Spacer(Modifier.height(8.dp))
+        // 3D Surround: the virtualiser, drawn as the mockup's dark image card. The picture is
+        // painted here - a lit sphere over a violet field - rather than sourced, and the ON pill
+        // sits in its top-right corner.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF1B2A6B), Color(0xFF2B1B5E), Color(0xFF122048))
+                    ),
+                    RoundedCornerShape(20.dp)
+                )
+                .clickable(enabled = supported && enabled) { effects.setVirtualizer(!virtualizerEnabled) }
+        ) {
+            // The sphere: a soft violet light with a bright core, low in the card.
+            Canvas(Modifier.fillMaxSize()) {
+                val cx = size.width * 0.52f
+                val cy = size.height * 0.72f
+                val r = size.minDimension * 0.34f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color(0xFF9BB8FF), Color(0xFF6E4BFF), Color(0x006E4BFF)),
+                        center = Offset(cx, cy),
+                        radius = r * 1.9f
+                    ),
+                    radius = r * 1.9f,
+                    center = Offset(cx, cy)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = 0.85f), Color(0x33FFFFFF)),
+                        center = Offset(cx - r * 0.3f, cy - r * 0.3f),
+                        radius = r
+                    ),
+                    radius = r,
+                    center = Offset(cx, cy)
+                )
+            }
+            Text(
+                "3D Surround",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                modifier = Modifier.padding(start = 18.dp, top = 16.dp)
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 16.dp, top = 14.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (virtualizerEnabled) Zr7Tokens.primary else Color(0x4DFFFFFF))
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    if (virtualizerEnabled) "ON" else "OFF",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White
                 )
             }
         }
