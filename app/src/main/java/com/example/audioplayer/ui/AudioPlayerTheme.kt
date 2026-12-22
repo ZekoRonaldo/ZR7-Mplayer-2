@@ -477,9 +477,11 @@ fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): Li
     val offset = ((hash.toLong() and 0xFFFFFFFFL) % 1000L) / 1000f
     val hue = hueFrom + span * offset
     val hue2 = hue + (if (span >= 0f) 14f else -14f)
-    val saturation = if (dark) 0.44f else 0.54f
-    val lightness = if (dark) 0.33f else 0.60f
-    val lightness2 = if (dark) 0.19f else 0.46f
+    // Light pages need a stronger tile than they used to: at 0.54/0.60 the placeholder came out a
+    // faint lilac on a lilac page and vanished at 44dp. Same hues, same seeding, more colour.
+    val saturation = if (dark) 0.52f else 0.70f
+    val lightness = if (dark) 0.33f else 0.55f
+    val lightness2 = if (dark) 0.19f else 0.40f
     return listOf(
         Color.hsl(hue, saturation, lightness),
         Color.hsl(hue2, saturation * 0.9f, lightness2)
@@ -551,7 +553,15 @@ internal fun ArtworkPlaceholder(
                 if (design.accentRole == AccentRole.RULE) design.palette.accent.copy(alpha = 0.12f).compositeOver(design.palette.elevated)
                 else design.palette.elevated
             )
-            else Modifier.background(conceptBrush ?: Brush.linearGradient(artworkColors(seed, design)))
+            else Modifier.background(
+                conceptBrush ?: Brush.linearGradient(
+                    // The accent is mixed in so a tile with no cover reads as part of this theme
+                    // rather than as a wash: one change here reaches every screen that has one.
+                    artworkColors(seed, design).map {
+                        androidx.compose.ui.graphics.lerp(it, design.palette.accent, 0.22f)
+                    }
+                )
+            )
         ),
         contentAlignment = Alignment.Center
     ) {
