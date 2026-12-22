@@ -425,8 +425,14 @@ fun AuroraPlaybackControls(
     onRepeat: (() -> Unit)? = null,
     shuffleOn: Boolean = false,
     repeatOn: Boolean = false,
-    repeatOne: Boolean = false
+    repeatOne: Boolean = false,
+    // On the dark screen the transport is drawn the way the board has it: a white disc for the
+    // one control that matters, and white marks beside it. On the light page the accent disc is
+    // the same idea in the app's own colour.
+    onDark: Boolean = false
 ) {
+    val quietInk = if (onDark) Color(0xCCFFFFFF) else ZR7Theme.tokens.textMuted
+    val strongInk = if (onDark) Color.White else ZR7Theme.tokens.textPrimary
     Row(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -436,32 +442,33 @@ fun AuroraPlaybackControls(
             Zr7Icon(
                 Zr7Icons.Shuffle,
                 contentDescription = "Shuffle",
-                tint = if (shuffleOn) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted,
+                tint = if (shuffleOn) ZR7Theme.tokens.accent else quietInk,
                 modifier = Modifier.size(22.dp).clickable(onClick = onShuffle)
             )
         }
         Zr7Icon(
             Zr7Icons.SkipPrevious,
             contentDescription = "Previous",
-            tint = ZR7Theme.tokens.textPrimary,
+            tint = strongInk,
             modifier = Modifier.size(28.dp).clickable(onClick = onPrevious)
         )
         Box(
-            Modifier.size(64.dp).clip(CircleShape).background(ZR7Theme.tokens.accent)
+            Modifier.size(64.dp).clip(CircleShape)
+                .background(if (onDark) Color.White else ZR7Theme.tokens.accent)
                 .clickable(onClick = onPlayPause),
             contentAlignment = Alignment.Center
         ) {
             Zr7Icon(
                 if (isPlaying) Zr7Icons.Pause else Zr7Icons.PlayArrow,
                 contentDescription = if (isPlaying) "Pause" else "Play",
-                tint = ZR7Theme.tokens.onAccent,
+                tint = if (onDark) Color(0xFF0A0718) else ZR7Theme.tokens.onAccent,
                 modifier = Modifier.size(28.dp)
             )
         }
         Zr7Icon(
             Zr7Icons.SkipNext,
             contentDescription = "Next",
-            tint = ZR7Theme.tokens.textPrimary,
+            tint = strongInk,
             modifier = Modifier.size(28.dp).clickable(onClick = onNext)
         )
         if (onRepeat != null) {
@@ -473,8 +480,7 @@ fun AuroraPlaybackControls(
                     repeatOn -> "Repeat all"
                     else -> "Repeat off"
                 },
-                tint = if (repeatOn || repeatOne) ZR7Theme.tokens.accent
-                else ZR7Theme.tokens.textMuted,
+                tint = if (repeatOn || repeatOne) ZR7Theme.tokens.accent else quietInk,
                 modifier = Modifier.size(22.dp).clickable(onClick = onRepeat)
             )
         }
