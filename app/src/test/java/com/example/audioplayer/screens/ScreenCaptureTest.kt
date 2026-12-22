@@ -500,7 +500,7 @@ class ScreenCaptureTest {
                     AuroraBackdrop {
                         Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f)) {
-                                BrowseScreen(seed.viewModel, onBack = {}, startOnFolders = true)
+                                FoldersScreen(seed.viewModel, onBack = {})
                             }
                         }
                     }
