@@ -428,13 +428,7 @@ fun DarkGlassTheme(content: @Composable () -> Unit) {
     val design = AuroraNight
     CompositionLocalProvider(
         LocalZR7Design provides design,
-        LocalContentColor provides design.palette.textPrimary,
-        // The scale rides on the density, so text set in sp anywhere in the app follows it,
-        // including the Material components that never read the design's own type scale.
-        LocalDensity provides Density(
-            density = baseDensity.density,
-            fontScale = baseDensity.fontScale * fontScale
-        )
+        LocalContentColor provides design.palette.textPrimary
     ) {
         MaterialTheme(
             colorScheme = colorSchemeFor(design),
