@@ -43,6 +43,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -427,27 +429,54 @@ private fun FolderContents(
 
 @Composable
 private fun FolderRow(folder: LibraryBrowse.FolderNode, onOpen: (LibraryBrowse.FolderNode) -> Unit) {
+    // His board's folder rows: a folder mark in a tile, the name, the count under it, and a
+    // chevron. The row still opens the folder, exactly as before.
     Row(
-        Modifier.fillMaxWidth().clickable { onOpen(folder) }
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(AuroraRadius.card))
+            .background(Color(0xB3FFFFFF))
+            .clickable { onOpen(folder) }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.Folder, contentDescription = null, tint = ZR7Theme.tokens.textMuted)
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(AuroraRadius.tile))
+                .background(Color(0x33F0A03C)),
+            contentAlignment = Alignment.Center
+        ) {
+            Zr7Icon(
+                Zr7Icons.Folder,
+                contentDescription = null,
+                tint = Color(0xFFF0A03C),
+                modifier = Modifier.size(24.dp)
+            )
+        }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 folder.name,
                 style = ZR7Theme.type.rowTitle,
+                fontWeight = FontWeight.SemiBold,
                 color = ZR7Theme.tokens.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                "${folder.trackCount} tracks",
+                if (folder.trackCount == 1) "(1 song)" else "(${folder.trackCount} songs)",
                 style = ZR7Theme.type.rowSubtitle,
                 color = ZR7Theme.tokens.textMuted
             )
         }
+        Zr7Icon(
+            Zr7Icons.KeyboardArrowRight,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
