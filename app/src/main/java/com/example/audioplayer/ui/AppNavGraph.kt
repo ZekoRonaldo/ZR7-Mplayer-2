@@ -107,7 +107,9 @@ fun AppNavGraph() {
             if (currentRoute?.destination?.route == Screens.AudioEffects) return@Scaffold
             if (currentRoute?.destination?.route == Screens.AudioInfo) return@Scaffold
             // Queue is pushed from Now Playing, with its own back arrow, so the bar stays behind.
-            if (currentRoute?.destination?.route == Screens.Queue) return@Scaffold
+            if (currentRoute?.destination?.route == Screens.Queue ||
+                currentRoute?.destination?.route == Screens.SleepTimer
+            ) return@Scaffold
             // Settings opens from More as a pushed page with its own back arrow, the way his board
             // shows it, so the bar stays with the tab it was opened from.
             if (currentRoute?.destination?.route == Screens.Settings) return@Scaffold
@@ -271,7 +273,9 @@ fun AppNavGraph() {
             composable(Screens.CustomLists) {
                 CustomListScreen(viewModel, onBack = { navController.popBackStack() })
             }
-            composable(Screens.SleepTimer) { SleepTimerScreen() }
+            composable(Screens.SleepTimer) {
+                SleepTimerScreen(onBack = { navController.popBackStack() })
+            }
             composable(Screens.Browse) {
                 BrowseScreen(viewModel, onBack = { navController.popBackStack() })
             }
