@@ -86,11 +86,11 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
         // The moon sits in its own soft disc, the way his board has it: a mark, not a picture.
         Box(
             Modifier
-                .size(64.dp)
+                .size(132.dp)
                 .align(Alignment.CenterHorizontally)
-                .clip(RoundedCornerShape(AuroraRadius.chip))
+                .clip(RoundedCornerShape(AuroraRadius.tile))
                 .background(Color(0x40FFFFFF))
-                .padding(14.dp),
+                .padding(26.dp),
             contentAlignment = Alignment.Center
         ) {
             MoonMark(Modifier.fillMaxSize())
@@ -112,7 +112,7 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
         Spacer(Modifier.height(14.dp))
         // One duration is a choice, so it is the one that carries the accent; the rest are rows,
         // not a grid of buttons.
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             listOf(15, 30, 45, 60, 90).forEach { preset ->
                 val chosen = minutes == preset
                 val shape = RoundedCornerShape(AuroraRadius.chip)
@@ -125,12 +125,12 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
                             minutes = preset
                             customMinutes.value = preset.toFloat()
                         }
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 22.dp, vertical = 18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "$preset minutes",
-                        style = ZR7Theme.type.rowTitle,
+                        "$preset min",
+                        style = MaterialTheme.typography.titleMedium,
                         color = if (chosen) ZR7Theme.tokens.onAccent else ZR7Theme.tokens.textPrimary
                     )
                 }
@@ -168,10 +168,10 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-        AuroraGlassCard(Modifier.fillMaxWidth()) {
-            Column {
-                if (running) {
+        if (running) {
+            Spacer(Modifier.height(18.dp))
+            AuroraGlassCard(Modifier.fillMaxWidth()) {
+                Column {
                     Text(
                         "Time remaining",
                         style = ZR7Theme.type.rowSubtitle,
@@ -197,25 +197,22 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
                         onClick = { sleepTimer.stop() },
                         modifier = Modifier.fillMaxWidth()
                     )
-                } else {
-                    Text(
-                        "No timer running",
-                        style = ZR7Theme.type.rowTitle,
-                        color = ZR7Theme.tokens.textPrimary
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    AuroraGradientButton(
-                        text = "Start",
-                        onClick = {
-                            sleepTimer.start(
-                                if (minutes > 0) minutes else customMinutes.value.toInt()
-                            )
-                        },
-                        enabled = minutes > 0 || customMinutes.value.toInt() > 0,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
+        }
+
+        if (!running) {
+            Spacer(Modifier.height(18.dp))
+            // Start belongs at the foot of the page as its own wide button, the way his board has
+            // it, not folded into a card.
+            AuroraGradientButton(
+                text = "Start",
+                onClick = {
+                    sleepTimer.start(if (minutes > 0) minutes else customMinutes.value.toInt())
+                },
+                enabled = minutes > 0 || customMinutes.value.toInt() > 0,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(Modifier.height(10.dp))
@@ -252,5 +249,9 @@ private fun MoonMark(modifier: Modifier = Modifier) {
             op(disc, bite, PathOperation.Difference)
         }
         drawPath(crescent, color)
+        // Two sparkles beside the crescent, as his board has them: part of the mark, drawn in the
+        // same colour so they read at any size.
+        drawCircle(color, radius = w * 0.055f, center = Offset(w * 0.80f, h * 0.20f))
+        drawCircle(color, radius = w * 0.035f, center = Offset(w * 0.90f, h * 0.36f))
     }
 }
