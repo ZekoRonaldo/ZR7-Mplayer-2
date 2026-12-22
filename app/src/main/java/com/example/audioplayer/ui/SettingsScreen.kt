@@ -109,6 +109,8 @@ fun SettingsScreen(
     // crowded by the rest of the display settings.
     var appearanceTab by remember { mutableStateOf(initialAppearanceTab) }
     val showAlbumArt by SettingsDataStore.getShowAlbumArtFlow(context).collectAsState(initial = true)
+    val fontScale by SettingsDataStore.getFontScaleFlow(context).collectAsState(initial = 1f)
+    val accentChoice by SettingsDataStore.getAccentColorFlow(context).collectAsState(initial = "")
 
     Column(
         Modifier
@@ -233,7 +235,6 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Permissions) {
             Text("Music folders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -321,7 +322,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -355,7 +355,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Playback) {
             Text("Playback", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -370,7 +369,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Playback) {
             Text("Between tracks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -424,7 +422,6 @@ fun SettingsScreen(
             )
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Audio) {
             Text("Volume levelling", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -478,7 +475,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Tools) {
             Text("History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -494,7 +490,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Radio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -510,7 +505,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Bookmarks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -526,7 +520,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         // The first real display setting on this page: it hides the artwork and nothing else.
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
             Row(
@@ -551,13 +544,73 @@ fun SettingsScreen(
             }
         }
 
+        // Font size is a scale on the app's own type, not a second typeface: every screen follows
+        // because the scale is applied where the theme is set, once.
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+            Text("Font Size", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("A", style = MaterialTheme.typography.bodySmall, color = ZR7Theme.tokens.textMuted)
+                androidx.compose.material3.Slider(
+                    value = fontScale,
+                    onValueChange = { value ->
+                        scope.launch { SettingsDataStore.saveFontScale(context, value) }
+                    },
+                    valueRange = 0.85f..1.30f,
+                    modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
+                )
+                Text("A", style = MaterialTheme.typography.titleLarge, color = ZR7Theme.tokens.textMuted)
+            }
+            Text(
+                "${(fontScale * 100).toInt()}% of the app's normal text size",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+        }
+
+        // Accent colour. The first swatch is the one measured from his board and is what the app
+        // uses until he picks another; the rest only change the accent, never the page or the ink.
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+            Text("Accent Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AccentSwatch(
+                    colour = ZR7Theme.tokens.accent,
+                    chosen = accentChoice.isEmpty(),
+                    label = "Board"
+                ) { scope.launch { SettingsDataStore.saveAccentColor(context, "") } }
+                listOf(
+                    "#3E8BFF" to "Blue",
+                    "#E0629A" to "Pink",
+                    "#F0A03C" to "Amber",
+                    "#35A57A" to "Green",
+                    "#7260FC" to "Violet"
+                ).forEach { (hex, name) ->
+                    AccentSwatch(
+                        colour = Color(android.graphics.Color.parseColor(hex)),
+                        chosen = accentChoice == hex,
+                        label = name
+                    ) { scope.launch { SettingsDataStore.saveAccentColor(context, hex) } }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (accentChoice.isEmpty()) "The accent measured from your board"
+                else "Your accent. The board's is one tap away.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+        }
+
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
             Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Albums with no cover of their own. The app looks for one, keeps the best match it " +
-                    "finds and leaves every album that already has a cover alone. It runs in the " +
-                    "background while you use the app, and you can stop it.",
+                "Find covers for albums that have none.",
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted
             )
@@ -585,7 +638,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Duplicates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -602,7 +654,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Your lists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -619,7 +670,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Playback) {
             Text("Shuffle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
@@ -662,14 +712,11 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
             Text("Names", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "The artists and albums the app worked out from your file names and folders. " +
-                    "You can keep them as they are, or name an album yourself and every track in " +
-                    "it takes the name.",
+                "Rename albums and tracks the app guessed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted
             )
@@ -679,7 +726,6 @@ fun SettingsScreen(
             }
         }
 
-        Spacer(Modifier.height(14.dp))
         SettingsCard(shown = page == SettingsPage.About) {
             Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
@@ -709,13 +755,43 @@ fun SettingsScreen(
 /** One group of settings, on the design system's own glass. */
 @Composable
 private fun SettingsCard(shown: Boolean = true, content: @Composable () -> Unit) {
-    // One page at a time: the hub draws the doors, each page draws its own cards.
+    // One page at a time: the hub draws the doors, each page draws its own cards. The gap above a
+    // card belongs to the card, so a hidden card leaves no hole behind it and every page keeps the
+    // same rhythm.
     if (!shown) return
+    Spacer(Modifier.height(14.dp))
     AuroraGlassCard(Modifier.fillMaxWidth()) { Column { content() } }
 }
 
 
 /** The build time as a date, so the stamp reads as a build rather than as a number. */
+/** One accent choice: a filled circle, ringed and ticked when it is the one in use. */
+@Composable
+private fun AccentSwatch(colour: Color, chosen: Boolean, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(34.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(colour)
+            .border(
+                if (chosen) 2.dp else 0.dp,
+                if (chosen) ZR7Theme.tokens.textPrimary else Color.Transparent,
+                androidx.compose.foundation.shape.CircleShape
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (chosen) {
+            Zr7Icon(
+                Zr7Icons.Check,
+                contentDescription = label,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
 /** The two tabs his Appearance page opens with. */
 @Composable
 private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
