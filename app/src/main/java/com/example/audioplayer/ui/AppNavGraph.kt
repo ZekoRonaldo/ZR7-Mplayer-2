@@ -64,6 +64,7 @@ object Screens {
     const val Queue = "queue"
     const val History = "history"
     const val Browse = "browse"
+    const val Folders = "folders"
     const val SelfCheck = "self_check"
     const val Names = "names"
     const val SmartPlaylist = "smart_playlist"
@@ -171,6 +172,7 @@ fun AppNavGraph() {
                     viewModel,
                     onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") },
                     onOpenBrowse = { navController.navigateTo(Screens.Browse) },
+                    onOpenFolders = { navController.navigateTo(Screens.Folders) },
                     onOpenBrowseTarget = { kind, value ->
                         navController.navigate(
                             Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
@@ -285,6 +287,18 @@ fun AppNavGraph() {
             }
             composable(Screens.Browse) {
                 BrowseScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            // Folders on their own page, the way his board has it.
+            composable(Screens.Folders) {
+                FoldersScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenFolder = { path ->
+                        navController.navigate(
+                            Screens.BrowseTarget + "/" + SEARCH_FOLDER + "/" + android.net.Uri.encode(path)
+                        )
+                    }
+                )
             }
             composable(
                 route = "${Screens.BrowseTarget}/{kind}/{value}",
