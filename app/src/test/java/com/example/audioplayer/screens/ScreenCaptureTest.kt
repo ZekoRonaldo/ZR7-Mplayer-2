@@ -109,12 +109,12 @@ class ScreenCaptureTest {
             // first one playing, which is what his board shows.
             queue.value = listOf(track)
             queueIndex.value = 0
-            playbackState.value = PlaybackState.Playing(track)
+            playbackState.value = PlaybackState.Playing(track, 0L)
         }
         override fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean) {
             queue.value = tracks
             queueIndex.value = startIndex
-            tracks.getOrNull(startIndex)?.let { playbackState.value = PlaybackState.Playing(it) }
+            tracks.getOrNull(startIndex)?.let { playbackState.value = PlaybackState.Playing(it, 0L) }
         }
         override fun play() = Unit
         override fun pause() = Unit
