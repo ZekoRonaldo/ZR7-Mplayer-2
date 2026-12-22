@@ -190,7 +190,7 @@ fun LibraryScreen(
                             fill = Color.Transparent
                         )
                     }
-                    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(greetingForNow(), style = ZR7Theme.type.headline)
                             // His greeting carries a small flame: a breath in the line, not an
@@ -215,7 +215,7 @@ fun LibraryScreen(
                     // in it, so nothing is invented.
                     val heroShape = Zr7Tokens.cardShape
                     Box(
-                        Modifier.fillMaxWidth().padding(top = 16.dp).height(66.dp)
+                        Modifier.fillMaxWidth().padding(top = 40.dp).height(90.dp)
                             .shadow(
                                 elevation = 20.dp,
                                 shape = heroShape,
@@ -297,11 +297,11 @@ fun LibraryScreen(
 
                     AuroraSectionHeader(
                         "Quick Access",
-                        modifier = Modifier.padding(top = 22.dp),
+                        modifier = Modifier.padding(top = 20.dp),
                         large = true
                     )
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 14.dp),
+                        Modifier.fillMaxWidth().padding(top = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         // His tiles carry a colour each, not one accent four times.
@@ -388,7 +388,8 @@ fun LibraryScreen(
                     modifier = Modifier.padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = 10.dp,
+                        // Measured off the crop: 45dp from the tile labels up to this header.
+                        top = 45.dp,
                         bottom = 2.dp
                     ),
                     action = "See All",
@@ -696,7 +697,7 @@ private fun TrackRow(
             // A long press opens the row's actions. The row itself stays calm: no kebab, no heart,
             // just the sleeve, the title, the artist and the length.
             .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // The same cover fade Now Playing has, carried into the list: a cover arriving, or one
@@ -716,8 +717,8 @@ private fun TrackRow(
                     ambientColor = Color(0x334C1D95),
                     spotColor = Color(0x4D6D28D9)
                 )
-                .size(52.dp)
-                .clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true)))
+                .size(65.dp)
+                .clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
                 // A lit edge on the sleeve, so a flat cover still reads as a tile with depth.
                 .border(
                     1.dp,
@@ -1023,7 +1024,7 @@ private fun QuickTile(
         // The mockup's tiles are glass with a filled, coloured mark, not white squares.
         val tileShape = RoundedCornerShape(20.dp)
         Box(
-            Modifier.size(66.dp)
+            Modifier.size(65.dp)
                 .shadow(
                     elevation = 10.dp,
                     shape = tileShape,
