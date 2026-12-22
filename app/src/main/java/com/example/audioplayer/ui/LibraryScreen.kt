@@ -89,6 +89,9 @@ fun LibraryScreen(
     onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> },
     onOpenSearch: () -> Unit = {}
 ) {
+    // His own switch: off means no sleeves anywhere, including the row artwork.
+    val showAlbumArt by viewModel.showAlbumArt.collectAsState()
+
     val tracks by viewModel.tracks.collectAsState()
     val visibleTracks by viewModel.visibleTracks.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -459,6 +462,7 @@ fun LibraryScreen(
                             items(visibleTracks, key = { it.id.toString() }) { track ->
                                 TrackRow(
                                     track = track,
+                                    showArtwork = showAlbumArt,
                                     isPlaying = track.id == playingTrackId,
                                     unavailable = track.id in unavailableIds,
                                     selected = track.id in selectedIds,
@@ -625,6 +629,7 @@ private fun LibraryHeader(
 @Composable
 private fun TrackRow(
     track: Track,
+    showArtwork: Boolean,
     isPlaying: Boolean,
     unavailable: Boolean,
     selected: Boolean,
@@ -675,6 +680,8 @@ private fun TrackRow(
         // The same cover fade Now Playing has, carried into the list: a cover arriving, or one
         // track giving way to the next, changes over rather than snapping. Keyed on the cover
         // itself, so nothing fades when the row is merely re-read.
+        // Off, the row keeps its shape and its spacing and simply drops the sleeve.
+        if (showArtwork) {
         Crossfade(
             targetState = track.albumArtUri,
             animationSpec = tween(artworkMs),
@@ -719,6 +726,7 @@ private fun TrackRow(
                     }
                 }
             }
+        }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
