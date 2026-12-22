@@ -71,7 +71,11 @@ jobs:
           path: build.log
 
       - name: Run unit tests
-        run: gradle --no-daemon --stacktrace testDebugUnitTest
+        # Tee'd for the same reason as the build: a test compile error names the file and the line,
+        # and without the file that line is only visible by scrolling the log viewer.
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee test.log
 
       # The captures are for review, not publication. The repo is public while CI runs on it, and
       # a release asset would be a standing public gallery of an unreleased app: so they go into
@@ -92,6 +96,10 @@ jobs:
         if: failure()
         run: |
           {
+            echo "## Compile errors in the tests"
+            echo '```'
+            grep -n "^e: \|error: " test.log | head -30 || true
+            echo '```'
             echo "## Failing unit tests"
             for f in app/build/test-results/testDebugUnitTest/*.xml; do
               [ -e "$f" ] || continue
