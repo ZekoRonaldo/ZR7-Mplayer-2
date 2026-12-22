@@ -104,8 +104,18 @@ class ScreenCaptureTest {
         override val queue = MutableStateFlow<List<Track>>(emptyList())
         override val queueIndex = MutableStateFlow(-1)
         override val speed = MutableStateFlow(1f)
-        override fun loadTrack(track: Track, autoPlay: Boolean) = Unit
-        override fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean) = Unit
+        override fun loadTrack(track: Track, autoPlay: Boolean) {
+            // The fake reports a real queue so the Queue screen has rows to draw: six entries, the
+            // first one playing, which is what his board shows.
+            queue.value = listOf(track)
+            queueIndex.value = 0
+            playbackState.value = PlaybackState.Playing(track)
+        }
+        override fun loadQueue(tracks: List<Track>, startIndex: Int, autoPlay: Boolean) {
+            queue.value = tracks
+            queueIndex.value = startIndex
+            tracks.getOrNull(startIndex)?.let { playbackState.value = PlaybackState.Playing(it) }
+        }
         override fun play() = Unit
         override fun pause() = Unit
         override fun seekTo(positionMs: Long) = Unit
@@ -666,6 +676,11 @@ class ScreenCaptureTest {
     fun queueScreenAsItLooksToday() {
         val seed = seeded(RuntimeEnvironment.getApplication())
         try {
+            // A queue of the six seeded tracks, first one playing, so the screen has rows.
+            val library = seed.viewModel.tracks.value
+            runBlocking {
+                seed.viewModel.playTrack(library.firstOrNull() ?: seed.track, library)
+            }
             compose.mainClock.autoAdvance = false
             compose.setContent {
                 AudioPlayerTheme(darkTheme = true) {
