@@ -40,6 +40,9 @@ class MainViewModelTest {
             val scanner = mock<MediaStoreScanner>()
             val playlists = mock<PlaylistRepository>()
             whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
+            // The view model also reads song counts now, and a Mockito mock answers a flow with
+            // null unless it is told what to answer.
+            whenever(playlists.getTrackCounts()).thenReturn(flowOf(emptyMap()))
             // The view model reads the chosen folders through the application context, so the
             // test needs a context object even though this path never touches it.
             val context = mock<Context>()
@@ -61,6 +64,9 @@ class MainViewModelTest {
             val scanner = mock<MediaStoreScanner>()
             val playlists = mock<PlaylistRepository>()
             whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
+            // The view model also reads song counts now, and a Mockito mock answers a flow with
+            // null unless it is told what to answer.
+            whenever(playlists.getTrackCounts()).thenReturn(flowOf(emptyMap()))
             // The view model reads the chosen folders through the application context, so the
             // test needs a context object even though this path never touches it.
             val context = mock<Context>()
