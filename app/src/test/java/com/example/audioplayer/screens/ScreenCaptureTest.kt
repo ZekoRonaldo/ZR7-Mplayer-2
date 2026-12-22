@@ -334,13 +334,11 @@ class ScreenCaptureTest {
                 AudioPlayerTheme(darkTheme = true) {
                     AuroraBackdrop {
                         // The equalizer in the app's shell, with the bar the app shows under it.
-                        Column(Modifier.fillMaxSize()) {
-                            // preview = true draws the faders in their active colours: the
-                            // harness has no audio effects, and the picture should show the
-                            // design, not the harness's missing hardware.
-                            Box(Modifier.weight(1f)) { EqualizerScreen(preview = true) }
-                            GlassBottomBar(currentRoute = "equalizer", onNavigate = {})
-                        }
+                        // A pushed screen: no bottom bar, its own back arrow, the way the app
+                        // opens it. preview = true draws the faders in their active colours,
+                        // because the harness has no audio effects and the picture should show
+                        // the design rather than the harness's missing hardware.
+                        EqualizerScreen(onBack = {}, preview = true)
                     }
                 }
             }
