@@ -1,6 +1,13 @@
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -28,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -49,7 +57,12 @@ import java.util.Locale
  * showing a switch that claims to be doing something.
  */
 @Composable
-fun EqualizerScreen() {
+fun EqualizerScreen(
+    // The capture harness renders the screen on a device with no audio effects, where every
+    // control draws disabled. A preview draws the active look instead, so the picture shows the
+    // design rather than the harness. The app never passes it.
+    preview: Boolean = false
+) {
     val context = LocalContext.current
     val effects = AudioEffectController.getInstance(context)
     val supported by effects.supported.collectAsState()
@@ -62,6 +75,7 @@ fun EqualizerScreen() {
     val preamp by effects.preamp.collectAsState()
     val outputRoute by effects.route.collectAsState()
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -100,12 +114,109 @@ fun EqualizerScreen() {
             )
         }
 
+        Spacer(Modifier.height(14.dp))
+        // The preset is the name of the curve, so it reads as one field under the title, the way
+        // the board has it: the current name on the left, the chevron on the right.
+        val presetNames = EqualizerPreset.BUILT_IN.map { it.name } + "Custom"
+        val selectedPreset = if (presetIndex in EqualizerPreset.BUILT_IN.indices) {
+            presetIndex
+        } else {
+            EqualizerPreset.BUILT_IN.size
+        }
+        var presetMenuOpen by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xB3FFFFFF))
+                    .clickable(enabled = supported) { presetMenuOpen = true }
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    presetNames.getOrElse(selectedPreset) { "Custom" },
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Zr7Icon(
+                    Zr7Icons.KeyboardArrowDown,
+                    contentDescription = "Choose a preset",
+                    tint = ZR7Theme.tokens.textMuted
+                )
+            }
+            DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
+                presetNames.forEachIndexed { index, name ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        onClick = {
+                            presetMenuOpen = false
+                            if (index in EqualizerPreset.BUILT_IN.indices) {
+                                effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
+        // The bands first, the way the board leads: the faders are the screen.
         AuroraGlassCard(Modifier.fillMaxWidth()) {
-            Column {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                bandLevels.forEachIndexed { index, level ->
+                    BandFader(
+                        level = level,
+                        label = formatFrequency(bandCentres.getOrElse(index) { index }),
+                        enabled = supported && enabled,
+                        active = preview || (supported && enabled),
+                        onChange = { effects.setBandLevel(index, it) }
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        AuroraSectionHeader("Presets")
+        Spacer(Modifier.height(8.dp))
+        // Big pills across the row, his size: a preset is a thing you hit with a thumb, not a
+        // filter chip.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            presetNames.forEachIndexed { index, name ->
+                val chosen = index == selectedPreset
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xB3FFFFFF))
+                        .clickable(enabled = supported && index in EqualizerPreset.BUILT_IN.indices) {
+                            effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
+                        }
+                        .padding(horizontal = 22.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        name,
+                        style = ZR7Theme.type.rowTitle,
+                        color = if (chosen) Color.White else ZR7Theme.tokens.textPrimary
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        // The curve is a read-out, not a control, so it sits under the bands and only appears when
+        // there is a curve to read.
+        if (bandLevels.any { it != 0 } || (enabled && supported)) {
+            AuroraGlassCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(
-                        Modifier.height(150.dp).padding(end = 8.dp),
+                        Modifier.height(120.dp).padding(end = 8.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         ScaleLabel("+15")
@@ -114,14 +225,14 @@ fun EqualizerScreen() {
                     }
                     EqualizerCurve(
                         levels = bandLevels,
-                        enabled = enabled && supported,
+                        enabled = preview || (enabled && supported),
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
+            Spacer(Modifier.height(12.dp))
         }
 
-        Spacer(Modifier.height(12.dp))
         AuroraGlassCard(Modifier.fillMaxWidth()) {
             Column {
                 Row(
@@ -151,51 +262,6 @@ fun EqualizerScreen() {
                     style = MaterialTheme.typography.bodySmall,
                     color = ZR7Theme.tokens.textMuted
                 )
-            }
-        }
-
-        Spacer(Modifier.height(20.dp))
-        AuroraSectionHeader("Presets")
-        Spacer(Modifier.height(8.dp))
-        // Built-in presets first, then the state the bands fall into once a slider is moved. That
-        // last one is a label, not a preset: tapping it applies nothing.
-        val presetNames = EqualizerPreset.BUILT_IN.map { it.name } + "Custom"
-        val selectedPreset = if (presetIndex in EqualizerPreset.BUILT_IN.indices) {
-            presetIndex
-        } else {
-            EqualizerPreset.BUILT_IN.size
-        }
-        AuroraPresetSelector(
-            presets = presetNames,
-            selected = selectedPreset,
-            onSelect = { index ->
-                if (index in EqualizerPreset.BUILT_IN.indices) {
-                    effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
-                }
-            },
-            enabled = supported
-        )
-
-        Spacer(Modifier.height(18.dp))
-        AuroraSectionHeader("Bands")
-        Spacer(Modifier.height(6.dp))
-        // The bands are drawn the way the board draws them: a row of faders standing up, one per
-        // band, each with its frequency underneath. A stack of horizontal sliders reads as a form,
-        // not as an equaliser.
-        AuroraGlassCard(Modifier.fillMaxWidth()) {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                bandLevels.forEachIndexed { index, level ->
-                    BandFader(
-                        level = level,
-                        label = formatFrequency(bandCentres.getOrElse(index) { index }),
-                        enabled = supported && enabled,
-                        onChange = { effects.setBandLevel(index, it) }
-                    )
-                }
             }
         }
 
@@ -237,6 +303,16 @@ fun EqualizerScreen() {
                 )
             }
         }
+    }
+    // The same fade the list screens carry: the last card ends in the page's light instead of
+    // being cut by the bar.
+    Box(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp).background(
+            Brush.verticalGradient(
+                listOf(Color(0x00F8F6FE), Color(0xE6F8F6FE), Color(0xFFF8F6FE))
+            )
+        )
+    )
     }
 }
 
@@ -311,12 +387,13 @@ private fun BandFader(
     level: Int,
     label: String,
     enabled: Boolean,
+    active: Boolean = false,
     onChange: (Int) -> Unit
 ) {
     val range = 1500f
     val fraction = ((level.toFloat() + range) / (range * 2f)).coerceIn(0f, 1f)
-    val trackColour = if (enabled) Color(0x332A3260) else Color(0x1A2A3260)
-    val fillColour = if (enabled) ZR7Theme.tokens.accent else Color(0x332A3260)
+    val trackColour = if (active) Color(0x332A3260) else Color(0x1A2A3260)
+    val fillColour = if (active) ZR7Theme.tokens.accent else Color(0x332A3260)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
