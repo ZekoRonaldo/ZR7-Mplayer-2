@@ -104,6 +104,9 @@ fun AppNavGraph() {
             // so the bar goes with the screens it belongs to and not with this one.
             if (currentRoute?.destination?.route == Screens.Equalizer) return@Scaffold
             if (currentRoute?.destination?.route == Screens.AudioEffects) return@Scaffold
+            // Settings opens from More as a pushed page with its own back arrow, the way his board
+            // shows it, so the bar stays with the tab it was opened from.
+            if (currentRoute?.destination?.route == Screens.Settings) return@Scaffold
             // A settings page is pushed from the hub, so the bar stays with the hub.
             if (currentRoute?.destination?.route?.startsWith(Screens.SettingsPageRoute) == true) {
                 return@Scaffold
