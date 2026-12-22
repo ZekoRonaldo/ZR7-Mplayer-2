@@ -49,6 +49,7 @@ fun MoreScreen(onNavigate: (String) -> Unit) {
             Column {
                 MoreRow("Playlists", "Your saved and smart lists", Screens.Playlists, onNavigate)
                 MoreRow("Equalizer", "Curve, presets, bass boost", Screens.Equalizer, onNavigate)
+                MoreRow("Audio effects", "Surround, bass, room", Screens.AudioEffects, onNavigate)
                 MoreRow("Sleep timer", "Stop playing after a set time", Screens.SleepTimer, onNavigate)
                 MoreRow("History", "What has been played", Screens.History, onNavigate)
             }
