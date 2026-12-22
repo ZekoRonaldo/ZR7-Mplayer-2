@@ -42,7 +42,11 @@ jobs:
           echo "build-tools:"; ls "$ANDROID_HOME/build-tools" || true
 
       - name: Build debug APK
-        run: gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
+        # pipefail matters: without it the step's exit code is tee's, which is always 0, so a
+        # compile error passed this step and only showed up later as a failing test run.
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
 
       # Kotlin's errors scroll past in the log viewer. Put the tail of the build on the summary.
       - name: Summarise build errors
