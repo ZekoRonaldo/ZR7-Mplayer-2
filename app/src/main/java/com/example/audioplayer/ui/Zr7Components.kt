@@ -442,6 +442,15 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.70f),
             bodyBottom = Color(0xFF9E9AD8).copy(alpha = 0.55f)
         )
+        // A warm glow along the horizon, the way his sky lights the land from behind.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color(0x00FFE6C8), Color(0x99FFD9B0), Color(0x00FFD9B0)),
+                startY = h * 0.44f,
+                endY = h * 0.72f
+            )
+        )
+
         // The ridge: a defined mountain line with a lit edge along its crest.
         val ridge = Path().apply {
             moveTo(0f, h * 0.70f)
@@ -456,7 +465,7 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             lineTo(0f, h)
             close()
         }
-        drawPath(ridge, Color(0xFF4A4880).copy(alpha = 0.42f))
+        drawPath(ridge, Color(0xFF3B3A72).copy(alpha = 0.55f))
         drawPath(
             ridge,
             color = Color(0xCCFFFFFF).copy(alpha = 0.30f),
