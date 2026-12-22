@@ -105,6 +105,7 @@ fun NowPlayingScreen(
     track: Track? = null,
     onOpenQueue: () -> Unit = {},
     onOpenAudioInfo: () -> Unit = {},
+    onOpenLyrics: () -> Unit = {},
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -453,7 +454,8 @@ fun NowPlayingScreen(
                     positionMs = positionMs,
                     isLoading = isLyricsLoading,
                     source = lyricsSource,
-                    isSynced = isLyricsSynced
+                    isSynced = isLyricsSynced,
+                    onOpenFull = onOpenLyrics
                 )
 
 
@@ -717,7 +719,8 @@ private fun LyricsSection(
     positionMs: Long,
     isLoading: Boolean,
     source: String?,
-    isSynced: Boolean
+    isSynced: Boolean,
+    onOpenFull: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -731,6 +734,11 @@ private fun LyricsSection(
                     style = MaterialTheme.typography.labelSmall,
                     color = ZR7Theme.tokens.washEndColor
                 )
+            }
+            // The full screen reads the same repository, so this only opens it; it never fetches
+            // anything the panel has not already fetched.
+            TextButton(onClick = onOpenFull) {
+                Text("Full screen", style = MaterialTheme.typography.labelSmall)
             }
         }
         Spacer(Modifier.height(6.dp))
