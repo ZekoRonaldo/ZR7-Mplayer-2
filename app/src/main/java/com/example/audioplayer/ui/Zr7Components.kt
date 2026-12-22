@@ -328,3 +328,85 @@ fun Zr7Dot(color: Color, modifier: Modifier = Modifier, size: androidx.compose.u
         drawCircle(color, radius = this.size.minDimension / 2f, center = Offset(this.size.width / 2f, this.size.height / 2f))
     }
 }
+
+/**
+ * The home sky: drawn here, from his own palette, rather than sourced from anywhere.
+ *
+ * A dusk sky in the mockup's colours - a pale blue glow on the right, a pink one on the left, soft
+ * cloud bands, and two low hills at the horizon - painted as gradients so it scales cleanly at any
+ * width and is tinted from the token file. It sits under the greeting, so it stays quiet: every
+ * colour is either a token or that token at low alpha.
+ */
+@Composable
+fun Zr7SkyArt(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+
+        // The page wash, then the two glows the mockup has in its sky.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(
+                    Zr7Tokens.backgroundTop,
+                    Color(0xFFDCD9F6),
+                    Zr7Tokens.backgroundBottom
+                )
+            )
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFF9FC4FF).copy(alpha = 0.55f), Color(0x009FC4FF)),
+                center = Offset(w * 0.82f, h * 0.18f),
+                radius = w * 0.55f
+            ),
+            radius = w * 0.55f,
+            center = Offset(w * 0.82f, h * 0.18f)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFF6B8D8).copy(alpha = 0.45f), Color(0x00F6B8D8)),
+                center = Offset(w * 0.16f, h * 0.42f),
+                radius = w * 0.45f
+            ),
+            radius = w * 0.45f,
+            center = Offset(w * 0.16f, h * 0.42f)
+        )
+
+        // Cloud bands: wide, soft, low-contrast, so text on top stays readable.
+        repeat(3) { index ->
+            val y = h * (0.30f + index * 0.13f)
+            val rx = w * (0.55f + index * 0.12f)
+            val ry = h * 0.055f
+            drawOval(
+                brush = Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = 0.32f - index * 0.06f), Color(0x00FFFFFF)),
+                    center = Offset(w * (0.35f + index * 0.2f), y),
+                    radius = rx
+                ),
+                topLeft = Offset(w * (0.35f + index * 0.2f) - rx, y - ry),
+                size = androidx.compose.ui.geometry.Size(rx * 2f, ry * 2f)
+            )
+        }
+
+        // The horizon: two hills, the far one lighter, both in the palette's own violet.
+        val far = Path().apply {
+            moveTo(0f, h * 0.80f)
+            cubicTo(w * 0.22f, h * 0.66f, w * 0.42f, h * 0.86f, w * 0.62f, h * 0.76f)
+            cubicTo(w * 0.78f, h * 0.68f, w * 0.90f, h * 0.80f, w, h * 0.74f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(far, Color(0xFF8E86D6).copy(alpha = 0.38f))
+
+        val near = Path().apply {
+            moveTo(0f, h * 0.92f)
+            cubicTo(w * 0.28f, h * 0.80f, w * 0.52f, h * 0.98f, w * 0.74f, h * 0.88f)
+            cubicTo(w * 0.86f, h * 0.83f, w * 0.94f, h * 0.90f, w, h * 0.87f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(near, Color(0xFF5F5C9E).copy(alpha = 0.30f))
+    }
+}
