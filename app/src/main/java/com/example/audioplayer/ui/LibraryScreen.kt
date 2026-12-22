@@ -150,6 +150,9 @@ fun LibraryScreen(
 
     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Box(Modifier.fillMaxSize()) {
+            // The sky behind the top of the page: drawn in the app from his own palette, never a
+            // sourced photograph, and kept low-contrast so the greeting stays readable on it.
+            Zr7SkyArt(Modifier.fillMaxWidth().height(240.dp).align(Alignment.TopCenter))
             Column(Modifier.fillMaxSize()) {
                 // The board's home top: the greeting is type on the page, then the library as one
                 // card, then the four ways into it. Nothing here is a white box on a purple page.
