@@ -52,6 +52,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.BuildConfig
 import com.example.audioplayer.data.SettingsDataStore
@@ -727,12 +728,15 @@ fun SettingsScreen(
         }
 
         SettingsCard(shown = page == SettingsPage.About) {
-            // The board's About: the app's own mark, its name, one line about it, and the facts.
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The board's About is centred on the page, with the mark at its own size.
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Box(
                     Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(AuroraRadius.chip))
+                        .size(76.dp)
+                        .clip(RoundedCornerShape(AuroraRadius.tile))
                         .background(ZR7Theme.tokens.accent),
                     contentAlignment = Alignment.Center
                 ) {
@@ -743,32 +747,32 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxSize(0.5f)
                     )
                 }
-                Column(Modifier.padding(start = 14.dp)) {
-                    Text(
-                        "ZR7",
-                        style = ZR7Theme.type.headline,
-                        color = ZR7Theme.tokens.textPrimary
-                    )
-                    Text(
-                        "A music player for the files you already own.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZR7Theme.tokens.textMuted
-                    )
-                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "ZR7",
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary
+                )
+                Text(
+                    "Version 1.0.0",
+                    style = ZR7Theme.type.rowSubtitle,
+                    color = ZR7Theme.tokens.textMuted
+                )
+                Text(
+                    "A music player for the files you already own.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ZR7Theme.tokens.textPrimary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+                // The build stamp: which commit and when, so a phone report can name the build it ran.
+                Text(
+                    "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
             }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                "Version 1.0.0",
-                style = ZR7Theme.type.rowTitle,
-                color = ZR7Theme.tokens.textPrimary
-            )
-            // The build stamp: which commit and when, so a phone report can name the build it ran.
-            Text(
-                "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted,
-                modifier = Modifier.padding(top = 2.dp)
-            )
             Spacer(Modifier.height(14.dp))
             // Self-check is a real screen, so it stays as a row rather than a button: it is one
             // fact about this build, like the version above it.
