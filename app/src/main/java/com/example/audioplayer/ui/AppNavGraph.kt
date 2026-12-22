@@ -98,6 +98,9 @@ fun AppNavGraph() {
         bottomBar = {
             // The opening screen carries no navigation: it is the app arriving, not a place in it.
             if (currentRoute?.destination?.route == Screens.Splash) return@Scaffold
+            // The equalizer is a pushed screen with its own back arrow, the way the board shows it,
+            // so the bar goes with the screens it belongs to and not with this one.
+            if (currentRoute?.destination?.route == Screens.Equalizer) return@Scaffold
             Column {
                 // The list runs under this edge, and a row cut off by a hard line reads as a
                 // broken tile. A short fade into the page's own light ends the scroll instead.
@@ -200,7 +203,7 @@ fun AppNavGraph() {
             composable(Screens.More) {
                 MoreScreen(onNavigate = { navController.navigateTo(it) })
             }
-            composable(Screens.Equalizer) { EqualizerScreen() }
+            composable(Screens.Equalizer) { EqualizerScreen(onBack = { navController.popBackStack() }) }
             composable(Screens.Settings) {
                 SettingsScreen(
                     viewModel = viewModel,
