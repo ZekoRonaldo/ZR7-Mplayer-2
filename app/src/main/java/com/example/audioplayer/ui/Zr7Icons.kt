@@ -391,6 +391,11 @@ object Zr7Icons {
     val KeyboardArrowRight: ImageVector = vector("chevron_right") {
         stroked { moveTo(9.4f, 6.4f); lineTo(15f, 12f); lineTo(9.4f, 17.6f) }
     }
+
+    /** The way back on a pushed screen. */
+    val KeyboardArrowLeft: ImageVector = vector("chevron_left") {
+        stroked { moveTo(14.6f, 6.4f); lineTo(9f, 12f); lineTo(14.6f, 17.6f) }
+    }
 }
 
 /**
