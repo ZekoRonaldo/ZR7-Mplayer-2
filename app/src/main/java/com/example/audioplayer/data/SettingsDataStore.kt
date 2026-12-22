@@ -35,6 +35,7 @@ object SettingsDataStore {
 
     /** Which design language the app wears. Defaults to the first theme. */
     private val THEME_ID = stringPreferencesKey("theme_id")
+    private val SHOW_ALBUM_ART = booleanPreferencesKey("show_album_art")
 
     fun getThemeModeFlow(context: Context): Flow<Boolean> =
         context.audioPlayerDataStore.data.map { it[THEME_MODE] ?: false }
@@ -72,6 +73,19 @@ object SettingsDataStore {
 
     suspend fun saveEqPresetIndex(context: Context, index: Int) {
         context.audioPlayerDataStore.edit { it[EQ_PRESET_INDEX] = index }
+    }
+
+    /**
+     * Whether the app draws album art.
+     *
+     * Defaults to true: a library that suddenly loses its sleeves after an update would look
+     * broken, so "off" only ever comes from him turning it off.
+     */
+    fun getShowAlbumArtFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[SHOW_ALBUM_ART] ?: true }
+
+    suspend fun saveShowAlbumArt(context: Context, show: Boolean) {
+        context.audioPlayerDataStore.edit { it[SHOW_ALBUM_ART] = show }
     }
 
     fun getThemeIdFlow(context: Context): Flow<String> =
@@ -184,4 +198,3 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[LAST_POSITION] = positionMs }
     }
 }
-
