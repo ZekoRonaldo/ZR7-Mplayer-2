@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,9 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +47,7 @@ import coil.compose.rememberAsyncImagePainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.domain.LibrarySearch
@@ -60,6 +65,10 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val showAlbumArt by viewModel.showAlbumArt.collectAsState()
     var filter by remember { mutableStateOf("") }
     var confirmClear by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    var searchOpen by remember { mutableStateOf(false) }
+    var showSave by remember { mutableStateOf(false) }
+    var saveName by remember { mutableStateOf("") }
 
     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
@@ -80,10 +89,32 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     color = ZR7Theme.tokens.textPrimary,
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
-                if (queue.isNotEmpty()) {
-                    // Clear is real: it empties the queue, and it asks first because there is no
-                    // undo for a queue he lined up by hand.
-                    TextButton(onClick = { confirmClear = true }) { Text("Clear") }
+                // His top bar carries a three-dot; the queue's search lives in it, so the page
+                // opens on his two buttons and the list.
+                Box {
+                    AuroraIconButton(
+                        icon = Zr7Icons.MoreVert,
+                        contentDescription = "Queue actions",
+                        onClick = { menuOpen = true },
+                        size = 40.dp,
+                        fill = Color.Transparent
+                    )
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (searchOpen) "Hide the search" else "Search the queue") },
+                            onClick = { menuOpen = false; searchOpen = !searchOpen }
+                        )
+                    }
+                }
+            }
+            if (queue.isNotEmpty()) {
+                // His two pills: Clear, and Save, which writes the queue out as a playlist.
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    QueuePill("Clear", Zr7Icons.Delete) { confirmClear = true }
+                    QueuePill("Save", Zr7Icons.PlaylistPlay) { showSave = true }
                 }
             }
             if (queue.isEmpty()) {
@@ -96,43 +127,45 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             } else {
                 // The queue is the order he built, so a search here only narrows what is shown:
                 // moving a row still moves it in the real queue, at its real position.
-                // The same glass field as Search and Playlists.
-                val fieldShape = RoundedCornerShape(AuroraRadius.chip)
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(fieldShape)
-                        .background(Color(0x66FFFFFF))
-                        .border(1.dp, Color(0xCCFFFFFF), fieldShape)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Zr7Icon(
-                        Zr7Icons.Search,
-                        contentDescription = null,
-                        tint = ZR7Theme.tokens.textMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    BasicTextField(
-                        value = filter,
-                        onValueChange = { filter = it },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = ZR7Theme.tokens.textPrimary
-                        ),
-                        cursorBrush = SolidColor(ZR7Theme.tokens.accent),
-                        modifier = Modifier.weight(1f),
-                        decorationBox = { inner ->
-                            if (filter.isEmpty()) {
-                                Text(
-                                    "Search the queue",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = ZR7Theme.tokens.textMuted
-                                )
+                // The same glass field as Search and Playlists, behind the three-dot until asked.
+                if (searchOpen) {
+                    val fieldShape = RoundedCornerShape(AuroraRadius.chip)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clip(fieldShape)
+                            .background(Color(0x66FFFFFF))
+                            .border(1.dp, Color(0xCCFFFFFF), fieldShape)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Zr7Icon(
+                            Zr7Icons.Search,
+                            contentDescription = null,
+                            tint = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        BasicTextField(
+                            value = filter,
+                            onValueChange = { filter = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = ZR7Theme.tokens.textPrimary
+                            ),
+                            cursorBrush = SolidColor(ZR7Theme.tokens.accent),
+                            modifier = Modifier.weight(1f),
+                            decorationBox = { inner ->
+                                if (filter.isEmpty()) {
+                                    Text(
+                                        "Search the queue",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = ZR7Theme.tokens.textMuted
+                                    )
+                                }
+                                inner()
                             }
-                            inner()
-                        }
-                    )
+                        )
+                    }
                 }
                 val shown = queue.withIndex().filter { LibrarySearch.matches(it.value, filter) }
                 if (shown.isEmpty()) {
@@ -257,6 +290,41 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     }
                 }
             }
+            // Save writes the queue out as a playlist: a real list he can open again tomorrow.
+            if (showSave) {
+                AlertDialog(
+                    onDismissRequest = { showSave = false },
+                    title = { Text("Save the queue") },
+                    text = {
+                        Column {
+                            Text(
+                                if (queue.size == 1) "One song becomes a playlist."
+                                else "${queue.size} songs become a playlist."
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = saveName,
+                                onValueChange = { saveName = it },
+                                label = { Text("Playlist name") },
+                                singleLine = true
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = saveName.isNotBlank() && queue.isNotEmpty(),
+                            onClick = {
+                                viewModel.createPlaylistAndAddAll(saveName.trim(), queue.toList())
+                                saveName = ""
+                                showSave = false
+                            }
+                        ) { Text("Save") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSave = false }) { Text("Cancel") }
+                    }
+                )
+            }
             if (confirmClear) {
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { confirmClear = false },
@@ -290,5 +358,24 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
+    }
+}
+
+/** One of his two pills: a rounded button with a mark and a word. */
+@Composable
+private fun QueuePill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(AuroraRadius.chip))
+            .background(Color(0x8CFFFFFF))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Zr7Icon(icon, contentDescription = null, tint = ZR7Theme.tokens.textPrimary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
     }
 }
