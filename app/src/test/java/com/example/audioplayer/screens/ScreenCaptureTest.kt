@@ -636,10 +636,8 @@ class ScreenCaptureTest {
             compose.setContent {
                 AudioPlayerTheme(darkTheme = true) {
                     AuroraBackdrop {
-                        Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f)) { SleepTimerScreen() }
-                            GlassBottomBar(currentRoute = "sleep_timer", onNavigate = {})
-                        }
+                        // Sleep Timer is a pushed screen now, so the capture has no bottom bar.
+                        Box(Modifier.fillMaxSize()) { SleepTimerScreen() }
                     }
                 }
             }
