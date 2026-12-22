@@ -493,8 +493,11 @@ class ScreenCaptureTest {
                 AudioPlayerTheme(darkTheme = true) {
                     AuroraBackdrop {
                         Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.weight(1f)) { SettingsScreen(seed.viewModel) }
-                            GlassBottomBar(currentRoute = "settings", onNavigate = {})
+                            // Settings is pushed from More with its own back arrow and no bar, so
+                            // the capture shows what the app shows.
+                            Box(Modifier.weight(1f)) {
+                                SettingsScreen(seed.viewModel, onBack = {})
+                            }
                         }
                     }
                 }
