@@ -315,15 +315,13 @@ private fun PlaylistCard(
                 contentDescription = "Playlist cover",
                 seed = name
             )
-            // The emoji he picked, drawn from the phone's own font on a light tile.
+            // The emoji he picked, drawn from the phone's own font. Bare, not on a tile: his board
+            // lets the character sit on the card, and a pale square behind it made it read boxed.
             emoji.isNotBlank() -> Box(
-                Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(AuroraRadius.tile))
-                    .background(Color(0x66FFFFFF)),
+                Modifier.size(56.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(emoji, fontSize = 30.sp, textAlign = TextAlign.Center)
+                Text(emoji, fontSize = 32.sp, textAlign = TextAlign.Center)
             }
             // A playlist made before there were icons: the app's own coloured tile.
             else -> Box(
