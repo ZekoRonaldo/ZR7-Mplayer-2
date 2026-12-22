@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -178,7 +179,7 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
                     ) {
                         listOf(
                             "Hall" to PresetReverb.PRESET_LARGEHALL.toInt(),
-                            "Room" to PresetReverb.PRESET_ROOM.toInt(),
+                            "Room" to PresetReverb.PRESET_MEDIUMROOM.toInt(),
                             "Plate" to PresetReverb.PRESET_PLATE.toInt()
                         ).forEach { (name, preset) ->
                             val chosen = reverbPreset == preset
