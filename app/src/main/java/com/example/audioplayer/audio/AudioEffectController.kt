@@ -49,7 +49,7 @@ class AudioEffectController private constructor(private val context: Context) {
     /** True when this device gave us a working equaliser. */
     val supported: StateFlow<Boolean> = _supported.asStateFlow()
 
-    private val _enabled = MutableStateFlow(false)
+    private val _enabled = MutableStateFlow(true)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     private val _bandLevels = MutableStateFlow(IntArray(5) { 0 })
@@ -63,19 +63,19 @@ class AudioEffectController private constructor(private val context: Context) {
     /** The preamp in milliBels: the whole curve shifted, before the effect clamps it. */
     val preamp: StateFlow<Int> = _preamp.asStateFlow()
 
-    private val _bassBoostEnabled = MutableStateFlow(false)
+    private val _bassBoostEnabled = MutableStateFlow(true)
     val bassBoostEnabled: StateFlow<Boolean> = _bassBoostEnabled.asStateFlow()
 
-    private val _bassBoostStrength = MutableStateFlow(500)
+    private val _bassBoostStrength = MutableStateFlow(600)
     val bassBoostStrength: StateFlow<Int> = _bassBoostStrength.asStateFlow()
 
-    private val _virtualizerEnabled = MutableStateFlow(false)
+    private val _virtualizerEnabled = MutableStateFlow(true)
     val virtualizerEnabled: StateFlow<Boolean> = _virtualizerEnabled.asStateFlow()
 
-    private val _loudnessEnabled = MutableStateFlow(false)
+    private val _loudnessEnabled = MutableStateFlow(true)
     val loudnessEnabled: StateFlow<Boolean> = _loudnessEnabled.asStateFlow()
 
-    private val _loudnessGain = MutableStateFlow(0)
+    private val _loudnessGain = MutableStateFlow(600)
     val loudnessGain: StateFlow<Int> = _loudnessGain.asStateFlow()
 
     /** True when this device actually created a loudness enhancer for the current output. */
