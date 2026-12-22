@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.AudioEffectController
+import com.example.audioplayer.audio.ChannelBalance
 
 /**
  * The effects that are not the curve: the ones that change the space the music sits in.
@@ -47,6 +48,10 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
     val bassBoostEnabled by effects.bassBoostEnabled.collectAsState()
     val bassBoostStrength by effects.bassBoostStrength.collectAsState()
     var reverbOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val loudnessEnabled by effects.loudnessEnabled.collectAsState()
+    val loudnessGain by effects.loudnessGain.collectAsState()
+    val loudnessAvailable by effects.loudnessAvailable.collectAsState()
+    var balance by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ChannelBalance.position) }
     var reverbPreset by androidx.compose.runtime.remember {
         androidx.compose.runtime.mutableStateOf(PresetReverb.PRESET_LARGEHALL.toInt())
     }
@@ -75,7 +80,7 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
             )
         }
         Text(
-            "How the music sits in the room, on this output. Each output keeps its own.",
+            "Surround, loudness and balance for this output.",
             style = MaterialTheme.typography.bodySmall,
             color = ZR7Theme.tokens.textMuted,
             modifier = Modifier.padding(top = 2.dp)
@@ -207,14 +212,86 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        // Said plainly rather than offered as dead controls: this build has no loudness enhancer
-        // and no left/right balance in its effects chain.
-        Text(
-            "Loudness and left/right balance are not in this device's effects chain, so they are " +
-                "not offered here.",
-            style = MaterialTheme.typography.bodySmall,
-            color = ZR7Theme.tokens.textMuted
-        )
+        Spacer(Modifier.height(12.dp))
+        // Loudness: the platform's own enhancer, so it is offered wherever the device has one.
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Loudness Enhancer",
+                            style = ZR7Theme.type.rowTitle,
+                            color = ZR7Theme.tokens.textPrimary
+                        )
+                        Text(
+                            "Lifts the quiet parts without turning the loud ones up. " +
+                                "Gain ${loudnessGain / 100f} dB",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    AuroraSwitch(
+                        checked = loudnessEnabled,
+                        onCheckedChange = { effects.setLoudness(it, loudnessGain) },
+                        enabled = loudnessAvailable && enabled
+                    )
+                }
+                AuroraSlider(
+                    value = loudnessGain.toFloat(),
+                    onValueChange = { effects.setLoudness(loudnessEnabled, it.toInt()) },
+                    valueRange = 0f..1500f,
+                    enabled = loudnessAvailable && enabled && loudnessEnabled
+                )
+                if (!loudnessAvailable) {
+                    Text(
+                        "This output has no loudness enhancer, so the control stays off.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        // Balance is not an effect: the two channels are weighted against each other on the way
+        // out, which works on every device.
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Volume Balance",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        when {
+                            balance < -0.02f -> "L ${((1f + balance) * 100).toInt()}%"
+                            balance > 0.02f -> "R ${((1f - balance) * 100).toInt()}%"
+                            else -> "Centred"
+                        },
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+                AuroraSlider(
+                    value = balance,
+                    onValueChange = {
+                        balance = it
+                        ChannelBalance.set(it)
+                    },
+                    valueRange = -1f..1f,
+                    enabled = true
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("L", style = MaterialTheme.typography.labelSmall, color = ZR7Theme.tokens.textMuted)
+                    Text("R", style = MaterialTheme.typography.labelSmall, color = ZR7Theme.tokens.textMuted)
+                }
+            }
+        }
     }
 }
