@@ -218,12 +218,23 @@ fun AuroraSectionHeader(
             modifier = Modifier.weight(1f)
         )
         if (action != null && onAction != null) {
-            Text(
-                action,
-                style = MaterialTheme.typography.labelMedium,
-                color = ZR7Theme.tokens.accent,
-                modifier = Modifier.clickable(onClick = onAction)
-            )
+            // The mockup's See All carries a chevron: it is a way in, not a label.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAction)
+            ) {
+                Text(
+                    action,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ZR7Theme.tokens.accent
+                )
+                Zr7Icon(
+                    Zr7Icons.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ZR7Theme.tokens.accent,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
         }
     }
 }
