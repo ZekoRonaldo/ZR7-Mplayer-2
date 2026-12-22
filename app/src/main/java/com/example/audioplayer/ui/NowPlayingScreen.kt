@@ -219,6 +219,9 @@ fun NowPlayingScreen(
         // His top bar carries the track's own actions on the right, so the face of the screen
         // stays the picture, the title and the controls.
         var showActions by remember { mutableStateOf(false) }
+        // The lyrics and the visualiser are real parts of the app, but the board keeps them off
+        // the face of the screen: the picture, the title and the transport are what plays.
+        var showExtras by remember { mutableStateOf(false) }
         Box(Modifier.align(Alignment.TopEnd).zIndex(1f).padding(end = 10.dp, top = 14.dp)) {
             AuroraIconButton(
                 icon = Zr7Icons.MoreVert,
@@ -258,6 +261,10 @@ fun NowPlayingScreen(
                     },
                     onClick = { showActions = false; showSpeedPicker = true }
                 )
+                DropdownMenuItem(
+                    text = { Text(if (showExtras) "Hide lyrics and visualiser" else "Lyrics and visualiser") },
+                    onClick = { showActions = false; showExtras = !showExtras }
+                )
             }
         }
         val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
@@ -289,7 +296,7 @@ fun NowPlayingScreen(
             // the next fade from wherever the last one had got to, so nothing piles up behind it.
             // No inset cover any more: the artwork is the screen behind this column, so the
             // column starts where the picture's lower half begins.
-            Spacer(Modifier.height(330.dp))
+            Spacer(Modifier.height(470.dp))
 
 
             Column(
@@ -428,6 +435,7 @@ fun NowPlayingScreen(
                 )
 
 
+                if (showExtras) {
                 LyricsSection(
                     lyrics = lyrics,
                     positionMs = positionMs,
@@ -499,6 +507,7 @@ fun NowPlayingScreen(
                 }
 
 
+                }
                 if (showSpeedPicker) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { showSpeedPicker = false },
