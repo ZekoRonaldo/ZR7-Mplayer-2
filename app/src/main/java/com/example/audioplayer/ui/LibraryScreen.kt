@@ -190,7 +190,7 @@ fun LibraryScreen(
                                 spotColor = Color(0x4D6D28D9)
                             )
                             .clip(heroShape)
-                            .background(Color(0x66FFFFFF), heroShape)
+                            .background(Color(0xD9FFFFFF), heroShape)
                             .border(1.dp, Color(0xCCFFFFFF), heroShape)
                             .padding(6.dp)
                     ) {
@@ -200,11 +200,16 @@ fun LibraryScreen(
                                 .background(
                                     Brush.linearGradient(
                                         listOf(
-                                            Color(0xFF8E7BD8),
-                                            Color(0xFF565C95),
-                                            Color(0xFF2A3260)
+                                            Color(0xFFFDFCFF),
+                                            Color(0xFFF4F1FE),
+                                            Color(0xFFE9E4FA)
                                         )
                                     ),
+                                    RoundedCornerShape(editorialRadius(18.dp))
+                                )
+                                .border(
+                                    1.dp,
+                                    Color(0x99FFFFFF),
                                     RoundedCornerShape(editorialRadius(18.dp))
                                 )
                                 .clickable(onClick = onOpenBrowse)
@@ -215,9 +220,9 @@ fun LibraryScreen(
                                 Modifier.matchParentSize().background(
                                     Brush.horizontalGradient(
                                         listOf(
-                                            Color(0x00000000),
+                                            Color(0x00FFFFFF),
                                             Color(0x1AFFFFFF),
-                                            Color(0x4DFFFFFF)
+                                            Color(0x40FFFFFF)
                                         )
                                     )
                                 )
@@ -248,19 +253,19 @@ fun LibraryScreen(
                                     Text(
                                         "Your Music",
                                         style = ZR7Theme.type.rowTitle,
-                                        color = Color.White
+                                        color = ZR7Theme.tokens.textPrimary
                                     )
                                     Text(
                                         if (tracks.isEmpty()) "Nothing scanned yet"
                                         else "${tracks.size} songs",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color(0xE6FFFFFF)
+                                        color = ZR7Theme.tokens.textMuted
                                     )
                                 }
                                 Zr7Icon(
                                     Zr7Icons.KeyboardArrowRight,
                                     contentDescription = null,
-                                    tint = Color.White
+                                    tint = ZR7Theme.tokens.textMuted
                                 )
                             }
                         }
