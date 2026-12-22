@@ -159,7 +159,7 @@ fun LibraryScreen(
                         // The mockup opens Home with a hamburger, not an overflow: three lines.
                         IconButton(onClick = onOpenMore) {
                             Icon(
-                                androidx.compose.material.icons.Icons.Filled.Menu,
+                                Icons.Filled.Menu,
                                 contentDescription = "Menu",
                                 tint = ZR7Theme.tokens.textPrimary
                             )
