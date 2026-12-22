@@ -55,6 +55,7 @@ object Screens {
     const val Playlists = "playlists"
     const val Equalizer = "equalizer"
     const val AudioEffects = "audio_effects"
+    const val AudioInfo = "audio_info"
     const val Settings = "settings"
     const val SettingsPageRoute = "settings_page"
     const val PlaylistDetail = "playlist_detail"
@@ -104,6 +105,7 @@ fun AppNavGraph() {
             // so the bar goes with the screens it belongs to and not with this one.
             if (currentRoute?.destination?.route == Screens.Equalizer) return@Scaffold
             if (currentRoute?.destination?.route == Screens.AudioEffects) return@Scaffold
+            if (currentRoute?.destination?.route == Screens.AudioInfo) return@Scaffold
             // Settings opens from More as a pushed page with its own back arrow, the way his board
             // shows it, so the bar stays with the tab it was opened from.
             if (currentRoute?.destination?.route == Screens.Settings) return@Scaffold
@@ -178,6 +180,7 @@ fun AppNavGraph() {
                     NowPlayingScreen(
                         viewModel,
                         onOpenQueue = { navController.navigateTo(Screens.Queue) },
+                        onOpenAudioInfo = { navController.navigateTo(Screens.AudioInfo) },
                         onBack = { navController.popBackStack() }
                     )
                 }
@@ -212,6 +215,9 @@ fun AppNavGraph() {
             }
             composable(Screens.More) {
                 MoreScreen(onNavigate = { navController.navigateTo(it) })
+            }
+            composable(Screens.AudioInfo) {
+                AudioInfoScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.Equalizer) { EqualizerScreen(onBack = { navController.popBackStack() }) }
             composable(Screens.AudioEffects) { AudioEffectsScreen(onBack = { navController.popBackStack() }) }
