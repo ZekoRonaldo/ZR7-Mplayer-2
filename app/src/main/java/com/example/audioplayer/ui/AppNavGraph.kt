@@ -56,6 +56,7 @@ object Screens {
     const val Equalizer = "equalizer"
     const val AudioEffects = "audio_effects"
     const val Settings = "settings"
+    const val SettingsPageRoute = "settings_page"
     const val PlaylistDetail = "playlist_detail"
     const val SleepTimer = "sleep_timer"
     const val Queue = "queue"
@@ -103,6 +104,10 @@ fun AppNavGraph() {
             // so the bar goes with the screens it belongs to and not with this one.
             if (currentRoute?.destination?.route == Screens.Equalizer) return@Scaffold
             if (currentRoute?.destination?.route == Screens.AudioEffects) return@Scaffold
+            // A settings page is pushed from the hub, so the bar stays with the hub.
+            if (currentRoute?.destination?.route?.startsWith(Screens.SettingsPageRoute) == true) {
+                return@Scaffold
+            }
             Column {
                 // The list runs under this edge, and a row cut off by a hard line reads as a
                 // broken tile. A short fade into the page's own light ends the scroll instead.
@@ -210,6 +215,29 @@ fun AppNavGraph() {
             composable(Screens.Settings) {
                 SettingsScreen(
                     viewModel = viewModel,
+                    onOpenPage = { page ->
+                        navController.navigate(Screens.SettingsPageRoute + "/" + page.name)
+                    },
+                    onSleepTimerClick = { navController.navigate(Screens.SleepTimer) },
+                    onHistoryClick = { navController.navigateTo(Screens.History) },
+                    onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) },
+                    onNamesClick = { navController.navigateTo(Screens.Names) },
+                    onRadioClick = { navController.navigateTo(Screens.Radio) },
+                    onBookmarksClick = { navController.navigateTo(Screens.Bookmarks) },
+                    onDuplicatesClick = { navController.navigateTo(Screens.Duplicates) },
+                    onCustomListsClick = { navController.navigateTo(Screens.CustomLists) }
+                )
+            }
+            // The settings pages are pushed, with their own back arrow and no bar, the way his
+            // board shows a door opening onto its own page.
+            composable(Screens.SettingsPageRoute + "/{page}") { entry ->
+                val pageName = entry.arguments?.getString("page")
+                val page = SettingsPage.values().firstOrNull { it.name == pageName }
+                    ?: SettingsPage.Root
+                SettingsScreen(
+                    viewModel = viewModel,
+                    page = page,
+                    onBack = { navController.popBackStack() },
                     onSleepTimerClick = { navController.navigate(Screens.SleepTimer) },
                     onHistoryClick = { navController.navigateTo(Screens.History) },
                     onSelfCheckClick = { navController.navigateTo(Screens.SelfCheck) },
