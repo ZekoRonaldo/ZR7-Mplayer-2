@@ -252,6 +252,55 @@ val AuroraDark = ZR7Design(
 )
 
 /**
+ * Dark Neon: his second card. A near-black page, electric violet ink, and a cyan edge light, so
+ * the same language reads as a night club rather than a dusk.
+ */
+val NeonDark = AuroraDark.copy(
+    id = "neon",
+    name = "Dark Neon",
+    palette = ZR7Palette(
+        page = Color(0xFF08060F),
+        card = Color(0x1FFFFFFF),
+        elevated = Color(0x33FFFFFF),
+        border = Color(0x4D39E0FF),
+        accent = Color(0xFFB14CFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x4DB14CFF),
+        textPrimary = Color(0xFFF2EEFF),
+        textMuted = Color(0xFF9C93C4),
+        washStart = Color(0xFF2A0B4F),
+        washEnd = Color(0xFF00303F)
+    ),
+    shape = ZR7Shape(card = 24.dp, artwork = 16.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    artHueFrom = 292f,
+    artHueTo = 186f
+)
+
+/**
+ * Sunset: his third card. A warm cream page with an orange to pink accent, the same glass and the
+ * same shapes, lit by a low sun instead of a cold one.
+ */
+val SunsetLight = AuroraLight.copy(
+    id = "sunset",
+    name = "Sunset",
+    palette = ZR7Palette(
+        page = Color(0xFFFFF6EE),
+        card = Color(0xD9FFFFFF),
+        elevated = Color(0xFFFFFFFF),
+        border = Color(0x33A0431C),
+        accent = Color(0xFFF2683C),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x26F2683C),
+        textPrimary = Color(0xFF2A160E),
+        textMuted = Color(0xFF6F5346),
+        washStart = Color(0xFFFFE0C9),
+        washEnd = Color(0xFFFFC9D6)
+    ),
+    artHueFrom = 24f,
+    artHueTo = 336f
+)
+
+/**
  * The same glass language at the other end of the scale, for the one dark screen.
  *
  * Now Playing puts the artwork behind everything and washes it dark, so the ink there has to be
@@ -445,10 +494,15 @@ fun DarkGlassTheme(content: @Composable () -> Unit) {
 
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
 fun designFor(designId: String, darkTheme: Boolean): ZR7Design {
-    // Only the main theme is offered now. Anything else - including an install that still has
-    // "editorial" or "instrument" stored from an earlier build - lands on it rather than on a
-    // design that no longer exists.
-    return if (darkTheme) AuroraDark else AuroraLight
+    // His three themes. Aurora follows the phone's light and dark; Dark Neon and Sunset are fixed
+    // palettes of their own, because a neon page lit as cream would not be the theme he drew.
+    // Anything else - including an install still holding "editorial" from an earlier build - lands
+    // on Aurora rather than on a design that no longer exists.
+    return when (designId) {
+        "neon" -> NeonDark
+        "sunset" -> SunsetLight
+        else -> if (darkTheme) AuroraDark else AuroraLight
+    }
 }
 
 /**
