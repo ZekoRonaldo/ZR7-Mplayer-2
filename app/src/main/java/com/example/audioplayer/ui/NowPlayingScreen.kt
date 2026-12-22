@@ -104,6 +104,7 @@ fun NowPlayingScreen(
     viewModel: MainViewModel,
     track: Track? = null,
     onOpenQueue: () -> Unit = {},
+    onOpenAudioInfo: () -> Unit = {},
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -252,6 +253,10 @@ fun NowPlayingScreen(
                 DropdownMenuItem(
                     text = { Text("Queue") },
                     onClick = { showActions = false; onOpenQueue() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Audio info") },
+                    onClick = { showActions = false; onOpenAudioInfo() }
                 )
                 DropdownMenuItem(
                     text = {
