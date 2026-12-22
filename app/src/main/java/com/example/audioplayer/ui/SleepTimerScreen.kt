@@ -31,6 +31,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -39,7 +44,7 @@ import com.example.audioplayer.audio.SleepTimerManager
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SleepTimerScreen() {
+fun SleepTimerScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val exoPlayer = ExoPlayerWrapper.getInstance(context)
     val sleepTimer = SleepTimerManager.getInstance(context, exoPlayer)
@@ -47,7 +52,8 @@ fun SleepTimerScreen() {
     val running by sleepTimer.running.collectAsState()
     val remainingSeconds by sleepTimer.remainingSeconds.collectAsState()
 
-    var minutes by remember { mutableStateOf(0) }
+    // His board opens with one duration already chosen, so Start is never a dead button.
+    var minutes by remember { mutableStateOf(30) }
     val customMinutes = remember { mutableFloatStateOf(30f) }
 
     Column(
@@ -56,9 +62,42 @@ fun SleepTimerScreen() {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AuroraIconButton(
+                icon = Zr7Icons.KeyboardArrowLeft,
+                contentDescription = "Back",
+                onClick = onBack,
+                size = 40.dp,
+                fill = Color.Transparent
+            )
+            Text(
+                "Sleep Timer",
+                style = ZR7Theme.type.headline,
+                color = ZR7Theme.tokens.textPrimary,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        // The moon sits in its own soft disc, the way his board has it: a mark, not a picture.
+        Box(
+            Modifier
+                .size(64.dp)
+                .align(Alignment.CenterHorizontally)
+                .clip(RoundedCornerShape(AuroraRadius.chip))
+                .background(Color(0x40FFFFFF))
+                .padding(14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            MoonMark(Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.height(14.dp))
         Text(
-            panelHeading("Sleep timer"),
-            style = ZR7Theme.type.headline,
+            "Stop playback in:",
+            style = ZR7Theme.type.rowTitle,
             color = ZR7Theme.tokens.textPrimary
         )
         Text(
@@ -69,34 +108,28 @@ fun SleepTimerScreen() {
             modifier = Modifier.padding(top = 2.dp)
         )
 
-        Spacer(Modifier.height(18.dp))
-        AuroraSectionHeader("Choose a duration")
-        Spacer(Modifier.height(8.dp))
-        // The durations are chips, not a grid of buttons: one of them is a choice, and the choice
-        // is the one that carries the accent.
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(5, 10, 15, 30, 60, 120).forEach { preset ->
+        Spacer(Modifier.height(14.dp))
+        // One duration is a choice, so it is the one that carries the accent; the rest are rows,
+        // not a grid of buttons.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(15, 30, 45, 60, 90).forEach { preset ->
                 val chosen = minutes == preset
                 val shape = RoundedCornerShape(AuroraRadius.chip)
-                Box(
+                Row(
                     Modifier
+                        .fillMaxWidth()
                         .clip(shape)
-                        .background(
-                            if (chosen) ZR7Theme.tokens.accent else Color(0x66FFFFFF),
-                            shape
-                        )
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0x33FFFFFF), shape)
                         .clickable(enabled = !running) {
                             minutes = preset
                             customMinutes.value = preset.toFloat()
                         }
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "$preset min",
-                        style = MaterialTheme.typography.labelMedium,
+                        "$preset minutes",
+                        style = ZR7Theme.type.rowTitle,
                         color = if (chosen) ZR7Theme.tokens.onAccent else ZR7Theme.tokens.textPrimary
                     )
                 }
@@ -171,7 +204,7 @@ fun SleepTimerScreen() {
                     )
                     Spacer(Modifier.height(12.dp))
                     AuroraGradientButton(
-                        text = "Start sleep timer",
+                        text = "Start",
                         onClick = {
                             sleepTimer.start(
                                 if (minutes > 0) minutes else customMinutes.value.toInt()
@@ -202,5 +235,21 @@ private fun formatRemaining(seconds: Long): String {
         "%d:%02d:%02d".format(hours, minutes, secs)
     } else {
         "%d:%02d".format(minutes, secs)
+    }
+}
+
+/** A crescent, drawn as one shape: his board's mark for the timer, not a glyph from a font. */
+@Composable
+private fun MoonMark(modifier: Modifier = Modifier) {
+    val color = ZR7Theme.tokens.accent
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val disc = Path().apply { addOval(Rect(0f, 0f, w, h)) }
+        val bite = Path().apply { addOval(Rect(w * 0.34f, -h * 0.12f, w * 1.24f, h * 0.88f)) }
+        val crescent = Path().apply {
+            op(disc, bite, PathOperation.Difference)
+        }
+        drawPath(crescent, color)
     }
 }
