@@ -38,8 +38,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValueCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -100,6 +104,9 @@ fun SettingsScreen(
     val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(context).collectAsState(initial = null)
     val systemDark = isSystemInDarkTheme()
     val darkMode = storedTheme ?: systemDark
+    // His Appearance page has two tabs; ours keeps the same split so the theme cards are not
+    // crowded by the rest of the display settings.
+    var appearanceTab by remember { mutableStateOf(0) }
 
     Column(
         Modifier
@@ -188,52 +195,37 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(16.dp))
         }
-        SettingsCard(shown = page == SettingsPage.Appearance) {
-            Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(12.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Dark mode", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        if (storedTheme == null) "Following the system setting" else "Set here",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZR7Theme.tokens.textMuted
-                    )
-                }
-                AuroraSwitch(
-                    checked = darkMode,
-                    onCheckedChange = { dark ->
-                        scope.launch { SettingsDataStore.saveThemeMode(context, dark) }
-                    }
-                )
+        if (page == SettingsPage.Appearance) {
+            AppearanceTabs(selected = appearanceTab, onSelect = { appearanceTab = it })
+            Spacer(Modifier.height(16.dp))
+        }
+        // The three cards are the app's real theme modes. The System card does exactly what the
+        // old "use the system theme again" button did, so folding that button into a card loses
+        // nothing: every way of choosing a theme is still here.
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ThemeCard(
+                    label = "System",
+                    chosen = storedTheme == null,
+                    previewDark = systemDark
+                ) { scope.launch { SettingsDataStore.clearThemeMode(context) } }
+                ThemeCard(
+                    label = "Light",
+                    chosen = storedTheme == false,
+                    previewDark = false
+                ) { scope.launch { SettingsDataStore.saveThemeMode(context, false) } }
+                ThemeCard(
+                    label = "Dark",
+                    chosen = storedTheme == true,
+                    previewDark = true
+                ) { scope.launch { SettingsDataStore.saveThemeMode(context, true) } }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Theme", style = ZR7Theme.type.rowTitle)
-            listOf("concept" to "Concept").forEach { (id, label) ->
-                val selected = ZR7Theme.design.id == id
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .selectable(selected = selected, role = Role.RadioButton,
-                            onClick = { scope.launch { SettingsDataStore.saveThemeId(context, id) } })
-                        .editorialRule().padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    androidx.compose.material3.RadioButton(selected = selected, onClick = null)
-                    Text(label, modifier = Modifier.padding(start = 12.dp), style = ZR7Theme.type.rowTitle)
-                }
-            }
-            if (storedTheme != null) {
-                TextButton(
-                    onClick = { scope.launch { SettingsDataStore.clearThemeMode(context) } },
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                ) {
-                    Text("Use the system theme again")
-                }
-            }
+            Text(
+                "A theme sets the page and the ink. The accent stays the one measured from your board.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
         }
 
         Spacer(Modifier.height(14.dp))
@@ -530,7 +522,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard(shown = page == SettingsPage.Appearance) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
             Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -642,7 +634,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard(shown = page == SettingsPage.Appearance) {
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
             Text("Names", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -695,6 +687,106 @@ private fun SettingsCard(shown: Boolean = true, content: @Composable () -> Unit)
 
 
 /** The build time as a date, so the stamp reads as a build rather than as a number. */
+/** The two tabs his Appearance page opens with. */
+@Composable
+private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0x4DFFFFFF))
+            .border(1.dp, Color(0x66FFFFFF), shape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        listOf("Themes", "Customization").forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(if (active) Color(0xE6FFFFFF) else Color.Transparent)
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    style = ZR7Theme.type.rowTitle,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) ZR7Theme.tokens.textPrimary else ZR7Theme.tokens.textMuted
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One theme, as a card with a preview drawn from the app's own tokens.
+ *
+ * The preview is painted, not photographed: no imagery is added to the app for it.
+ */
+@Composable
+private fun ThemeCard(label: String, chosen: Boolean, previewDark: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    val page = if (previewDark) Color(0xFF1A1730) else Color(0xFFE7E1F8)
+    val card = if (previewDark) Color(0xFF2C2750) else Color(0xFFFFFFFF)
+    Column(
+        Modifier
+            .clip(shape)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .clip(shape)
+                .background(page)
+                .border(
+                    if (chosen) 2.dp else 1.dp,
+                    if (chosen) ZR7Theme.tokens.accent else Color(0x33FFFFFF),
+                    shape
+                )
+                .padding(10.dp)
+        ) {
+            Column {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(card)
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(ZR7Theme.tokens.accent.copy(alpha = 0.75f))
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.5f)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(card.copy(alpha = 0.7f))
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            label,
+            style = ZR7Theme.type.rowSubtitle,
+            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+            color = ZR7Theme.tokens.textPrimary
+        )
+    }
+}
+
 /** A section heading on the hub: his are plain bold dark words, not small muted caps. */
 @Composable
 private fun HubSection(text: String) {
