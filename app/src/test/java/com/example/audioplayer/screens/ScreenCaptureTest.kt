@@ -52,6 +52,7 @@ import com.example.audioplayer.ui.MoreScreen
 import com.example.audioplayer.ui.PlaylistScreen
 import com.example.audioplayer.ui.QueueScreen
 import com.example.audioplayer.ui.SearchScreen
+import com.example.audioplayer.ui.SettingsPage
 import com.example.audioplayer.ui.SettingsScreen
 import com.example.audioplayer.ui.SleepTimerScreen
 import com.example.audioplayer.ui.SplashScreen
@@ -478,6 +479,34 @@ class ScreenCaptureTest {
             }
             settle(seed.viewModel)
             capture("playlists")
+        } finally {
+            seed.database.close()
+        }
+    }
+
+    @Test
+    fun appearanceScreenAsItLooksToday() {
+        val context = RuntimeEnvironment.getApplication()
+        val seed = seeded(context)
+        try {
+            compose.mainClock.autoAdvance = false
+            compose.setContent {
+                AudioPlayerTheme(darkTheme = true) {
+                    AuroraBackdrop {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(1f)) {
+                                SettingsScreen(
+                                    seed.viewModel,
+                                    page = SettingsPage.Appearance,
+                                    onBack = {}
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            settle(seed.viewModel)
+            capture("appearance")
         } finally {
             seed.database.close()
         }
