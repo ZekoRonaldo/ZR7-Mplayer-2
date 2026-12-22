@@ -60,28 +60,18 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon --stacktrace testDebugUnitTest
 
-      # The screen harness writes PNGs to app/build/screenshots. They are published as release
-      # assets on one rolling tag rather than as build artifacts: the artifact quota on this
-      # account is full, and an asset can be fetched as a file instead of being scraped out of a
-      # multi-megabyte log.
-      - name: Publish screen captures
+      # The captures are for review, not publication. The repo is public while CI runs on it, and
+      # a release asset would be a standing public gallery of an unreleased app: so they go into
+      # this run's artifacts, which are reachable from the run itself, and never into a release.
+      - name: Keep screen captures for review
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          files=(app/build/screenshots/*.png)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No captures were written on this run."
-            exit 0
-          fi
-          gh release view design-screens >/dev/null 2>&1 || \
-            gh release create design-screens --target "$GITHUB_SHA" \
-              --title "Design screens" \
-              --notes "Renders of the app's own screens, written by the capture harness. Replaced on every run."
-          gh release upload design-screens "${files[@]}" --clobber
-          echo "Published ${#files[@]} captures to the design-screens release."
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: design-screens
+          path: app/build/screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       # When a unit test fails, the log viewer only shows the tail of Gradle's stack trace. This
       # puts the failing test names and messages on the run summary, where they can be read.
