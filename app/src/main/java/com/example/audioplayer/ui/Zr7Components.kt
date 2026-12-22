@@ -442,6 +442,27 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.70f),
             bodyBottom = Color(0xFF9E9AD8).copy(alpha = 0.55f)
         )
+        // The ridge: a defined mountain line with a lit edge along its crest.
+        val ridge = Path().apply {
+            moveTo(0f, h * 0.70f)
+            lineTo(w * 0.18f, h * 0.58f)
+            lineTo(w * 0.30f, h * 0.66f)
+            lineTo(w * 0.46f, h * 0.52f)
+            lineTo(w * 0.60f, h * 0.64f)
+            lineTo(w * 0.74f, h * 0.56f)
+            lineTo(w * 0.88f, h * 0.66f)
+            lineTo(w, h * 0.60f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(ridge, Color(0xFF4A4880).copy(alpha = 0.42f))
+        drawPath(
+            ridge,
+            color = Color(0xCCFFFFFF).copy(alpha = 0.30f),
+            style = Stroke(width = 1.6.dp.toPx())
+        )
+
         // Near, low, wide: a thin bank over the hills.
         cloud(
             listOf(
