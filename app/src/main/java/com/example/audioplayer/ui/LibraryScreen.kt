@@ -291,10 +291,10 @@ fun LibraryScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    androidx.compose.material.icons.Icons.Filled.PlayArrow,
+                                    Zr7Icons.LibraryMusic,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -328,14 +328,14 @@ fun LibraryScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         // His tiles carry a colour each, not one accent four times.
-                        QuickTile("Artists", Zr7Icons.PersonFilled, Color(0xFF3B82F6)) {
+                        QuickTile("Artists", Zr7Icons.PersonFilled, Color(0xFF2F6BFF)) {
                             onOpenBrowseTarget(SEARCH_ARTIST, "")
                         }
-                        QuickTile("Albums", Zr7Icons.AlbumFilled, Color(0xFF7260FC)) {
+                        QuickTile("Albums", Zr7Icons.AlbumFilled, Color(0xFF6A3BFF)) {
                             onOpenBrowseTarget(SEARCH_ALBUM, "")
                         }
-                        QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF0739B), onOpenBrowse)
-                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFE08A5C), onOpenBrowse)
+                        QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF5761E), onOpenBrowse)
+                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFFEC14A), onOpenBrowse)
                     }
                 }
 
@@ -1056,7 +1056,7 @@ private fun QuickTile(
                     spotColor = Zr7Tokens.glassShadow
                 )
                 .clip(tileShape)
-                .background(Zr7Tokens.glassCard.copy(alpha = 0.85f), tileShape)
+                .background(Color(0xF2FFFFFF), tileShape)
                 .border(1.dp, Zr7Tokens.glassBorder, tileShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
