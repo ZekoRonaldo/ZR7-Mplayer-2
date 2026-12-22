@@ -425,33 +425,6 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             }
         }
 
-        // His dusk is one cumulus bank sitting low, behind the banner: overlapping towers, lit
-        // warm along their tops, in deep shadow underneath, with clean sky over the greeting.
-        cloud(
-            listOf(
-                SkyPuff(0.02f, 0.55f, 0.15f, 0.095f, 0.9f),
-                SkyPuff(0.14f, 0.52f, 0.17f, 0.110f, 1f),
-                SkyPuff(0.28f, 0.56f, 0.16f, 0.100f, 0.95f),
-                SkyPuff(0.41f, 0.52f, 0.15f, 0.105f, 0.9f),
-                SkyPuff(0.54f, 0.57f, 0.14f, 0.090f, 0.8f),
-                SkyPuff(0.66f, 0.53f, 0.13f, 0.095f, 0.7f),
-                SkyPuff(0.79f, 0.57f, 0.12f, 0.080f, 0.6f),
-                SkyPuff(0.90f, 0.55f, 0.11f, 0.070f, 0.5f)
-            ),
-            rimAlpha = 1f,
-            bodyTop = Color(0xFF7C74B8).copy(alpha = 0.90f),
-            bodyBottom = Color(0xFF231F48).copy(alpha = 0.95f)
-        )
-        // The thin high wisps above the bank, pale and far.
-        cloud(
-            listOf(
-                SkyPuff(0.26f, 0.30f, 0.20f, 0.030f, 0.7f),
-                SkyPuff(0.64f, 0.28f, 0.16f, 0.026f, 0.5f)
-            ),
-            rimAlpha = 0.35f,
-            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.28f),
-            bodyBottom = Color(0xFF9F98D2).copy(alpha = 0.24f)
-        )
         // A warm glow along the horizon, the way his sky lights the land from behind.
         drawRect(
             brush = Brush.verticalGradient(
@@ -495,6 +468,33 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 startY = h * 0.52f,
                 endY = h * 0.74f
             )
+        )
+        // His dusk is one cumulus bank sitting low, behind the banner: overlapping towers, lit
+        // warm along their tops, in deep shadow underneath, with clean sky over the greeting.
+        cloud(
+            listOf(
+                SkyPuff(0.02f, 0.55f, 0.15f, 0.095f, 0.9f),
+                SkyPuff(0.14f, 0.52f, 0.17f, 0.110f, 1f),
+                SkyPuff(0.28f, 0.56f, 0.16f, 0.100f, 0.95f),
+                SkyPuff(0.41f, 0.52f, 0.15f, 0.105f, 0.9f),
+                SkyPuff(0.54f, 0.57f, 0.14f, 0.090f, 0.8f),
+                SkyPuff(0.66f, 0.53f, 0.13f, 0.095f, 0.7f),
+                SkyPuff(0.79f, 0.57f, 0.12f, 0.080f, 0.6f),
+                SkyPuff(0.90f, 0.55f, 0.11f, 0.070f, 0.5f)
+            ),
+            rimAlpha = 1f,
+            bodyTop = Color(0xFF7C74B8).copy(alpha = 0.90f),
+            bodyBottom = Color(0xFF231F48).copy(alpha = 0.95f)
+        )
+        // The thin high wisps above the bank, pale and far.
+        cloud(
+            listOf(
+                SkyPuff(0.26f, 0.30f, 0.20f, 0.030f, 0.7f),
+                SkyPuff(0.64f, 0.28f, 0.16f, 0.026f, 0.5f)
+            ),
+            rimAlpha = 0.35f,
+            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.28f),
+            bodyBottom = Color(0xFF9F98D2).copy(alpha = 0.24f)
         )
         // A nearer shoulder, darker, so the peak reads as sitting behind something.
         val nearRidge = Path().apply {
