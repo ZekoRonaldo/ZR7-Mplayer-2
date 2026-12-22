@@ -434,17 +434,34 @@ fun AudioPlayerTheme(
     // an accent that replaces the measured one without touching the page or the ink.
     fontScale: Float = 1f,
     accentColor: Color? = null,
+    // His two display switches, applied once here so every screen follows them.
+    roundedCorners: Boolean = true,
+    blurEffect: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val baseDesign = designFor(designId, darkTheme)
+    // Square corners mean square everywhere: the design's radii go to zero rather than each
+    // screen deciding for itself.
+    val shaped = if (roundedCorners) baseDesign else baseDesign.copy(
+        shape = baseDesign.shape.copy(card = 0.dp, artwork = 0.dp, chip = 0.dp)
+    )
+    val design0 = if (blurEffect) shaped else shaped.copy(
+        palette = shaped.palette.copy(
+            // Solid, not frosted: the card is the elevated surface laid flat on the page, so a
+            // phone that cannot blur still gets an opaque card rather than a see-through one.
+            card = shaped.palette.elevated.compositeOver(shaped.palette.page),
+            elevated = shaped.palette.elevated.compositeOver(shaped.palette.page)
+        ),
+        glassCards = false
+    )
     val design = if (accentColor != null) {
-        baseDesign.copy(
-            palette = baseDesign.palette.copy(
+        design0.copy(
+            palette = design0.palette.copy(
                 accent = accentColor,
                 accentSoft = accentColor.copy(alpha = 0.25f)
             )
         )
-    } else baseDesign
+    } else design0
     val baseDensity = LocalDensity.current
     val colorScheme = if (darkTheme) colorSchemeFor(design) else lightColorSchemeFor(design)
     // Text that sets no colour of its own has to get one from the design. Without this it falls
