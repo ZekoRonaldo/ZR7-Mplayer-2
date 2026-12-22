@@ -271,7 +271,14 @@ fun NowPlayingScreen(
         // The cover is the screen, the way the board has it: edge to edge, no frame, no card.
         // Only the lower half darkens, so the title and the controls sit on the picture and stay
         // readable whatever the artwork looks like.
-        ArtworkBackdrop(currentTrack?.albumArtUri)
+        // With album art off the screen keeps its layout and its scrim, and sits on the page
+        // colour instead of on a picture.
+        val showAlbumArt by viewModel.showAlbumArt.collectAsState()
+        if (showAlbumArt) {
+            ArtworkBackdrop(currentTrack?.albumArtUri)
+        } else {
+            Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page))
+        }
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
