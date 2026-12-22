@@ -8,6 +8,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
@@ -57,6 +60,7 @@ import java.util.Locale
  * When the device does not expose an equalizer the controls say so and stay disabled rather than
  * showing a switch that claims to be doing something.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EqualizerScreen(
     onBack: (() -> Unit)? = null,
@@ -78,6 +82,13 @@ fun EqualizerScreen(
     val outputRoute by effects.route.collectAsState()
 
     Box(Modifier.fillMaxSize()) {
+        // The equalizer's own wave: blue into orange, the one warm screen in the app.
+        Zr7Wave(
+            modifier = Modifier.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter),
+            first = Color(0xFF4A78FF),
+            second = Color(0xFFFC9922),
+            lines = 5
+        )
     Column(
         Modifier
             .fillMaxSize()
@@ -149,7 +160,8 @@ fun EqualizerScreen(
             ) {
                 Text(
                     presetNames.getOrElse(selectedPreset) { "Custom" },
-                    style = ZR7Theme.type.headline,
+                    // The mockup's field carries the preset name at row size, not at title size.
+                    style = MaterialTheme.typography.titleMedium,
                     color = ZR7Theme.tokens.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
@@ -159,7 +171,16 @@ fun EqualizerScreen(
                     tint = ZR7Theme.tokens.textMuted
                 )
             }
-            DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
+            // An open menu is its own surface: opaque, shaped, lifted off the page. Material's
+            // default takes the scheme's surface, which the theme now keeps opaque for exactly
+            // this reason; the shape and the lift are set here so it reads as a menu, not a list.
+            DropdownMenu(
+                expanded = presetMenuOpen,
+                onDismissRequest = { presetMenuOpen = false },
+                modifier = Modifier
+                    .background(Zr7Tokens.backgroundTop, RoundedCornerShape(20.dp))
+                    .border(1.dp, Zr7Tokens.glassBorder, RoundedCornerShape(20.dp))
+            ) {
                 presetNames.forEachIndexed { index, name ->
                     DropdownMenuItem(
                         text = { Text(name) },
@@ -255,9 +276,12 @@ fun EqualizerScreen(
         Spacer(Modifier.height(8.dp))
         // Big pills across the row, his size: a preset is a thing you hit with a thumb, not a
         // filter chip.
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        // Wrapped, not scrolled: the mockup's chips fit, and a chip cut off at the edge reads as
+        // a fault rather than as something you can scroll.
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             presetNames.forEachIndexed { index, name ->
                 val chosen = index == selectedPreset
