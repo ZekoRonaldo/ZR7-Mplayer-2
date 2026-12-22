@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -248,11 +249,14 @@ fun LibraryScreen(
                             .background(
                                 // The mockup's library banner: the darkest surface in the app,
                                 // with the app's own tile bright at its left.
+                                // Glass, not paint: his banner lets the dusk through, so the card
+                                // is the banner colour laid over the sky at a little under full
+                                // strength, with the light gathering to the right.
                                 Brush.linearGradient(
                                     listOf(
-                                        Zr7Tokens.libraryBanner,
-                                        Zr7Tokens.libraryBanner,
-                                        Color(0xFF16214A)
+                                        Zr7Tokens.libraryBanner.copy(alpha = 0.90f),
+                                        Zr7Tokens.libraryBanner.copy(alpha = 0.82f),
+                                        Color(0xFF16214A).copy(alpha = 0.88f)
                                     )
                                 ),
                                 heroShape
@@ -310,11 +314,19 @@ fun LibraryScreen(
                                     color = Color(0xE6FFFFFF)
                                 )
                             }
-                            Zr7Icon(
-                                Zr7Icons.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = Color.White
-                            )
+                            // His chevron sits inside a pale disc, the card's one round button.
+                            Box(
+                                Modifier.size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x2EFFFFFF)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Zr7Icon(
+                                    Zr7Icons.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = Color.White
+                                )
+                            }
                         }
                     }
 
