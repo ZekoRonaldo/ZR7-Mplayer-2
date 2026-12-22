@@ -349,13 +349,17 @@ fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
     // His bar is a flat translucent strip across the bottom, not a floating pill: the corners
     // are the screen's own, the fill lets the page through, and the lift is a hairline rather
     // than a cast shadow.
-    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+    // The mockup's bar floats: a rounded slab with air either side, a hairline top light and a
+    // soft cast shadow, not a strip welded to the screen edge.
+    val shape = RoundedCornerShape(24.dp)
     Box(
         Modifier.fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .shadow(16.dp, shape, clip = false, ambientColor = Zr7Tokens.glassShadow, spotColor = Zr7Tokens.glassShadow)
             .clip(shape)
-            .background(Color(0xCCFBFAFE), shape)
-            .border(1.dp, Color(0x99FFFFFF), shape)
-            .padding(vertical = 9.dp)
+            .background(Zr7Tokens.glassCard.copy(alpha = 0.92f), shape)
+            .border(1.dp, Zr7Tokens.glassBorder, shape)
+            .padding(vertical = 8.dp)
     ) {
         // Drawn here rather than through a navigation component: the active item is simply a
         // violet icon and a violet label, with no pill behind it and no rule under it.
