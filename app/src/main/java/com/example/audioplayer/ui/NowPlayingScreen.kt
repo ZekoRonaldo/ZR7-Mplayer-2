@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -214,23 +216,65 @@ fun NowPlayingScreen(
             size = 40.dp,
             fill = Color(0x40FFFFFF)
         )
-        val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
-        if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
-            ArtworkBackdrop(currentTrack?.albumArtUri)
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        // Light at the top so the artwork reads, heavier towards the bottom where
-                        // the transport, lyrics and mini player sit.
-                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.10f),
-                        0.35f to ZR7Theme.tokens.page.copy(alpha = 0.34f),
-                        0.75f to ZR7Theme.tokens.page.copy(alpha = 0.70f),
-                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.88f)
+        // His top bar carries the track's own actions on the right, so the face of the screen
+        // stays the picture, the title and the controls.
+        var showActions by remember { mutableStateOf(false) }
+        Box(Modifier.align(Alignment.TopEnd).zIndex(1f).padding(end = 10.dp, top = 14.dp)) {
+            AuroraIconButton(
+                icon = Zr7Icons.MoreVert,
+                contentDescription = "Track actions",
+                onClick = { showActions = true },
+                size = 40.dp,
+                fill = Color(0x40FFFFFF)
+            )
+            DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                val track = currentTrack
+                if (track != null) {
+                    DropdownMenuItem(
+                        text = { Text(if (findingArtwork) "Looking for a cover" else "Find cover") },
+                        onClick = { showActions = false; viewModel.findArtwork(track) }
                     )
+                    if (track.appCoverPath != null) {
+                        DropdownMenuItem(
+                            text = { Text("Drop cover") },
+                            onClick = { showActions = false; viewModel.clearArtwork(track) }
+                        )
+                    } else if (track.albumArtUri != null) {
+                        DropdownMenuItem(
+                            text = { Text("Cover is inside the file") },
+                            onClick = { showActions = false }
+                        )
+                    }
+                }
+                DropdownMenuItem(
+                    text = { Text("Queue") },
+                    onClick = { showActions = false; onOpenQueue() }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "Speed " + com.example.audioplayer.domain.PlaybackSpeed.label(playbackSpeed)
+                        )
+                    },
+                    onClick = { showActions = false; showSpeedPicker = true }
+                )
+            }
+        }
+        val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
+        // The cover is the screen, the way the board has it: edge to edge, no frame, no card.
+        // Only the lower half darkens, so the title and the controls sit on the picture and stay
+        // readable whatever the artwork looks like.
+        ArtworkBackdrop(currentTrack?.albumArtUri)
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0.00f to Color(0x00000000),
+                    0.30f to Color(0x33080614),
+                    0.58f to Color(0x990A0718),
+                    1.00f to Color(0xF20A0718)
                 )
             )
-
-        }
+        )
 
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -243,13 +287,9 @@ fun NowPlayingScreen(
 
             // A Crossfade rather than a queued animation: skipping three tracks in a row starts
             // the next fade from wherever the last one had got to, so nothing piles up behind it.
-            Crossfade(
-                targetState = showing,
-                animationSpec = tween(changeMs),
-                label = "artwork-change"
-            ) { shown ->
-                ArtworkPanel(shown?.artUri, shown?.path.orEmpty())
-            }
+            // No inset cover any more: the artwork is the screen behind this column, so the
+            // column starts where the picture's lower half begins.
+            Spacer(Modifier.height(330.dp))
 
 
             Column(
@@ -266,7 +306,7 @@ fun NowPlayingScreen(
                         Text(
                             text = panelHeading(shown?.title ?: "No track selected"),
                             style = ZR7Theme.type.headline,
-                            color = ZR7Theme.tokens.textPrimary,
+                            color = Color.White,
                             fontWeight = ZR7Theme.type.headline.fontWeight,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -276,7 +316,7 @@ fun NowPlayingScreen(
                         Text(
                             text = shown?.artist ?: "Choose music from your library",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = ZR7Theme.tokens.textMuted,
+                            color = Color(0xCCFFFFFF),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
@@ -309,41 +349,7 @@ fun NowPlayingScreen(
                 // A cover found online is a suggestion like any other: he sees it, chooses it or
                 // turns it down, and the whole album takes the one he picks.
                 if (currentTrack != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        TextButton(onClick = { viewModel.findArtwork(currentTrack) }) {
-                            Text(
-                                if (findingArtwork) "Looking for a cover" else "Find cover",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                        // Only a cover the app chose can be dropped. When the art is inside the
-                        // file, the line beside it says so instead of offering a button that
-                        // cannot do anything.
-                        if (currentTrack.appCoverPath != null) {
-                            TextButton(onClick = { viewModel.clearArtwork(currentTrack) }) {
-                                Text("Drop cover", style = MaterialTheme.typography.labelMedium)
-                            }
-                        } else if (currentTrack.albumArtUri != null) {
-                            Text(
-                                "Cover is inside the file",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ZR7Theme.tokens.textMuted
-                            )
-                        }
-                        TextButton(onClick = onOpenQueue) {
-                            Text("Queue", style = MaterialTheme.typography.labelMedium)
-                        }
-                        TextButton(onClick = { showSpeedPicker = true }) {
-                            Text(
-                                "Speed " + com.example.audioplayer.domain.PlaybackSpeed.label(playbackSpeed),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
+                    // The cover actions live in the top bar menu now, not across the picture.
                     // What the last cover action did, or why it could not do it.
                     val notice = artworkNotice
                     if (notice != null && notice.trackId == currentTrack.id) {
@@ -416,6 +422,8 @@ fun NowPlayingScreen(
                     shuffleOn = shuffleEnabled,
                     repeatOn = repeatMode != PlaybackController.REPEAT_OFF,
                     repeatOne = repeatMode == PlaybackController.REPEAT_ONE,
+                    // The board's transport: a white disc on the picture, white marks beside it.
+                    onDark = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
