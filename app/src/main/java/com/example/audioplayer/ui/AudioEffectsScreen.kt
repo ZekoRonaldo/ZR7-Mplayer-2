@@ -103,7 +103,7 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(138.dp)
+                .height(150.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .clickable { effects.setVirtualizer(!virtualizerEnabled) }
         ) {
@@ -144,9 +144,9 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
                     )
                 }
                 // The sphere, sitting low and right of centre, with a bright lit edge.
-                val cx = w * 0.62f
-                val cy = h * 0.66f
-                val r = h * 0.30f
+                val cx = w * 0.60f
+                val cy = h * 0.62f
+                val r = h * 0.40f
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(Color(0xCC7C5BFF), Color(0x338A5BFF), Color(0x008A5BFF)),
@@ -158,7 +158,16 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        listOf(Color(0xFFEAF0FF), Color(0xFF8E9BFF), Color(0xFF3B2E9E)),
+                        listOf(Color(0xAA39C6FF), Color(0x2239C6FF), Color(0x0039C6FF)),
+                        center = Offset(cx - r * 0.9f, cy + r * 0.5f),
+                        radius = r * 1.6f
+                    ),
+                    radius = r * 1.6f,
+                    center = Offset(cx - r * 0.9f, cy + r * 0.5f)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color(0xFFFFFFFF), Color(0xFF9FB6FF), Color(0xFF2E2A8E)),
                         center = Offset(cx - r * 0.35f, cy - r * 0.4f),
                         radius = r * 1.5f
                     ),
@@ -310,12 +319,12 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
 
         Spacer(Modifier.height(16.dp))
         // The mockup's wave closes the screen.
-        Zr7Wave(Modifier.fillMaxWidth().height(96.dp))
+        Zr7Wave(Modifier.fillMaxWidth().height(150.dp))
     }
 }
 
 private val effectTitle = androidx.compose.ui.text.TextStyle(
-    fontSize = 20.sp,
+    fontSize = 22.sp,
     fontWeight = FontWeight.SemiBold,
     letterSpacing = (-0.3).sp
 )
@@ -332,8 +341,10 @@ private fun EffectCard(content: @Composable androidx.compose.foundation.layout.C
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0x8CFFFFFF))
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .background(
+                Brush.verticalGradient(listOf(Color(0xC6FFFFFF), Color(0x99EDE9FF)))
+            )
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         content = content
     )
 }
