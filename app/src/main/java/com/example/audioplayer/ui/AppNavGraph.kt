@@ -280,25 +280,21 @@ private fun DestinationLabel(title: String, marked: Boolean) {
  */
 @Composable
 fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    // His bar is a flat translucent strip across the bottom, not a floating pill: the corners
+    // are the screen's own, the fill lets the page through, and the lift is a hairline rather
+    // than a cast shadow.
+    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
-            .shadow(
-                elevation = 22.dp,
-                shape = shape,
-                clip = false,
-                ambientColor = Color(0x334C1D95),
-                spotColor = Color(0x556D28D9)
-            )
+        Modifier.fillMaxWidth()
             .clip(shape)
-            .background(Color(0x99FFFFFF), shape)
-            .border(1.dp, Color(0xCCFFFFFF), shape)
-            .padding(vertical = 10.dp)
+            .background(Color(0xCCFBFAFE), shape)
+            .border(1.dp, Color(0x99FFFFFF), shape)
+            .padding(vertical = 9.dp)
     ) {
         // Drawn here rather than through a navigation component: the active item is simply a
         // violet icon and a violet label, with no pill behind it and no rule under it.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            BarItem("Home", Zr7Icons.LibraryMusic, Screens.Library, currentRoute, onNavigate)
+            BarItem("Home", Zr7Icons.Home, Screens.Library, currentRoute, onNavigate)
             BarItem("Search", Zr7Icons.Search, Screens.Search, currentRoute, onNavigate)
             BarItem("Library", Zr7Icons.Album, Screens.Browse, currentRoute, onNavigate)
             BarItem("More", Zr7Icons.MoreVert, Screens.More, currentRoute, onNavigate)
