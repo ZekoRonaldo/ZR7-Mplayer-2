@@ -53,6 +53,7 @@ import com.example.audioplayer.domain.LibrarySearch
 fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val queue by viewModel.queue.collectAsState()
     val queueIndex by viewModel.queueIndex.collectAsState()
+    val showAlbumArt by viewModel.showAlbumArt.collectAsState()
     var filter by remember { mutableStateOf("") }
 
     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
@@ -61,13 +62,19 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                AuroraIconButton(
+                    icon = Zr7Icons.KeyboardArrowLeft,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                    size = 40.dp,
+                    fill = Color.Transparent
+                )
                 Text(
-                    panelHeading("Queue"),
+                    if (queue.isEmpty()) "Queue" else "Queue (${queue.size})",
                     style = ZR7Theme.type.headline,
                     color = ZR7Theme.tokens.textPrimary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
-                TextButton(onClick = onBack) { Text("Back") }
             }
             if (queue.isEmpty()) {
                 Text(
@@ -135,9 +142,33 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         val index = entry.index
                         val track = entry.value
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(AuroraRadius.card))
+                                .background(
+                                    if (index == queueIndex) Color(0x33FFFFFF) else Color(0x1AFFFFFF)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // His board numbers the queue, so the position he is moving a track to
+                            // is readable without counting rows.
+                            Text(
+                                "${entry.index + 1}",
+                                style = ZR7Theme.type.rowSubtitle,
+                                color = ZR7Theme.tokens.textMuted,
+                                modifier = Modifier.width(20.dp)
+                            )
+                            if (showAlbumArt) {
+                                AuroraArtworkContainer(
+                                    model = track.albumArtUri,
+                                    modifier = Modifier.size(44.dp),
+                                    corner = AuroraRadius.tile,
+                                    contentDescription = null,
+                                    seed = track.filePath.ifEmpty { track.title }
+                                )
+                                Spacer(Modifier.width(12.dp))
+                            }
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     track.title,
