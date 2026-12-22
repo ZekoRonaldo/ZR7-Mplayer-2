@@ -62,22 +62,25 @@ fun PlaylistScreen(
     Column(
         modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp)
     ) {
-        Text(
-            panelHeading("Playlists"),
-            style = ZR7Theme.type.headline,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-        Text(
-            if (playlists.isEmpty()) "Nothing saved yet" else "${playlists.size} saved",
-            style = MaterialTheme.typography.bodyMedium,
-            color = ZR7Theme.tokens.textMuted,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                panelHeading("Playlists"),
+                style = ZR7Theme.type.headline,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+            )
+            // His header carries a plus of its own, the same door as the wide button below.
+            var showNewPlaylist by remember { mutableStateOf(false) }
+            AuroraIconButton(
+                icon = Zr7Icons.Add,
+                contentDescription = "New playlist",
+                onClick = { showNewPlaylist = true },
+                size = 40.dp
+            )
+        }
 
         Spacer(Modifier.height(16.dp))
         // His board opens on one wide button, not a form left standing open on the page: the name
         // is typed in a dialog once the button is pressed, so the screen belongs to his playlists.
-        var showNewPlaylist by remember { mutableStateOf(false) }
         AuroraGradientButton(
             text = "+  New Playlist",
             onClick = { showNewPlaylist = true },
@@ -167,6 +170,13 @@ fun PlaylistScreen(
                     SmartPlaylists.Kind.TOP_RATED -> Color(0xFFF0A03C)
                     SmartPlaylists.Kind.BY_ARTIST -> Color(0xFF35A57A)
                 }
+                val line = when (kind) {
+                    SmartPlaylists.Kind.MOST_PLAYED -> "Your most played"
+                    SmartPlaylists.Kind.RECENTLY_ADDED -> "Newest in your library"
+                    SmartPlaylists.Kind.NEVER_PLAYED -> "Not played yet"
+                    SmartPlaylists.Kind.TOP_RATED -> "Best rated first"
+                    SmartPlaylists.Kind.BY_ARTIST -> "Every artist you have"
+                }
                 val glyph = when (kind) {
                     SmartPlaylists.Kind.MOST_PLAYED -> Zr7Icons.PlaylistPlay
                     SmartPlaylists.Kind.RECENTLY_ADDED -> Zr7Icons.QueueMusic
@@ -180,12 +190,12 @@ fun PlaylistScreen(
                         .clip(RoundedCornerShape(AuroraRadius.card))
                         .background(Color(0xB3FFFFFF))
                         .clickable { onOpenSmart(kind.id) }
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         Modifier
-                            .size(40.dp)
+                            .size(52.dp)
                             .clip(RoundedCornerShape(AuroraRadius.tile))
                             .background(tint),
                         contentAlignment = Alignment.Center
@@ -194,10 +204,10 @@ fun PlaylistScreen(
                             glyph,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             kind.label,
@@ -206,7 +216,7 @@ fun PlaylistScreen(
                             maxLines = 1
                         )
                         Text(
-                            kind.description,
+                            line,
                             style = MaterialTheme.typography.bodySmall,
                             color = ZR7Theme.tokens.textMuted,
                             maxLines = 1,
@@ -265,10 +275,10 @@ private fun PlaylistCard(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth()
-            .editorialRule()
-            .clip(RoundedCornerShape(editorialRadius(18.dp)))
+            .clip(RoundedCornerShape(AuroraRadius.card))
+            .background(Color(0xB3FFFFFF))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // His own cover when he chose one, the app's placeholder when he did not. The picture is a
