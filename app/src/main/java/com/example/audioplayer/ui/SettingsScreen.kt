@@ -726,11 +726,13 @@ private fun SettingsHubRow(
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // His doors carry the glyph inside a rounded outline badge, not bare on the card.
+        val badgeShape = RoundedCornerShape(15.dp)
         Box(
             Modifier
                 .size(46.dp)
-                .clip(RoundedCornerShape(AuroraRadius.tile))
-                .background(Color(0x33FFFFFF)),
+                .clip(badgeShape)
+                .border(1.5.dp, tint.copy(alpha = 0.55f), badgeShape),
             contentAlignment = Alignment.Center
         ) {
             Zr7Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
