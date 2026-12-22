@@ -16,6 +16,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
@@ -28,6 +31,7 @@ import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.AppDatabase
 import com.example.audioplayer.data.MediaStoreScanner
 import com.example.audioplayer.data.PlaylistEntity
+import com.example.audioplayer.data.PlaylistTrackCrossRef
 import com.example.audioplayer.data.PlaylistRepositoryImpl
 import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepositoryImpl
@@ -217,13 +221,22 @@ class ScreenCaptureTest {
         // Placeholder playlists so the Playlists screen is captured with cards on it. Names and
         // dates only: nothing here is his, and no image is attached to any of them.
         runBlocking {
-            database.playlistDao().insertPlaylists(
+            val ids = database.playlistDao().insertPlaylists(
                 listOf(
-                    PlaylistEntity(name = "Chill Vibes", coverArtUri = null, createdAt = 1_700_000_000_000L),
-                    PlaylistEntity(name = "Workout", coverArtUri = null, createdAt = 1_699_000_000_000L),
-                    PlaylistEntity(name = "Road Trip", coverArtUri = null, createdAt = 1_698_000_000_000L)
+                    PlaylistEntity(name = "Chill Vibes", coverArtUri = null, createdAt = 1_700_000_000_000L, emoji = "🌴"),
+                    PlaylistEntity(name = "Workout", coverArtUri = null, createdAt = 1_699_000_000_000L, emoji = "💪"),
+                    PlaylistEntity(name = "Road Trip", coverArtUri = null, createdAt = 1_698_000_000_000L, emoji = "🚗")
                 )
             )
+            // Entries so the cards carry a real count, read through the same query the app uses.
+            var position = 0
+            for (id in ids) {
+                for (trackId in 1L..3L) {
+                    database.playlistDao().insertPlaylistTrack(
+                        PlaylistTrackCrossRef(playlistId = id, trackId = trackId, position = position++)
+                    )
+                }
+            }
         }
         val player = SilentPlayer()
         player.durationMs.value = 265_000L
@@ -444,6 +457,15 @@ class ScreenCaptureTest {
                     AuroraBackdrop {
                         Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f)) { PlaylistScreen(seed.viewModel) }
+                            // The app draws this fade above the bar, so the capture carries it too:
+                            // without it the last card looks cut off by a hard line.
+                            Box(
+                                Modifier.fillMaxWidth().height(22.dp).background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0x00FBFAFE), Color(0xF2FBFAFE))
+                                    )
+                                )
+                            )
                             GlassBottomBar(currentRoute = "playlists", onNavigate = {})
                         }
                     }
