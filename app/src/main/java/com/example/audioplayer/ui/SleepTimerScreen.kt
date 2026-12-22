@@ -40,7 +40,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.SleepTimerManager
 
@@ -126,12 +128,17 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
                             minutes = preset
                             customMinutes.value = preset.toFloat()
                         }
-                        .padding(horizontal = 22.dp, vertical = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 22.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
+                    // His durations are centred, and the chosen one is the only one in a pill.
                     Text(
                         "$preset min",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 22.sp,
+                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium
+                        ),
                         color = if (chosen) ZR7Theme.tokens.onAccent else ZR7Theme.tokens.textPrimary
                     )
                 }
