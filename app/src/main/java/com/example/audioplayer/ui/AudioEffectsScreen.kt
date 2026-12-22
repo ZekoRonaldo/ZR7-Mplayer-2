@@ -110,7 +110,7 @@ fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                drawRect(Brush.linearGradient(listOf(Color(0xFF101B4A), Color(0xFF241046), Color(0xFF0B1236)), endX = w))
+                drawRect(Brush.horizontalGradient(listOf(Color(0xFF101B4A), Color(0xFF241046), Color(0xFF0B1236)), endX = w))
                 // Nebula haze, violet on the left, pink on the right.
                 drawCircle(
                     brush = Brush.radialGradient(
