@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,7 +76,7 @@ fun SelfCheckScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     )
     val report = remember(facts) { AppReport.text(facts) }
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -85,6 +86,7 @@ fun SelfCheckScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             Text(
                 panelHeading("Self-check"),
                 style = ZR7Theme.type.headline,
+                color = ZR7Theme.tokens.textPrimary,
                 modifier = Modifier.padding(start = 4.dp)
             )
             Text(
@@ -103,12 +105,11 @@ fun SelfCheckScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     color = ZR7Theme.tokens.textPrimary
                 )
                 Spacer(Modifier.height(12.dp))
-                Button(
+                AuroraGradientButton(
+                    text = "Copy the report",
                     onClick = { clipboard.setText(AnnotatedString(report)) },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Copy the report")
-                }
+                )
                 Text(
                     "No file paths, no folder names, no track titles, nothing about your accounts.",
                     style = MaterialTheme.typography.labelSmall,

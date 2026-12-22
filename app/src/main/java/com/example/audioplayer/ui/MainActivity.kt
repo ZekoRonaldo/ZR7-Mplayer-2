@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -49,9 +50,16 @@ class MainActivity : ComponentActivity() {
             val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(this).collectAsState(initial = null)
             // The theme decides its own light and dark; the switch above picks which of the two.
             val themeId by SettingsDataStore.getThemeIdFlow(this).collectAsState(initial = "concept")
+            // His two display settings, read once here and applied by the theme itself.
+            val fontScale by SettingsDataStore.getFontScaleFlow(this).collectAsState(initial = 1f)
+            val accentHex by SettingsDataStore.getAccentColorFlow(this).collectAsState(initial = "")
             AudioPlayerTheme(
                 darkTheme = storedTheme ?: isSystemInDarkTheme(),
-                designId = themeId
+                designId = themeId,
+                fontScale = fontScale,
+                accentColor = accentHex.takeIf { it.isNotBlank() }?.let {
+                    runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
+                }
             ) {
                 RequestNotificationPermission()
                 if (lastCrash != null) {
@@ -107,5 +115,4 @@ private fun CrashScreen(crash: String, onDismiss: () -> Unit) {
         }
     }
 }
-
 

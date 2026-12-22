@@ -161,6 +161,26 @@ class MainViewModel @Inject constructor(
     val playlists: StateFlow<List<PlaylistEntity>> = _playlists.asStateFlow()
 
 
+    private val _showAlbumArt = MutableStateFlow(true)
+
+    /**
+     * Whether the app draws album art.
+     *
+     * Off hides the sleeves in every list and the cover behind Now Playing, and nothing else: the
+     * tracks, their names and their playback are untouched.
+     */
+    val showAlbumArt: StateFlow<Boolean> = _showAlbumArt.asStateFlow()
+
+    private val _playlistCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
+
+    /**
+     * How many songs each playlist holds, keyed by playlist id.
+     *
+     * Read from one grouped query rather than one per card, so a screen with twenty playlists still
+     * costs one read and a card can say "(248 songs)" the way his board does.
+     */
+    val playlistCounts: StateFlow<Map<Long, Int>> = _playlistCounts.asStateFlow()
+
     private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
     val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
 
@@ -546,6 +566,12 @@ class MainViewModel @Inject constructor(
         restoreQueueOnce()
         viewModelScope.launch {
             playlistRepository.getAllPlaylists().collect { _playlists.value = it }
+        }
+        viewModelScope.launch {
+            playlistRepository.getTrackCounts().collect { _playlistCounts.value = it }
+        }
+        viewModelScope.launch {
+            SettingsDataStore.getShowAlbumArtFlow(context).collect { _showAlbumArt.value = it }
         }
     }
 
@@ -1191,6 +1217,22 @@ class MainViewModel @Inject constructor(
 
 
     /**
+     * Empties the queue.
+     *
+     * Playback stops first, so emptying does not make the player run down the queue on its way
+     * out. The entries are then removed from the end, which never shifts the index of what is
+     * left, and the last removal takes the playing track with it. Nothing is deleted from his
+     * library: a queue is what is lined up, not what he owns.
+     */
+    fun clearQueue() {
+        exoPlayer.pause()
+        for (index in queue.value.indices.reversed()) {
+            exoPlayer.removeFromQueue(index)
+        }
+    }
+
+
+    /**
      * Remembers where in the track he is, so a resume lands in the same place rather than at the
      * start. Driven by the player's own position updates, saved about every ten seconds, so it
      * costs one write per ten seconds of listening rather than a timer of its own.
@@ -1353,7 +1395,7 @@ class MainViewModel @Inject constructor(
 
 
     /** Creates a playlist from the name typed in the playlists screen. */
-    fun createPlaylist(name: String) {
+    fun createPlaylist(name: String, emoji: String = PlaylistEmoji.DEFAULT) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -1361,7 +1403,8 @@ class MainViewModel @Inject constructor(
                 PlaylistEntity(
                     name = trimmed,
                     coverArtUri = null,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis(),
+                    emoji = emoji
                 )
             )
         }

@@ -76,6 +76,9 @@ android {
     testOptions {
         unitTests {
             isReturnDefaultValues = true
+            // The screen captures are Robolectric tests that compose the app's own screens, so the
+            // test needs the app's resources and theme, not the empty stub.
+            isIncludeAndroidResources = true
             // Robolectric normally downloads its android-all jar while the tests run. The jar comes
             // in as a Gradle dependency instead and Robolectric is pointed at that copy, so the
             // tests never depend on that download at run time.
@@ -85,6 +88,10 @@ android {
                     "robolectric.dependency.dir",
                     layout.buildDirectory.dir("robolectric-deps").get().asFile.absolutePath
                 )
+                // Real pixels rather than a shadow of them: without this the captures come out blank.
+                it.systemProperty("robolectric.graphicsMode", "NATIVE")
+                // The capture test prints its PNG as base64 so it can be read out of the build log.
+                it.testLogging { events("standardOut", "standardError", "failed") }
             }
         }
     }
@@ -176,6 +183,10 @@ dependencies {
     robolectricAndroidAll("org.robolectric:android-all-instrumented:14-robolectric-10818077-i4")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+    // Compose's own test harness, on the JVM under Robolectric, so a screen can be rendered and
+    // captured without a device.
+    testImplementation(platform("androidx.compose:compose-bom:2023.10.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

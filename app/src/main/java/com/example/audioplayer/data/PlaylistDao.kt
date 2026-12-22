@@ -23,6 +23,16 @@ interface PlaylistDao {
     suspend fun insertPlaylists(playlists: List<PlaylistEntity>): List<Long>
 
 
+    /**
+     * How many tracks each playlist holds, in one query rather than one per card.
+     *
+     * A playlist with nothing in it has no row here at all, so the screen reads a missing entry as
+     * zero songs instead of showing nothing.
+     */
+    @Query("SELECT playlistId, COUNT(*) AS songCount FROM playlist_track GROUP BY playlistId")
+    fun getTrackCounts(): Flow<List<PlaylistTrackCount>>
+
+
     @Query("DELETE FROM playlists WHERE id = :id")
     suspend fun deletePlaylist(id: Long)
 
@@ -77,3 +87,6 @@ interface PlaylistDao {
     @Query("DELETE FROM playlist_track WHERE trackId = :trackId")
     suspend fun deleteTrackReferences(trackId: Long)
 }
+
+/** One playlist's track count, as the playlists screen reads it. */
+data class PlaylistTrackCount(val playlistId: Long, val songCount: Int)

@@ -1,5 +1,15 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -22,14 +33,20 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.ExoPlayerWrapper
 import com.example.audioplayer.audio.SleepTimerManager
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SleepTimerScreen() {
+fun SleepTimerScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val exoPlayer = ExoPlayerWrapper.getInstance(context)
     val sleepTimer = SleepTimerManager.getInstance(context, exoPlayer)
@@ -37,90 +54,169 @@ fun SleepTimerScreen() {
     val running by sleepTimer.running.collectAsState()
     val remainingSeconds by sleepTimer.remainingSeconds.collectAsState()
 
-    var minutes by remember { mutableStateOf(0) }
+    // His board opens with one duration already chosen, so Start is never a dead button.
+    var minutes by remember { mutableStateOf(30) }
     val customMinutes = remember { mutableFloatStateOf(30f) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        Text(panelHeading("Sleep timer"), style = ZR7Theme.type.headline)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "The volume fades out over the last " + sleepTimer.fadeSeconds +
-                " seconds, then playback pauses. You will hear it coming down.",
-            style = MaterialTheme.typography.bodySmall
-        )
-        Spacer(Modifier.height(20.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AuroraIconButton(
+                icon = Zr7Icons.KeyboardArrowLeft,
+                contentDescription = "Back",
+                onClick = onBack,
+                size = 40.dp,
+                fill = Color.Transparent
+            )
+            Text(
+                "Sleep Timer",
+                style = ZR7Theme.type.headline,
+                color = ZR7Theme.tokens.textPrimary,
+                modifier = Modifier.weight(1f).padding(start = 4.dp)
+            )
+        }
 
-        Text("Choose a duration", style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        listOf(5, 10, 15, 30, 60, 120).chunked(3).forEach { rowMinutes ->
-            Row(
-                modifier = Modifier.fillMaxWidth().editorialRule().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowMinutes.forEach { preset ->
-                    Button(
-                        onClick = {
+        Spacer(Modifier.height(10.dp))
+        // The moon sits in its own soft disc, the way his board has it: a mark, not a picture.
+        Box(
+            Modifier
+                .size(132.dp)
+                .align(Alignment.CenterHorizontally)
+                .clip(CircleShape)
+                .background(Color(0x40FFFFFF))
+                .padding(26.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            MoonMark(Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            "Stop playback in:",
+            style = ZR7Theme.type.rowTitle,
+            color = ZR7Theme.tokens.textPrimary
+        )
+        Text(
+            "The volume fades out over the last ${sleepTimer.fadeSeconds} seconds, then playback " +
+                "pauses. You will hear it coming down.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+
+        Spacer(Modifier.height(14.dp))
+        // One duration is a choice, so it is the one that carries the accent; the rest are rows,
+        // not a grid of buttons.
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(15, 30, 45, 60, 90).forEach { preset ->
+                val chosen = minutes == preset
+                val shape = RoundedCornerShape(AuroraRadius.chip)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color.Transparent, shape)
+                        .clickable(enabled = !running) {
                             minutes = preset
                             customMinutes.value = preset.toFloat()
-                        },
-                        enabled = !running,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text("$preset min")
-                    }
+                        }
+                        .padding(horizontal = 22.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "$preset min",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (chosen) ZR7Theme.tokens.onAccent else ZR7Theme.tokens.textPrimary
+                    )
                 }
             }
         }
 
-        Spacer(Modifier.height(16.dp))
-        Text("Custom duration: ${customMinutes.value.toInt()} minutes", style = MaterialTheme.typography.titleMedium)
-        Slider(
-            value = customMinutes.value,
-            onValueChange = {
-                customMinutes.value = it
-                minutes = it.toInt()
-            },
-            valueRange = 1f..180f,
-            enabled = !running
-        )
-
-        Spacer(Modifier.height(20.dp))
-        if (running) {
-            Text(
-                "Time remaining ${formatRemaining(remainingSeconds)}",
-                style = MaterialTheme.typography.headlineSmall
-            )
-            if (remainingSeconds in 1..sleepTimer.fadeSeconds.toLong()) {
-                Text(
-                    "Fading out now",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(top = 4.dp)
+        Spacer(Modifier.height(18.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Custom duration",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Text(
+                        "${customMinutes.value.toInt()} min",
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+                AuroraSlider(
+                    value = customMinutes.value,
+                    onValueChange = {
+                        customMinutes.value = it
+                        minutes = it.toInt()
+                    },
+                    valueRange = 1f..180f,
+                    enabled = !running
                 )
             }
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { sleepTimer.stop() },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) {
-                Text("Cancel timer")
-            }
-        } else {
-            Text("No timer running", style = MaterialTheme.typography.bodyLarge)
-            Spacer(Modifier.height(12.dp))
-            Button(
-                onClick = { sleepTimer.start(if (minutes > 0) minutes else customMinutes.value.toInt()) },
-                enabled = minutes > 0 || customMinutes.value.toInt() > 0
-            ) {
-                Text("Start sleep timer")
+        }
+
+        if (running) {
+            Spacer(Modifier.height(18.dp))
+            AuroraGlassCard(Modifier.fillMaxWidth()) {
+                Column {
+                    Text(
+                        "Time remaining",
+                        style = ZR7Theme.type.rowSubtitle,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                    Text(
+                        formatRemaining(remainingSeconds),
+                        style = ZR7Theme.type.headline,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    if (remainingSeconds in 1..sleepTimer.fadeSeconds.toLong()) {
+                        Text(
+                            "Fading out now",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    // Stopping is the only action while a timer runs, so it is the one primary.
+                    AuroraGradientButton(
+                        text = "Cancel timer",
+                        onClick = { sleepTimer.stop() },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
+
+        if (!running) {
+            Spacer(Modifier.height(18.dp))
+            // Start belongs at the foot of the page as its own wide button, the way his board has
+            // it, not folded into a card.
+            AuroraGradientButton(
+                text = "Start",
+                onClick = {
+                    sleepTimer.start(if (minutes > 0) minutes else customMinutes.value.toInt())
+                },
+                enabled = minutes > 0 || customMinutes.value.toInt() > 0,
+                modifier = Modifier.fillMaxWidth().height(58.dp)
+            )
+        }
+
+        Spacer(Modifier.height(10.dp))
         Text(
             "The timer keeps counting while the app is closed and picks up where it left off.",
             style = MaterialTheme.typography.bodySmall,
@@ -138,5 +234,25 @@ private fun formatRemaining(seconds: Long): String {
         "%d:%02d:%02d".format(hours, minutes, secs)
     } else {
         "%d:%02d".format(minutes, secs)
+    }
+}
+
+/** A crescent, drawn as one shape: his board's mark for the timer, not a glyph from a font. */
+@Composable
+private fun MoonMark(modifier: Modifier = Modifier) {
+    val color = ZR7Theme.tokens.accent
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val disc = Path().apply { addOval(Rect(0f, 0f, w, h)) }
+        val bite = Path().apply { addOval(Rect(w * 0.34f, -h * 0.12f, w * 1.24f, h * 0.88f)) }
+        val crescent = Path().apply {
+            op(disc, bite, PathOperation.Difference)
+        }
+        drawPath(crescent, color)
+        // Two sparkles beside the crescent, as his board has them: part of the mark, drawn in the
+        // same colour so they read at any size.
+        drawCircle(color, radius = w * 0.055f, center = Offset(w * 0.80f, h * 0.20f))
+        drawCircle(color, radius = w * 0.035f, center = Offset(w * 0.90f, h * 0.36f))
     }
 }

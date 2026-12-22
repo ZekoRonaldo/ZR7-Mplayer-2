@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -41,13 +43,18 @@ fun HistoryScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val recentTracks by recent.collectAsState(initial = emptyList<Track>())
     val mostTracks by most.collectAsState(initial = emptyList<Track>())
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("History", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text(
+                    panelHeading("History"),
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
                 TextButton(onClick = onBack) { Text("Back") }
             }
             LazyColumn(
@@ -57,7 +64,7 @@ fun HistoryScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                item { SectionTitle("Recently played") }
+                item { AuroraSectionHeader("Recently played") }
                 if (recentTracks.isEmpty()) {
                     item { EmptyLine("Nothing played yet.") }
                 } else {
@@ -65,7 +72,7 @@ fun HistoryScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         HistoryRow(track) { viewModel.playTrack(track, recentTracks) }
                     }
                 }
-                item { SectionTitle("Most played") }
+                item { AuroraSectionHeader("Most played") }
                 if (mostTracks.isEmpty()) {
                     item { EmptyLine("Nothing played yet.") }
                 } else {
@@ -75,7 +82,8 @@ fun HistoryScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 }
                 item {
                     Spacer(Modifier.height(12.dp))
-                    Button(
+                    // Clearing is not the point of the screen, so it is not the primary action.
+                    OutlinedButton(
                         onClick = { viewModel.clearPlayHistory() },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
                     ) {
@@ -116,29 +124,18 @@ private fun EmptyLine(text: String) {
 
 @Composable
 private fun HistoryRow(track: Track, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                track.title,
-                style = ZR7Theme.type.rowTitle,
-                color = ZR7Theme.tokens.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                if (track.playCount > 0) {
-                    "${track.artist} · played ${track.playCount} times"
-                } else {
-                    track.artist
-                },
-                style = ZR7Theme.type.rowSubtitle,
-                color = ZR7Theme.tokens.textMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    // The component's track row, so a track looks the same here as on Home, Search and Queue.
+    AuroraTrackItem(
+        title = track.title,
+        artist = if (track.playCount > 0) {
+            "${track.artist} · played ${track.playCount} times"
+        } else {
+            track.artist
+        },
+        durationMs = track.durationMs,
+        model = track.albumArtUri,
+        seed = track.title + track.artist,
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 4.dp)
+    )
 }

@@ -1,6 +1,15 @@
 package com.example.audioplayer.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,6 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import coil.compose.rememberAsyncImagePainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,16 +57,34 @@ import com.example.audioplayer.domain.LibrarySearch
 fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val queue by viewModel.queue.collectAsState()
     val queueIndex by viewModel.queueIndex.collectAsState()
+    val showAlbumArt by viewModel.showAlbumArt.collectAsState()
     var filter by remember { mutableStateOf("") }
+    var confirmClear by remember { mutableStateOf(false) }
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Queue", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onBack) { Text("Back") }
+                AuroraIconButton(
+                    icon = Zr7Icons.KeyboardArrowLeft,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                    size = 40.dp,
+                    fill = Color.Transparent
+                )
+                Text(
+                    if (queue.isEmpty()) "Queue" else "Queue (${queue.size})",
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                )
+                if (queue.isNotEmpty()) {
+                    // Clear is real: it empties the queue, and it asks first because there is no
+                    // undo for a queue he lined up by hand.
+                    TextButton(onClick = { confirmClear = true }) { Text("Clear") }
+                }
             }
             if (queue.isEmpty()) {
                 Text(
@@ -66,14 +96,44 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             } else {
                 // The queue is the order he built, so a search here only narrows what is shown:
                 // moving a row still moves it in the real queue, at its real position.
-                OutlinedTextField(
-                    value = filter,
-                    onValueChange = { filter = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    label = { Text("Search the queue") }
-                )
+                // The same glass field as Search and Playlists.
+                val fieldShape = RoundedCornerShape(AuroraRadius.chip)
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(fieldShape)
+                        .background(Color(0x66FFFFFF))
+                        .border(1.dp, Color(0xCCFFFFFF), fieldShape)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Zr7Icon(
+                        Zr7Icons.Search,
+                        contentDescription = null,
+                        tint = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    BasicTextField(
+                        value = filter,
+                        onValueChange = { filter = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = ZR7Theme.tokens.textPrimary
+                        ),
+                        cursorBrush = SolidColor(ZR7Theme.tokens.accent),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            if (filter.isEmpty()) {
+                                Text(
+                                    "Search the queue",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = ZR7Theme.tokens.textMuted
+                                )
+                            }
+                            inner()
+                        }
+                    )
+                }
                 val shown = queue.withIndex().filter { LibrarySearch.matches(it.value, filter) }
                 if (shown.isEmpty()) {
                     Text(
@@ -92,18 +152,62 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                         val index = entry.index
                         val track = entry.value
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .clip(RoundedCornerShape(AuroraRadius.card))
+                                .background(
+                                    if (index == queueIndex) Color(0x33FFFFFF) else Color(0x1AFFFFFF)
+                                )
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // His board numbers the queue, so the position he is moving a track to
+                            // is readable without counting rows.
+                            Text(
+                                "${entry.index + 1}",
+                                style = ZR7Theme.type.rowSubtitle,
+                                color = ZR7Theme.tokens.textMuted,
+                                modifier = Modifier.width(20.dp)
+                            )
+                            if (showAlbumArt) {
+                                // The seeded tile is the base, and the cover draws over it. That
+                                // is the fix for the blank 44dp row: the row used to pick the
+                                // cover branch whenever albumArtUri was set, so when the painter
+                                // could not load (no file, no loader) it drew nothing at all and
+                                // the tile underneath was never there to show.
+                                Box(
+                                    Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(AuroraRadius.tile))
+                                ) {
+                                    ArtworkPlaceholder(
+                                        track.filePath.ifEmpty { track.title },
+                                        Modifier.fillMaxSize()
+                                    ) {
+                                        Zr7Icon(
+                                            Zr7Icons.Album,
+                                            contentDescription = null,
+                                            tint = ZR7Theme.tokens.textMuted,
+                                            modifier = Modifier.fillMaxSize(0.42f)
+                                        )
+                                    }
+                                    val cover = track.albumArtUri
+                                    if (cover != null) {
+                                        Image(
+                                            painter = rememberAsyncImagePainter(cover),
+                                            contentDescription = null,
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                            }
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     track.title,
                                     style = ZR7Theme.type.rowTitle,
-                                    color = if (index == queueIndex) {
-                                        ZR7Theme.tokens.accent
-                                    } else {
-                                        ZR7Theme.tokens.textPrimary
-                                    },
+                                    color = ZR7Theme.tokens.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -115,24 +219,67 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            IconButton(
-                                onClick = { viewModel.moveInQueue(index, index - 1) },
-                                enabled = index > 0
-                            ) {
-                                Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Move up")
-                            }
-                            IconButton(
-                                onClick = { viewModel.moveInQueue(index, index + 1) },
-                                enabled = index < queue.lastIndex
-                            ) {
-                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Move down")
-                            }
-                            IconButton(onClick = { viewModel.removeFromQueue(index) }) {
-                                Icon(Icons.Default.Close, contentDescription = "Remove from queue")
-                            }
+                            // The component's round control. A move that cannot happen is dimmed
+                            // and does nothing, rather than a dead button that looks alive.
+                            AuroraIconButton(
+                                icon = Zr7Icons.KeyboardArrowUp,
+                                contentDescription = "Move up",
+                                onClick = { if (index > 0) viewModel.moveInQueue(index, index - 1) },
+                                size = 32.dp,
+                                tint = ZR7Theme.tokens.textMuted.copy(
+                                    alpha = if (index > 0) 1f else 0.3f
+                                ),
+                                fill = Color.Transparent
+                            )
+                            AuroraIconButton(
+                                icon = Zr7Icons.KeyboardArrowDown,
+                                contentDescription = "Move down",
+                                onClick = {
+                                    if (index < queue.lastIndex) {
+                                        viewModel.moveInQueue(index, index + 1)
+                                    }
+                                },
+                                size = 32.dp,
+                                tint = ZR7Theme.tokens.textMuted.copy(
+                                    alpha = if (index < queue.lastIndex) 1f else 0.3f
+                                ),
+                                fill = Color.Transparent
+                            )
+                            AuroraIconButton(
+                                icon = Zr7Icons.Close,
+                                contentDescription = "Remove from queue",
+                                onClick = { viewModel.removeFromQueue(index) },
+                                size = 32.dp,
+                                tint = ZR7Theme.tokens.textMuted,
+                                fill = Color.Transparent
+                            )
                         }
                     }
                 }
+            }
+            if (confirmClear) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmClear = false },
+                    title = { Text("Clear the queue?") },
+                    text = {
+                        Text(
+                            "${queue.size} " + (if (queue.size == 1) "track" else "tracks") +
+                                " will leave the queue, the track playing now stops, and nothing " +
+                                "is deleted from your library."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                viewModel.clearQueue()
+                                confirmClear = false
+                            }
+                        ) { Text("Clear") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
+                    }
+                )
             }
             Spacer(Modifier.height(4.dp))
             Text(

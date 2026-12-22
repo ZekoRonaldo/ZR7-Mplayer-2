@@ -15,9 +15,14 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +34,9 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
@@ -52,27 +60,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.data.AudioPermission
 import com.example.audioplayer.domain.PlaybackState
 import com.example.audioplayer.domain.Track
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LibraryScreen(
     viewModel: MainViewModel,
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenBrowse: () -> Unit = {},
-    onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> }
+    onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> },
+    onOpenSearch: () -> Unit = {}
 ) {
+    // His own switch: off means no sleeves anywhere, including the row artwork.
+    val showAlbumArt by viewModel.showAlbumArt.collectAsState()
+
     val tracks by viewModel.tracks.collectAsState()
     val visibleTracks by viewModel.visibleTracks.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -125,61 +144,157 @@ fun LibraryScreen(
     }
 
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                LibraryHeader(
-                    trackCount = tracks.size,
-                    visibleCount = visibleTracks.size,
-                    favouritesOnly = favouritesOnly,
-                    searchQuery = searchQuery
-                )
-
-
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = viewModel::setSearchQuery,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    singleLine = true,
-                    shape = RoundedCornerShape(editorialRadius(16.dp)),
-                    label = { Text("Search title, artist or album") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                Text("Clear", style = MaterialTheme.typography.labelSmall)
+                // The board's home top: the greeting is type on the page, then the library as one
+                // card, then the four ways into it. Nothing here is a white box on a purple page.
+                Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(greetingForNow(), style = ZR7Theme.type.headline)
+                                // His greeting carries a small flame. Small on purpose: it is a
+                                // breath in the line, not an illustration.
+                                Text(
+                                    "\uD83D\uDD25",
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(start = 5.dp, bottom = 3.dp)
+                                )
                             }
-                        }
-                    }
-                )
-
-
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilterChip(
-                        selected = favouritesOnly,
-                        onClick = viewModel::toggleFavouritesOnly,
-                        label = { Text("Favourites") },
-                        leadingIcon = {
-                            Icon(
-                                if (favouritesOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = null
+                            Text(
+                                if (tracks.isEmpty()) "Let's find your music" else "Let's play something great!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ZR7Theme.tokens.textMuted,
+                                modifier = Modifier.padding(top = 2.dp)
                             )
                         }
+                        // Search is an icon in the header, the way the board has it. The field
+                        // lives on the Search tab, and this is the way in.
+                        IconButton(onClick = onOpenSearch) {
+                            Zr7Icon(
+                                Zr7Icons.Search,
+                                contentDescription = "Search",
+                                tint = ZR7Theme.tokens.textPrimary
+                            )
+                        }
+                        IconButton(onClick = {
+                            if (hasAudioPermission) {
+                                viewModel.scanLibrary()
+                            } else {
+                                permissionLauncher.launch(AudioPermission.required())
+                            }
+                        }) {
+                            Zr7Icon(Zr7Icons.Add, contentDescription = "Scan music", tint = ZR7Theme.tokens.textPrimary)
+                        }
+                    }
+
+                    // The hero: his loudest card. A saturated blue-violet panel with the app's
+                    // tile bright at the left and white ink on it; the photograph slot fills the
+                    // card once he says which picture, and until then the card's own light stands
+                    // in it, so nothing is invented.
+                    val heroShape = RoundedCornerShape(editorialRadius(22.dp))
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 12.dp)
+                            .shadow(
+                                elevation = 20.dp,
+                                shape = heroShape,
+                                clip = false,
+                                ambientColor = Color(0x3D2B2E8F),
+                                spotColor = Color(0x552B2E8F)
+                            )
+                            .clip(heroShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF7B6CFF),
+                                        Color(0xFF4E55D8),
+                                        Color(0xFF232A6B)
+                                    )
+                                ),
+                                heroShape
+                            )
+                            .border(1.dp, Color(0x40FFFFFF), heroShape)
+                            .clickable(onClick = onOpenBrowse)
+                    ) {
+                        // The photograph slot: fills the card, and stays empty until he names the
+                        // picture. The light gathers to the right, where the image's sky would be.
+                        Box(
+                            Modifier.matchParentSize().background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0x00FFFFFF),
+                                        Color(0x14FFFFFF),
+                                        Color(0x33FFFFFF)
+                                    )
+                                )
+                            )
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(46.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF5EA9FC), Color(0xFF7260FC))
+                                        ),
+                                        RoundedCornerShape(14.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Zr7Icons.PlaylistPlay,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(
+                                    "Your Music",
+                                    style = ZR7Theme.type.rowTitle,
+                                    color = Color.White
+                                )
+                                Text(
+                                    if (tracks.isEmpty()) "Nothing scanned yet"
+                                    else "${tracks.size} songs",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xE6FFFFFF)
+                                )
+                            }
+                            Zr7Icon(
+                                Zr7Icons.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                        }
+                    }
+
+                    AuroraSectionHeader(
+                        "Quick Access",
+                        modifier = Modifier.padding(top = 18.dp),
+                        large = true
                     )
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // His tiles carry a colour each, not one accent four times.
+                        QuickTile("Artists", Zr7Icons.PersonFilled, Color(0xFF3B82F6)) {
+                            onOpenBrowseTarget(SEARCH_ARTIST, "")
+                        }
+                        QuickTile("Albums", Zr7Icons.AlbumFilled, Color(0xFF7260FC)) {
+                            onOpenBrowseTarget(SEARCH_ALBUM, "")
+                        }
+                        QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF0739B), onOpenBrowse)
+                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFE08A5C), onOpenBrowse)
+                    }
                 }
 
 
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = onOpenBrowse) { Text("Browse albums, artists and folders") }
-                }
 
 
                 // The count of rows whose file is not there, so a missing row in a folder he does
@@ -222,24 +337,7 @@ fun LibraryScreen(
                 }
 
 
-                // The order the list is in, so a long library can be read the way he thinks of it.
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    com.example.audioplayer.domain.LibrarySort.Order.values().toList().chunked(2).forEach { pair ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            pair.forEach { order ->
-                                FilterChip(
-                                    selected = sortOrder == order,
-                                    onClick = { viewModel.setSortOrder(order) },
-                                    label = { Text(order.label) }
-                                )
-                            }
-                        }
-                    }
-                }
+
 
 
                 if (selecting) {
@@ -262,6 +360,22 @@ fun LibraryScreen(
                         }) { Text("Cancel") }
                     }
                 }
+
+                AuroraSectionHeader(
+                    "Recently Played",
+                    modifier = Modifier.padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 10.dp,
+                        bottom = 2.dp
+                    ),
+                    action = "See All",
+                    large = true,
+                    onAction = {
+                        viewModel.setSearchQuery("")
+                        if (favouritesOnly) viewModel.toggleFavouritesOnly()
+                    }
+                )
 
                 // Which of the four states the screen is in, so the change from the loading rows
                 // to the list changes over instead of cutting.
@@ -336,10 +450,10 @@ fun LibraryScreen(
                                     Row(
                                         Modifier.fillMaxWidth()
                                             .clickable { onOpenPlaylist(playlist.id) }
-                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.PlaylistPlay, contentDescription = null)
+                                        Zr7Icon(Zr7Icons.PlaylistPlay, contentDescription = null)
                                         Spacer(Modifier.width(12.dp))
                                         Text(playlist.name, style = MaterialTheme.typography.bodyLarge)
                                     }
@@ -348,6 +462,7 @@ fun LibraryScreen(
                             items(visibleTracks, key = { it.id.toString() }) { track ->
                                 TrackRow(
                                     track = track,
+                                    showArtwork = showAlbumArt,
                                     isPlaying = track.id == playingTrackId,
                                     unavailable = track.id in unavailableIds,
                                     selected = track.id in selectedIds,
@@ -457,16 +572,18 @@ fun LibraryScreen(
                     onDismiss = { reviewingMissing = false }
                 )
             }
-            FloatingActionButton(
-                onClick = {
-                    if (hasAudioPermission) {
-                        viewModel.scanLibrary()
-                    } else {
-                        permissionLauncher.launch(AudioPermission.required())
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-            ) { Icon(Icons.Default.Add, contentDescription = "Scan music") }
+            // The scan control moved into the header row. A floating button here sat on top of the
+            // last row's heart, and a list row is not something a control should ever cover.
+            // The list scrolls to this edge, and a row cut by a hard line reads as a broken tile.
+            // The fade is drawn over the content, inside this box, so whatever is being scrolled
+            // ends in the page's own light instead of being sliced.
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp).background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x00F8F6FE), Color(0xE6F8F6FE), Color(0xFFF8F6FE))
+                    )
+                )
+            )
         }
     }
 }
@@ -512,6 +629,7 @@ private fun LibraryHeader(
 @Composable
 private fun TrackRow(
     track: Track,
+    showArtwork: Boolean,
     isPlaying: Boolean,
     unavailable: Boolean,
     selected: Boolean,
@@ -553,18 +671,39 @@ private fun TrackRow(
             .playingMark(mark)
             .clip(RoundedCornerShape(editorialRadius(16.dp)))
             .background(tint)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            // A long press opens the row's actions. The row itself stays calm: no kebab, no heart,
+            // just the sleeve, the title, the artist and the length.
+            .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // The same cover fade Now Playing has, carried into the list: a cover arriving, or one
         // track giving way to the next, changes over rather than snapping. Keyed on the cover
         // itself, so nothing fades when the row is merely re-read.
+        // Off, the row keeps its shape and its spacing and simply drops the sleeve.
+        if (showArtwork) {
         Crossfade(
             targetState = track.albumArtUri,
             animationSpec = tween(artworkMs),
             label = "row-artwork",
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(12.dp, artwork = true)))
+            modifier = Modifier
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(editorialRadius(14.dp, artwork = true)),
+                    clip = false,
+                    ambientColor = Color(0x334C1D95),
+                    spotColor = Color(0x4D6D28D9)
+                )
+                .size(64.dp)
+                .clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
+                // A lit edge on the sleeve, so a flat cover still reads as a tile with depth.
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(
+                        listOf(Color(0x66FFFFFF), Color(0x1AFFFFFF))
+                    ),
+                    RoundedCornerShape(editorialRadius(14.dp, artwork = true))
+                )
         ) { cover ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (cover != null) {
@@ -580,7 +719,7 @@ private fun TrackRow(
                         Modifier.fillMaxSize()
                     ) {
                         Icon(
-                            Icons.Default.Album,
+                            Zr7Icons.Album,
                             contentDescription = "Album artwork",
                             tint = ZR7Theme.tokens.textMuted
                         )
@@ -588,12 +727,13 @@ private fun TrackRow(
                 }
             }
         }
-        Spacer(Modifier.width(14.dp))
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 track.title,
                 style = ZR7Theme.type.rowTitle,
-                fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = FontWeight.Bold,
                 color = if (isPlaying) ZR7Theme.tokens.accent else ZR7Theme.tokens.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -614,16 +754,20 @@ private fun TrackRow(
         }
         if (selectionActive) {
             Icon(
-                imageVector = if (selected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                imageVector = if (selected) Zr7Icons.CheckCircle else Zr7Icons.RadioButtonUnchecked,
                 contentDescription = if (selected) "Picked" else "Not picked",
                 tint = if (selected) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
             )
             Spacer(Modifier.width(4.dp))
         }
+        Text(
+            trackLength(track.durationMs),
+            style = MaterialTheme.typography.labelSmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(start = 6.dp)
+        )
         Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More actions")
-            }
+            // No button here: the menu is what a long press on the row opens.
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 if (unavailable) {
                     MissingFileLocateItem {
@@ -652,18 +796,25 @@ private fun TrackRow(
                         ratingOpen = true
                     }
                 )
+                // The two things that used to sit on the row live here now, so the row is quiet and
+                // nothing it could do before is gone.
+                DropdownMenuItem(
+                    text = {
+                        Text(if (track.isFavorite) "Remove from favourites" else "Add to favourites")
+                    },
+                    onClick = {
+                        menuOpen = false
+                        onToggleFavourite()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text("Select several") },
+                    onClick = {
+                        menuOpen = false
+                        onLongClick()
+                    }
+                )
             }
-        }
-        IconButton(onClick = onToggleFavourite) {
-            Icon(
-                imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                contentDescription = if (track.isFavorite) "Remove from favourites" else "Add to favourites",
-                tint = if (track.isFavorite) {
-                    ZR7Theme.tokens.accent
-                } else {
-                    ZR7Theme.tokens.textMuted
-                }
-            )
         }
     }
     // The rating is his own, kept on the track, and clearing it puts the track back to unrated.
@@ -722,7 +873,7 @@ private fun SearchGroupRow(title: String, subtitle: String, onClick: () -> Unit)
     Row(
         Modifier.fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -773,7 +924,7 @@ private fun SkeletonRows() {
                     Modifier.size(56.dp).clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
                         .background(ZR7Theme.tokens.elevated.copy(alpha = alpha))
                 )
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Box(
                         Modifier.fillMaxWidth(0.62f).height(14.dp).clip(RoundedCornerShape(7.dp))
@@ -826,3 +977,57 @@ private fun NoMatchesState(favouritesOnly: Boolean, searchQuery: String) {
  * cutting, so the loading rows give way to the list rather than blinking out.
  */
 private enum class LibraryState { LOADING, EMPTY, NO_MATCHES, LIST }
+
+
+/** The greeting the board opens with, taken from the clock rather than fixed. */
+private fun greetingForNow(): String {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    return when {
+        hour < 12 -> "Good morning"
+        hour < 18 -> "Good afternoon"
+        else -> "Good evening"
+    }
+}
+
+/** One of the four ways in: a light tile with its name under it. */
+@Composable
+private fun QuickTile(
+    name: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    glyph: Color,
+    onClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // Solid, near-opaque white. The glass film on these made them pale and cost the page its
+        // contrast; a tile is a light surface, not a window.
+        val tileShape = RoundedCornerShape(editorialRadius(19.dp))
+        Box(
+            Modifier.size(60.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = tileShape,
+                    clip = false,
+                    ambientColor = Color(0x264C1D95),
+                    spotColor = Color(0x336D28D9)
+                )
+                .clip(tileShape)
+                .background(Color(0xF7FFFFFF), tileShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = name, tint = glyph, modifier = Modifier.size(40.dp))
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.labelSmall,
+            color = ZR7Theme.tokens.textPrimary,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+    }
+}
+
+/** A track's length as minutes and seconds, the way the board writes it. */
+private fun trackLength(durationMs: Long): String {
+    val totalSeconds = (durationMs / 1000L).coerceAtLeast(0L)
+    return (totalSeconds / 60L).toString() + ":" + (totalSeconds % 60L).toString().padStart(2, '0')
+}

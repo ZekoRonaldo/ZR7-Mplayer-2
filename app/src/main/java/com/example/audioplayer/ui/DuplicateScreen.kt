@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,15 +46,16 @@ fun DuplicateScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
 
     LaunchedEffect(Unit) { viewModel.loadDuplicates() }
 
-    Surface(Modifier.fillMaxSize(), color = ZR7Theme.tokens.page) {
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Duplicates",
-                    style = MaterialTheme.typography.headlineSmall,
+                    panelHeading("Duplicates"),
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onBack) { Text("Back") }
@@ -81,12 +83,7 @@ fun DuplicateScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
             ) {
                 items(groups, key = { it.title + "|" + it.artist }) { group ->
                     val keeper = Duplicates.keeper(group)
-                    Surface(
-                        Modifier.fillMaxWidth(),
-                        color = ZR7Theme.tokens.page,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, ZR7Theme.tokens.border)
-                    ) {
+                    AuroraGlassCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
                             Text(
                                 group.title,

@@ -16,10 +16,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -200,6 +204,103 @@ val ConceptLight = ZR7Design(
 )
 
 
+private val AuroraType = ZR7Type(
+    // Heavy and tight at the top, small and quiet underneath: the board's contrast between levels
+    // is in the weight, not in the size alone. A light 30sp heading reads thin next to it.
+    // The board steps hard: a greeting you cannot miss, quiet section labels, song titles in
+    // between. One weight everywhere is what made the screens read as a list of equal things.
+    headline = TextStyle(fontSize = 31.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.0).sp),
+    sectionLabel = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp),
+    rowTitle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+    rowSubtitle = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Normal),
+    body = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Normal)
+)
+
+/**
+ * The redesign: frosted glass over a violet aurora.
+ *
+ * Deep violet page, a lit wash behind it, cards that are translucent rather than filled, large
+ * rounded corners and a light type scale for headings. The screens read the same tokens they always
+ * did, so this is a design language and not a repaint of every screen.
+ */
+val AuroraDark = ZR7Design(
+    id = "aurora",
+    name = "Aurora",
+    palette = ZR7Palette(
+        // Every value here was sampled off the board rather than picked by eye: the page at the top
+        // and the bottom of his home screen, the tile fill, the accent on his violet control, and
+        // the ink of his headings and secondary lines.
+        page = Color(0xFFDCD3F0),
+        card = Color(0x8CF6F2FF),
+        elevated = Color(0xB3F6F2FF),
+        border = Color(0xCCFFFFFF),
+        accent = Color(0xFF7260FC),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x337260FC),
+        textPrimary = Color(0xFF12102E),
+        textMuted = Color(0xFF4C4768),
+        washStart = Color(0xFF7260FC),
+        washEnd = Color(0xFF3A3F78)
+    ),
+    shape = ZR7Shape(card = 28.dp, artwork = 18.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    type = AuroraType,
+    accentRole = AccentRole.HIGHLIGHT,
+    artworkStyle = ArtworkStyle.GRADIENT,
+    artHueFrom = 276f,
+    artHueTo = 196f,
+    containerStyle = ContainerStyle.CARD,
+    glassCards = true
+)
+
+/**
+ * The same glass language at the other end of the scale, for the one dark screen.
+ *
+ * Now Playing puts the artwork behind everything and washes it dark, so the ink there has to be
+ * light. Same shapes, same tokens, same accent: the language holds, the light changes.
+ */
+val AuroraNight = AuroraDark.copy(
+    id = "aurora-night",
+    name = "Aurora Night",
+    palette = AuroraDark.palette.copy(
+        page = Color(0xFF120B24),
+        card = Color(0x2EFFFFFF),
+        elevated = Color(0x3DFFFFFF),
+        border = Color(0x40FFFFFF),
+        accent = Color(0xFF7C4DFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x4D7C4DFF),
+        textPrimary = Color(0xFFF7F3FF),
+        textMuted = Color(0xFFD3C7EE)
+    )
+)
+
+/** The same language on a pale wash, for a phone set to light. */
+val AuroraLight = ZR7Design(
+    id = "aurora",
+    name = "Aurora",
+    palette = ZR7Palette(
+        page = Color(0xFFF7F3FF),
+        card = Color(0xCCFFFFFF),
+        elevated = Color(0xFFFFFFFF),
+        border = Color(0x332A1055),
+        accent = Color(0xFF7C4DFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x227C4DFF),
+        textPrimary = Color(0xFF1B1233),
+        textMuted = Color(0xFF5F5578),
+        washStart = Color(0xFFE9DFFF),
+        washEnd = Color(0xFFDDEBFF)
+    ),
+    shape = ZR7Shape(card = 28.dp, artwork = 18.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    type = AuroraType,
+    accentRole = AccentRole.HIGHLIGHT,
+    artworkStyle = ArtworkStyle.GRADIENT,
+    artHueFrom = 276f,
+    artHueTo = 196f,
+    containerStyle = ContainerStyle.CARD,
+    glassCards = true
+)
+
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
@@ -222,12 +323,20 @@ object ZR7Theme {
 }
 
 private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
-    primary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.textPrimary else design.palette.accent,
+    primary = when {
+        // Text links on the dark screen: a deep violet link on a deep violet page is unreadable, so
+        // the ink goes lighter while filled controls keep the brand violet underneath.
+        design.palette.textPrimary.luminance() > 0.5f -> Color(0xFFB9A0FF)
+        design.accentRole != AccentRole.HIGHLIGHT -> design.palette.textPrimary
+        else -> design.palette.accent
+    },
     onPrimary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.page else design.palette.onAccent,
 
     secondary = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.textPrimary else design.palette.washEnd ?: design.palette.accent,
-    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
-    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
+    // A chosen chip is the accent with its own ink on top, which is what the board shows. The old
+    // luminance rule turned every chosen chip grey on a dark page.
+    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
+    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
     surface = design.palette.card,
@@ -243,8 +352,10 @@ private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
     onPrimary = if (design.accentRole != AccentRole.HIGHLIGHT) design.palette.page else design.palette.onAccent,
 
     secondary = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.textPrimary else design.palette.washEnd ?: design.palette.accent,
-    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
-    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
+    // A chosen chip is the accent with its own ink on top, which is what the board shows. The old
+    // luminance rule turned every chosen chip grey on a dark page.
+    secondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.accent else if (design.palette.page.luminance() < 0.4f) Color(0xFF4A4458) else Color(0xFFE8DEF8),
+    onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
     surface = design.palette.card,
@@ -265,11 +376,35 @@ private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
 fun AudioPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     designId: String = "concept",
+    // His own settings, applied here once so every screen follows: a scale on the app's text and
+    // an accent that replaces the measured one without touching the page or the ink.
+    fontScale: Float = 1f,
+    accentColor: Color? = null,
     content: @Composable () -> Unit
 ) {
-    val design = designFor(designId, darkTheme)
+    val baseDesign = designFor(designId, darkTheme)
+    val design = if (accentColor != null) {
+        baseDesign.copy(
+            palette = baseDesign.palette.copy(
+                accent = accentColor,
+                accentSoft = accentColor.copy(alpha = 0.25f)
+            )
+        )
+    } else baseDesign
+    val baseDensity = LocalDensity.current
     val colorScheme = if (darkTheme) colorSchemeFor(design) else lightColorSchemeFor(design)
-    CompositionLocalProvider(LocalZR7Design provides design) {
+    // Text that sets no colour of its own has to get one from the design. Without this it falls
+    // back to black, which is how a light title ended up near-black on a dark wash.
+    CompositionLocalProvider(
+        LocalZR7Design provides design,
+        LocalContentColor provides design.palette.textPrimary,
+        // The scale rides on the density, so text set in sp anywhere in the app follows it,
+        // including the Material components that never read the design's own type scale.
+        LocalDensity provides Density(
+            density = baseDensity.density,
+            fontScale = baseDensity.fontScale * fontScale
+        )
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography(),
@@ -282,12 +417,33 @@ fun AudioPlayerTheme(
     }
 }
 
+/**
+ * Puts one screen in the dark half of the glass language.
+ *
+ * Everything else in the app is light glass with dark ink. Now Playing is the exception the board
+ * makes: artwork large, a dark wash over it, light ink and the transport on top of the dark.
+ */
+@Composable
+fun DarkGlassTheme(content: @Composable () -> Unit) {
+    val design = AuroraNight
+    CompositionLocalProvider(
+        LocalZR7Design provides design,
+        LocalContentColor provides design.palette.textPrimary
+    ) {
+        MaterialTheme(
+            colorScheme = colorSchemeFor(design),
+            typography = Typography(),
+            content = content
+        )
+    }
+}
+
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
 fun designFor(designId: String, darkTheme: Boolean): ZR7Design {
     // Only the main theme is offered now. Anything else - including an install that still has
     // "editorial" or "instrument" stored from an earlier build - lands on it rather than on a
     // design that no longer exists.
-    return if (darkTheme) ConceptDark else ConceptLight
+    return if (darkTheme) AuroraDark else AuroraLight
 }
 
 /**
@@ -321,9 +477,11 @@ fun trackGradient(seed: String, dark: Boolean, hueFrom: Float, hueTo: Float): Li
     val offset = ((hash.toLong() and 0xFFFFFFFFL) % 1000L) / 1000f
     val hue = hueFrom + span * offset
     val hue2 = hue + (if (span >= 0f) 14f else -14f)
-    val saturation = if (dark) 0.44f else 0.54f
-    val lightness = if (dark) 0.33f else 0.60f
-    val lightness2 = if (dark) 0.19f else 0.46f
+    // Light pages need a stronger tile than they used to: at 0.54/0.60 the placeholder came out a
+    // faint lilac on a lilac page and vanished at 44dp. Same hues, same seeding, more colour.
+    val saturation = if (dark) 0.52f else 0.70f
+    val lightness = if (dark) 0.33f else 0.55f
+    val lightness2 = if (dark) 0.19f else 0.40f
     return listOf(
         Color.hsl(hue, saturation, lightness),
         Color.hsl(hue2, saturation * 0.9f, lightness2)
@@ -364,9 +522,18 @@ internal fun DesignGroup(
     } else if (ZR7Theme.design.containerStyle == ContainerStyle.BLOCK) {
         Column(modifier.background(ZR7Theme.tokens.elevated).editorialRule().padding(14.dp), content = content)
     } else {
-        Card(modifier = modifier, shape = shape, border = border,
-            colors = CardDefaults.cardColors(containerColor = containerColor)) {
-            Column(Modifier.padding(16.dp), content = content)
+        // Drawn from the design's own tokens instead of a Material card. A Material card picks its
+        // own tint and its own ink, which is how a pale card ended up carrying pale text on the
+        // dark screen.
+        Box(
+            modifier
+                .clip(shape)
+                .background(containerColor, shape)
+                .then(if (border != null) Modifier.border(border, shape) else Modifier)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides ZR7Theme.tokens.textPrimary) {
+                Column(Modifier.padding(16.dp), content = content)
+            }
         }
     }
 }
@@ -386,7 +553,15 @@ internal fun ArtworkPlaceholder(
                 if (design.accentRole == AccentRole.RULE) design.palette.accent.copy(alpha = 0.12f).compositeOver(design.palette.elevated)
                 else design.palette.elevated
             )
-            else Modifier.background(conceptBrush ?: Brush.linearGradient(artworkColors(seed, design)))
+            else Modifier.background(
+                conceptBrush ?: Brush.linearGradient(
+                    // The accent is mixed in so a tile with no cover reads as part of this theme
+                    // rather than as a wash: one change here reaches every screen that has one.
+                    artworkColors(seed, design).map {
+                        androidx.compose.ui.graphics.lerp(it, design.palette.accent, 0.22f)
+                    }
+                )
+            )
         ),
         contentAlignment = Alignment.Center
     ) {

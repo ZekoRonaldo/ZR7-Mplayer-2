@@ -3,6 +3,7 @@ package com.example.audioplayer.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -35,6 +36,9 @@ object SettingsDataStore {
 
     /** Which design language the app wears. Defaults to the first theme. */
     private val THEME_ID = stringPreferencesKey("theme_id")
+    private val SHOW_ALBUM_ART = booleanPreferencesKey("show_album_art")
+    private val FONT_SCALE = floatPreferencesKey("font_scale")
+    private val ACCENT_COLOR = stringPreferencesKey("accent_color")
 
     fun getThemeModeFlow(context: Context): Flow<Boolean> =
         context.audioPlayerDataStore.data.map { it[THEME_MODE] ?: false }
@@ -72,6 +76,44 @@ object SettingsDataStore {
 
     suspend fun saveEqPresetIndex(context: Context, index: Int) {
         context.audioPlayerDataStore.edit { it[EQ_PRESET_INDEX] = index }
+    }
+
+    /**
+     * Whether the app draws album art.
+     *
+     * Defaults to true: a library that suddenly loses its sleeves after an update would look
+     * broken, so "off" only ever comes from him turning it off.
+     */
+    fun getShowAlbumArtFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[SHOW_ALBUM_ART] ?: true }
+
+    suspend fun saveShowAlbumArt(context: Context, show: Boolean) {
+        context.audioPlayerDataStore.edit { it[SHOW_ALBUM_ART] = show }
+    }
+
+    /**
+     * How large the app's text is drawn, as a multiple of its own scale.
+     *
+     * One is the app as designed; the slider moves between 0.85 and 1.30 and nothing else changes.
+     */
+    fun getFontScaleFlow(context: Context): Flow<Float> =
+        context.audioPlayerDataStore.data.map { it[FONT_SCALE] ?: 1f }
+
+    suspend fun saveFontScale(context: Context, scale: Float) {
+        context.audioPlayerDataStore.edit { it[FONT_SCALE] = scale.coerceIn(0.85f, 1.30f) }
+    }
+
+    /**
+     * The accent he chose, as a hex string.
+     *
+     * Empty means the accent measured from his board, which is what the app uses until he picks
+     * another colour, so an upgrade never changes the accent on its own.
+     */
+    fun getAccentColorFlow(context: Context): Flow<String> =
+        context.audioPlayerDataStore.data.map { it[ACCENT_COLOR] ?: "" }
+
+    suspend fun saveAccentColor(context: Context, hex: String) {
+        context.audioPlayerDataStore.edit { it[ACCENT_COLOR] = hex }
     }
 
     fun getThemeIdFlow(context: Context): Flow<String> =
@@ -125,6 +167,19 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[stringPreferencesKey("eq_bands_" + routeKey)] = levels }
     }
 
+    /**
+     * The preamp, in milliBels, for the equalizer.
+     *
+     * A key of its own rather than part of the saved curve, so a curve written by an older build
+     * still reads as a curve and a preamp of zero is simply the default.
+     */
+    fun getEqPreampFlow(context: Context): Flow<Int> =
+        context.audioPlayerDataStore.data.map { it[intPreferencesKey("eq_preamp")] ?: 0 }
+
+    suspend fun saveEqPreamp(context: Context, millibels: Int) {
+        context.audioPlayerDataStore.edit { it[intPreferencesKey("eq_preamp")] = millibels }
+    }
+
     /** The fade between tracks in seconds. Off until he turns it on. */
     fun getCrossfadeSecondsFlow(context: Context): Flow<Int> =
         context.audioPlayerDataStore.data.map { it[CROSSFADE_SECONDS] ?: 0 }
@@ -171,4 +226,3 @@ object SettingsDataStore {
         context.audioPlayerDataStore.edit { it[LAST_POSITION] = positionMs }
     }
 }
-

@@ -21,7 +21,7 @@ class WaveformRenderersFactory(context: Context) : DefaultRenderersFactory(conte
         enableAudioTrackPlaybackParams: Boolean,
         enableOffload: Boolean
     ): AudioSink = DefaultAudioSink.Builder(context)
-        .setAudioProcessors(arrayOf<AudioProcessor>(WaveformTapProcessor()))
+        .setAudioProcessors(arrayOf<AudioProcessor>(WaveformTapProcessor(), ChannelBalanceProcessor()))
         .setEnableFloatOutput(enableFloatOutput)
         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
         .setOffloadMode(

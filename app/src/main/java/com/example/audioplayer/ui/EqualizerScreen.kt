@@ -1,21 +1,38 @@
 package com.example.audioplayer.ui
 
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,21 +42,29 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.audioplayer.audio.AudioEffectController
 import com.example.audioplayer.domain.EqualizerPreset
+import java.util.Locale
 
 /**
  * The equalizer, built around the shape of the curve it is making.
  *
- * The same controls as before - the enable switch, the preset chips, one slider per band, the bass
- * boost switch and its strength - with the band gains drawn as a response curve above them, so the
- * screen shows what it is doing instead of only listing numbers.
+ * The same controls as before, on the design system's own components: the response curve in a glass
+ * card with the enable switch, the presets as wrapping chips, one slider per band, and bass boost
+ * with its strength. Nothing here is decoration; every control drives the audio effect controller.
+ *
+ * When the device does not expose an equalizer the controls say so and stay disabled rather than
+ * showing a switch that claims to be doing something.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EqualizerScreen() {
+fun EqualizerScreen(
+    onBack: (() -> Unit)? = null,
+    // The capture harness renders the screen on a device with no audio effects, where every
+    // control draws disabled. A preview draws the active look instead, so the picture shows the
+    // design rather than the harness. The app never passes it.
+    preview: Boolean = false
+) {
     val context = LocalContext.current
     val effects = AudioEffectController.getInstance(context)
     val supported by effects.supported.collectAsState()
@@ -48,152 +73,251 @@ fun EqualizerScreen() {
     val presetIndex by effects.presetIndex.collectAsState()
     val bassBoostEnabled by effects.bassBoostEnabled.collectAsState()
     val bassBoostStrength by effects.bassBoostStrength.collectAsState()
+    val bandCentres by effects.bandCentres.collectAsState()
+    val preamp by effects.preamp.collectAsState()
     val outputRoute by effects.route.collectAsState()
 
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp)
     ) {
-        Text(
-            panelHeading("Equalizer"),
-            style = ZR7Theme.type.headline,
-            modifier = Modifier.padding(start = 4.dp)
-        )
+        // The master switch sits at the top right, where the board has it: one thing to turn the
+        // whole curve on or off, before any of the controls below.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Pushed, so it carries its own way back, as the board's screen does.
+            if (onBack != null) {
+                Box(Modifier.padding(end = 14.dp, top = 2.dp)) {
+                    Zr7Icon(
+                        Zr7Icons.KeyboardArrowLeft,
+                        contentDescription = "Back",
+                        tint = ZR7Theme.tokens.textPrimary,
+                        modifier = Modifier.size(26.dp).clickable { onBack() }
+                    )
+                }
+            }
+            Text(
+                panelHeading("Equalizer"),
+                style = ZR7Theme.type.headline,
+                color = ZR7Theme.tokens.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            AuroraSwitch(
+                checked = enabled,
+                onCheckedChange = effects::setEnabled,
+                enabled = supported
+            )
+        }
+        // Full width under the title, so the line reads in one go instead of wrapping around the
+        // switch.
         Text(
             "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
             style = MaterialTheme.typography.bodySmall,
             color = ZR7Theme.tokens.textMuted,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+            modifier = Modifier.padding(top = 2.dp)
         )
 
         if (!supported) {
-            Spacer(Modifier.height(6.dp))
             Text(
-                "This device does not expose an audio equalizer, so the controls below will not change the sound.",
+                "No audio equalizer on this device, so these controls stay off.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 4.dp)
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(top = 8.dp)
             )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        // The preset is the name of the curve, so it reads as one field under the title, the way
+        // the board has it: the current name on the left, the chevron on the right.
+        val presetNames = EqualizerPreset.BUILT_IN.map { it.name } + "Custom"
+        val selectedPreset = if (presetIndex in EqualizerPreset.BUILT_IN.indices) {
+            presetIndex
+        } else {
+            EqualizerPreset.BUILT_IN.size
+        }
+        var presetMenuOpen by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(Color(0xB3FFFFFF))
+                    .clickable(enabled = supported) { presetMenuOpen = true }
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    presetNames.getOrElse(selectedPreset) { "Custom" },
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Zr7Icon(
+                    Zr7Icons.KeyboardArrowDown,
+                    contentDescription = "Choose a preset",
+                    tint = ZR7Theme.tokens.textMuted
+                )
+            }
+            DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
+                presetNames.forEachIndexed { index, name ->
+                    DropdownMenuItem(
+                        text = { Text(name) },
+                        onClick = {
+                            presetMenuOpen = false
+                            if (index in EqualizerPreset.BUILT_IN.indices) {
+                                effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
+                            }
+                        }
+                    )
+                }
+            }
         }
 
         Spacer(Modifier.height(16.dp))
-        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.elevated) {
-            EqualizerCurve(levels = bandLevels, enabled = enabled && supported)
-            Spacer(Modifier.height(12.dp))
+        // The bands first, the way the board leads: the faders are the screen.
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom
             ) {
-                Text(
-                    "Enable equalizer",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Switch(checked = enabled, onCheckedChange = effects::setEnabled)
+                bandLevels.forEachIndexed { index, level ->
+                    BandFader(
+                        level = level,
+                        label = formatFrequency(bandCentres.getOrElse(index) { index }),
+                        enabled = supported && enabled,
+                        active = preview || (supported && enabled),
+                        onChange = { effects.setBandLevel(index, it) }
+                    )
+                }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "Presets",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-        Spacer(Modifier.height(6.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            EqualizerPreset.BUILT_IN.forEachIndexed { index, preset ->
-                FilterChip(
-                    selected = presetIndex == index,
-                    onClick = { effects.applyPreset(preset, index) },
-                    label = { Text(preset.name) },
-                    shape = RoundedCornerShape(editorialRadius(8.dp)),
-                    enabled = supported
-                )
+        Spacer(Modifier.height(18.dp))
+        // The curve is a read-out, not a control, so it sits under the bands and only appears when
+        // there is a curve to read.
+        if (bandLevels.any { it != 0 } || (enabled && supported)) {
+            AuroraGlassCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier.height(120.dp).padding(end = 8.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        ScaleLabel("+15")
+                        ScaleLabel("0")
+                        ScaleLabel("-15")
+                    }
+                    EqualizerCurve(
+                        levels = bandLevels,
+                        enabled = preview || (enabled && supported),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
-            // Shown last and never applied by a tap: it is the state the bands are in once any
-            // slider is moved, not a preset of its own.
-            FilterChip(
-                selected = presetIndex !in EqualizerPreset.BUILT_IN.indices,
-                onClick = { },
-                label = { Text("Custom") },
-                shape = RoundedCornerShape(editorialRadius(8.dp)),
-                enabled = supported
-            )
+            Spacer(Modifier.height(12.dp))
         }
 
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "Bands",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-        bandLevels.forEachIndexed { index, level ->
-            Column(Modifier.fillMaxWidth().editorialRule().padding(vertical = 6.dp)) {
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Band ${index + 1}", style = MaterialTheme.typography.labelMedium)
                     Text(
-                        formatDecibels(level),
-                        style = MaterialTheme.typography.labelMedium,
+                        "Preamp",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Text(
+                        formatDecibels(preamp),
+                        style = ZR7Theme.type.rowSubtitle,
                         color = ZR7Theme.tokens.textMuted
                     )
                 }
-                Slider(
-                    value = level.toFloat(),
-                    onValueChange = { effects.setBandLevel(index, it.toInt()) },
-                    valueRange = -1500f..1500f,
+                AuroraSlider(
+                    value = preamp.toFloat(),
+                    onValueChange = { effects.setPreamp(it.toInt()) },
+                    valueRange = AudioEffectController.PREAMP_MIN.toFloat()..AudioEffectController.PREAMP_MAX.toFloat(),
                     enabled = supported && enabled
+                )
+                Text(
+                    "Shifts the whole curve.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted
                 )
             }
         }
 
-        Spacer(Modifier.height(14.dp))
-        DesignGroup(Modifier.fillMaxWidth(), containerColor = ZR7Theme.tokens.elevated) {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+        Spacer(Modifier.height(18.dp))
+        AuroraSectionHeader("Presets")
+        Spacer(Modifier.height(8.dp))
+        // Big pills across the row, his size: a preset is a thing you hit with a thumb, not a
+        // filter chip.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            presetNames.forEachIndexed { index, name ->
+                val chosen = index == selectedPreset
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xB3FFFFFF))
+                        .clickable(enabled = supported && index in EqualizerPreset.BUILT_IN.indices) {
+                            effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
+                        }
+                        .padding(horizontal = 22.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        name,
+                        style = ZR7Theme.type.rowTitle,
+                        color = if (chosen) Color.White else ZR7Theme.tokens.textPrimary
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Bass boost",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    AuroraSwitch(
+                        checked = bassBoostEnabled,
+                        onCheckedChange = { effects.setBassBoost(it, bassBoostStrength) },
+                        enabled = supported && enabled
+                    )
+                }
                 Text(
-                    "Bass boost",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    "Strength ${bassBoostStrength / 10}%",
+                    style = ZR7Theme.type.rowSubtitle,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
-                Switch(
-                    checked = bassBoostEnabled,
-                    onCheckedChange = { effects.setBassBoost(it, bassBoostStrength) },
-                    enabled = supported && enabled
+                AuroraSlider(
+                    value = bassBoostStrength.toFloat(),
+                    onValueChange = { effects.setBassBoost(bassBoostEnabled, it.toInt()) },
+                    valueRange = 0f..1000f,
+                    enabled = supported && enabled && bassBoostEnabled
+                )
+                Text(
+                    "Bass enhancement is available when the device's audio effects support it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted
                 )
             }
-            Text(
-                "Strength ${bassBoostStrength / 10}%",
-                style = MaterialTheme.typography.labelMedium,
-                color = ZR7Theme.tokens.textMuted
-            )
-            Slider(
-                value = bassBoostStrength.toFloat(),
-                onValueChange = { effects.setBassBoost(bassBoostEnabled, it.toInt()) },
-                valueRange = 0f..1000f,
-                enabled = supported && enabled && bassBoostEnabled
-            )
-            Text(
-                "Bass enhancement is available when supported by the device audio effects.",
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted
-            )
         }
+    }
     }
 }
 
@@ -204,58 +328,132 @@ fun EqualizerScreen() {
  * player is not actually applying.
  */
 @Composable
-private fun EqualizerCurve(levels: IntArray, enabled: Boolean) {
-    val lineColor = controlTint(enabled)
-    val editorial = ZR7Theme.design.containerStyle == ContainerStyle.RULE
-    val gridColor = ZR7Theme.tokens.textMuted.copy(alpha = 0.25f)
-    val fillCurve = ZR7Theme.design.containerStyle == ContainerStyle.CARD
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+private fun EqualizerCurve(
+    levels: IntArray,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val accent = ZR7Theme.tokens.accent
+    val muted = ZR7Theme.tokens.textMuted
+    val line = if (enabled) accent else muted.copy(alpha = 0.55f)
+    Canvas(modifier.fillMaxWidth().height(150.dp)) {
         val midY = size.height / 2f
-        drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.dp.toPx())
-        if (levels.isEmpty()) return@Canvas
-        val shown = if (enabled) levels.toList() else List(levels.size) { 0 }
-        val stepX = size.width / (shown.size - 1).coerceAtLeast(1)
-        val amplitude = (size.height / 2f) * 0.85f
-        val points = shown.mapIndexed { index, level ->
-            Offset(
-                x = index * stepX,
-                y = midY - (level / 1500f).coerceIn(-1f, 1f) * amplitude
-            )
+        // Inset by the dot's own radius so the first and last dot are whole, not sliced by the edge.
+        val inset = 5f
+        val left = inset
+        val right = size.width - inset
+        val span = right - left
+        val step = if (levels.size > 1) span / (levels.size - 1) else span
+        val points = levels.mapIndexed { index, level ->
+            val x = if (levels.size > 1) left + index * step else size.width / 2f
+            val gain = if (enabled) level else 0
+            val y = midY - (gain / 1500f) * (size.height / 2f) * 0.92f
+            Offset(x, y)
         }
-        val line = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            for (index in 1 until points.size) {
-                val previous = points[index - 1]
-                val current = points[index]
-                val midX = (previous.x + current.x) / 2f
-                cubicTo(midX, previous.y, midX, current.y, current.x, current.y)
+
+        // The zero line, so a flat curve still reads as a curve at rest.
+        drawLine(
+            color = muted.copy(alpha = 0.35f),
+            start = Offset(left, midY),
+            end = Offset(right, midY),
+            strokeWidth = 1f
+        )
+
+        if (points.isNotEmpty()) {
+            val path = Path()
+            path.moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { path.lineTo(it.x, it.y) }
+            drawPath(path, color = line, style = Stroke(width = 3f, cap = StrokeCap.Round))
+            points.forEach { point ->
+                drawCircle(color = line, radius = 4f, center = point)
             }
         }
-        val fill = Path().apply {
-            addPath(line)
-            lineTo(size.width, size.height)
-            lineTo(0f, size.height)
-            close()
-        }
-        if (fillCurve) drawPath(
-            path = fill,
-            brush = Brush.verticalGradient(
-                listOf(lineColor.copy(alpha = 0.30f), Color.Transparent),
-                startY = 0f,
-                endY = size.height
+    }
+}
+
+/** A mark on the curve's scale: the top of the range, zero, and the bottom. */
+@Composable
+private fun ScaleLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = ZR7Theme.tokens.textMuted
+    )
+}
+
+/**
+ * One band, standing up: the track, the fill, the value on the thumb and the frequency under it.
+ *
+ * Drawn by hand rather than rotated from the horizontal slider, so the thumb keeps its shape and
+ * the drag reads in the direction the eye already expects on an equaliser.
+ */
+@Composable
+private fun BandFader(
+    level: Int,
+    label: String,
+    enabled: Boolean,
+    active: Boolean = false,
+    onChange: (Int) -> Unit
+) {
+    val range = 1500f
+    val fraction = ((level.toFloat() + range) / (range * 2f)).coerceIn(0f, 1f)
+    val trackColour = if (active) Color(0x332A3260) else Color(0x1A2A3260)
+    val fillColour = if (active) ZR7Theme.tokens.accent else Color(0x332A3260)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .width(48.dp)
+                .height(240.dp)
+                .then(
+                    if (enabled) {
+                        Modifier.pointerInput(Unit) {
+                            detectDragGestures { change, _ ->
+                                val h = size.height.toFloat().coerceAtLeast(1f)
+                                val y = change.position.y.coerceIn(0f, h)
+                                onChange((((1f - y / h) * range * 2f) - range).toInt())
+                            }
+                        }
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.width(10.dp).fillMaxHeight().clip(CircleShape).background(trackColour)
             )
-        )
-        drawPath(
-            path = line,
-            color = lineColor,
-            style = Stroke(width = if (editorial) 1.dp.toPx() else 3.dp.toPx(), cap = StrokeCap.Round)
+            // The fill rises from the bottom of the track to the thumb.
+            Box(
+                Modifier.align(Alignment.BottomCenter).width(10.dp)
+                    .fillMaxHeight(fraction).clip(CircleShape).background(fillColour)
+            )
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = ((240 - 30) * fraction).dp)
+                    .width(30.dp).height(30.dp).clip(CircleShape).background(Color.White)
+            )
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ZR7Theme.tokens.textPrimary
         )
     }
 }
 
+/** A band centre as the frequency it is: 60 Hz, 910 Hz, 3.6 kHz, 14 kHz. */
+private fun formatFrequency(milliHertz: Int): String {
+    val hertz = milliHertz / 1000f
+    return if (hertz >= 1000f) {
+        val kilo = hertz / 1000f
+        val text = if (kilo >= 10f) String.format(Locale.US, "%.0f", kilo)
+        else String.format(Locale.US, "%.1f", kilo)
+        "$text kHz"
+    } else {
+        "${String.format(Locale.US, "%.0f", hertz)} Hz"
+    }
+}
+
 private fun formatDecibels(millibels: Int): String {
-    val decibels = millibels / 100.0
-    val rounded = (decibels * 10).toInt() / 10.0
-    val prefix = if (rounded > 0) "+" else ""
-    return "$prefix$rounded dB"
+    val decibels = millibels / 100f
+    val sign = if (decibels > 0) "+" else ""
+    return "$sign${String.format(Locale.US, "%.1f", decibels)} dB"
 }

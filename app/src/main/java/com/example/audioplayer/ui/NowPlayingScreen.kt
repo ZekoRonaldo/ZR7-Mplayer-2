@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,8 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -69,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
@@ -98,7 +103,10 @@ import com.example.audioplayer.lyrics.LyricsRepository
 fun NowPlayingScreen(
     viewModel: MainViewModel,
     track: Track? = null,
-    onOpenQueue: () -> Unit = {}
+    onOpenQueue: () -> Unit = {},
+    onOpenAudioInfo: () -> Unit = {},
+    onOpenLyrics: () -> Unit = {},
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     // The visualizer needs the audio session id, which a MediaController does not expose, so it
@@ -146,6 +154,7 @@ fun NowPlayingScreen(
     val findingArtwork by viewModel.findingArtwork.collectAsState()
     val artworkNotice by viewModel.artworkNotice.collectAsState()
     var showArtistEditor by remember { mutableStateOf(false) }
+    var showDiagnostics by remember { mutableStateOf(false) }
     var showSpeedPicker by remember { mutableStateOf(false) }
     val playbackSpeed by viewModel.speed.collectAsState()
     var artistDraft by remember { mutableStateOf("") }
@@ -199,45 +208,108 @@ fun NowPlayingScreen(
     // The artwork fills the screen behind everything, blurred and darkened, so the screen keeps
     // one colour story whatever the track looks like.
     Box(Modifier.fillMaxSize()) {
-        val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
-        if (flatDesign) Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page)) else {
-            ArtworkBackdrop(currentTrack?.albumArtUri)
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(
-                        // Light at the top so the artwork reads, heavier towards the bottom where
-                        // the transport, lyrics and mini player sit.
-                        0.00f to ZR7Theme.tokens.page.copy(alpha = 0.10f),
-                        0.35f to ZR7Theme.tokens.page.copy(alpha = 0.34f),
-                        0.75f to ZR7Theme.tokens.page.copy(alpha = 0.70f),
-                        1.00f to ZR7Theme.tokens.page.copy(alpha = 0.88f)
+        // The way back, where the board puts it: a chevron over the artwork at the top left.
+        AuroraIconButton(
+            icon = Zr7Icons.KeyboardArrowDown,
+            contentDescription = "Collapse",
+            onClick = onBack,
+            // Above the artwork wash, which is drawn after this in the same box.
+            modifier = Modifier.align(Alignment.TopStart).zIndex(1f).padding(start = 14.dp, top = 14.dp),
+            size = 40.dp,
+            fill = Color(0x40FFFFFF)
+        )
+        // His top bar carries the track's own actions on the right, so the face of the screen
+        // stays the picture, the title and the controls.
+        var showActions by remember { mutableStateOf(false) }
+        // The lyrics and the visualiser are real parts of the app, but the board keeps them off
+        // the face of the screen: the picture, the title and the transport are what plays.
+        var showExtras by remember { mutableStateOf(false) }
+        Box(Modifier.align(Alignment.TopEnd).zIndex(1f).padding(end = 10.dp, top = 14.dp)) {
+            AuroraIconButton(
+                icon = Zr7Icons.MoreVert,
+                contentDescription = "Track actions",
+                onClick = { showActions = true },
+                size = 40.dp,
+                fill = Color(0x40FFFFFF)
+            )
+            DropdownMenu(expanded = showActions, onDismissRequest = { showActions = false }) {
+                val track = currentTrack
+                if (track != null) {
+                    DropdownMenuItem(
+                        text = { Text(if (findingArtwork) "Looking for a cover" else "Find cover") },
+                        onClick = { showActions = false; viewModel.findArtwork(track) }
                     )
+                    if (track.appCoverPath != null) {
+                        DropdownMenuItem(
+                            text = { Text("Drop cover") },
+                            onClick = { showActions = false; viewModel.clearArtwork(track) }
+                        )
+                    } else if (track.albumArtUri != null) {
+                        DropdownMenuItem(
+                            text = { Text("Cover is inside the file") },
+                            onClick = { showActions = false }
+                        )
+                    }
+                }
+                DropdownMenuItem(
+                    text = { Text("Queue") },
+                    onClick = { showActions = false; onOpenQueue() }
+                )
+                DropdownMenuItem(
+                    text = { Text("Audio info") },
+                    onClick = { showActions = false; onOpenAudioInfo() }
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            "Speed " + com.example.audioplayer.domain.PlaybackSpeed.label(playbackSpeed)
+                        )
+                    },
+                    onClick = { showActions = false; showSpeedPicker = true }
+                )
+                DropdownMenuItem(
+                    text = { Text(if (showExtras) "Hide lyrics and visualiser" else "Lyrics and visualiser") },
+                    onClick = { showActions = false; showExtras = !showExtras }
+                )
+            }
+        }
+        val flatDesign = ZR7Theme.design.containerStyle != ContainerStyle.CARD
+        // The cover is the screen, the way the board has it: edge to edge, no frame, no card.
+        // Only the lower half darkens, so the title and the controls sit on the picture and stay
+        // readable whatever the artwork looks like.
+        // With album art off the screen keeps its layout and its scrim, and sits on the page
+        // colour instead of on a picture.
+        val showAlbumArt by viewModel.showAlbumArt.collectAsState()
+        if (showAlbumArt) {
+            ArtworkBackdrop(currentTrack?.albumArtUri)
+        } else {
+            Box(Modifier.fillMaxSize().background(ZR7Theme.tokens.page))
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0.00f to Color(0x00000000),
+                    0.30f to Color(0x33080614),
+                    0.58f to Color(0x990A0718),
+                    1.00f to Color(0xF20A0718)
                 )
             )
-
-        }
+        )
 
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                panelHeading("Now Playing"),
-                style = MaterialTheme.typography.labelLarge,
-                color = ZR7Theme.tokens.textMuted,
-                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp)
-            )
+            // No header label: the board leads with the artwork, so the cover is the top of the
+            // screen and the title sits under it.
+            Spacer(Modifier.height(6.dp))
 
 
             // A Crossfade rather than a queued animation: skipping three tracks in a row starts
             // the next fade from wherever the last one had got to, so nothing piles up behind it.
-            Crossfade(
-                targetState = showing,
-                animationSpec = tween(changeMs),
-                label = "artwork-change"
-            ) { shown ->
-                ArtworkPanel(shown?.artUri, shown?.path.orEmpty())
-            }
+            // No inset cover any more: the artwork is the screen behind this column, so the
+            // column starts where the picture's lower half begins.
+            Spacer(Modifier.height(470.dp))
 
 
             Column(
@@ -254,6 +326,7 @@ fun NowPlayingScreen(
                         Text(
                             text = panelHeading(shown?.title ?: "No track selected"),
                             style = ZR7Theme.type.headline,
+                            color = Color.White,
                             fontWeight = ZR7Theme.type.headline.fontWeight,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -263,7 +336,7 @@ fun NowPlayingScreen(
                         Text(
                             text = shown?.artist ?: "Choose music from your library",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = ZR7Theme.tokens.textMuted,
+                            color = Color(0xCCFFFFFF),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
@@ -296,41 +369,7 @@ fun NowPlayingScreen(
                 // A cover found online is a suggestion like any other: he sees it, chooses it or
                 // turns it down, and the whole album takes the one he picks.
                 if (currentTrack != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        TextButton(onClick = { viewModel.findArtwork(currentTrack) }) {
-                            Text(
-                                if (findingArtwork) "Looking for a cover" else "Find cover",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                        // Only a cover the app chose can be dropped. When the art is inside the
-                        // file, the line beside it says so instead of offering a button that
-                        // cannot do anything.
-                        if (currentTrack.appCoverPath != null) {
-                            TextButton(onClick = { viewModel.clearArtwork(currentTrack) }) {
-                                Text("Drop cover", style = MaterialTheme.typography.labelMedium)
-                            }
-                        } else if (currentTrack.albumArtUri != null) {
-                            Text(
-                                "Cover is inside the file",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = ZR7Theme.tokens.textMuted
-                            )
-                        }
-                        TextButton(onClick = onOpenQueue) {
-                            Text("Queue", style = MaterialTheme.typography.labelMedium)
-                        }
-                        TextButton(onClick = { showSpeedPicker = true }) {
-                            Text(
-                                "Speed " + com.example.audioplayer.domain.PlaybackSpeed.label(playbackSpeed),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
+                    // The cover actions live in the top bar menu now, not across the picture.
                     // What the last cover action did, or why it could not do it.
                     val notice = artworkNotice
                     if (notice != null && notice.trackId == currentTrack.id) {
@@ -391,77 +430,50 @@ fun NowPlayingScreen(
 
 
                 Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
-                ) {
-                    IconButton(onClick = { viewModel.toggleShuffle() }, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            Icons.Default.Shuffle,
-                            contentDescription = if (shuffleEnabled) "Shuffle on" else "Shuffle off",
-                            tint = if (shuffleEnabled) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.seekToPrevious() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
-                        Icon(Icons.Default.SkipPrevious, "Previous", modifier = Modifier.size(34.dp))
-                    }
-                    FilledIconButton(
-                        onClick = { viewModel.togglePlayback() },
-                        modifier = Modifier.size(72.dp),
-                        shape = RoundedCornerShape(editorialRadius(36.dp)),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (ZR7Theme.design.accentRole == AccentRole.ACTIVE_ONLY && playbackState is PlaybackState.Playing)
-                                ZR7Theme.tokens.accent else if (flatDesign) ZR7Theme.tokens.textPrimary else ZR7Theme.tokens.accent,
-                            contentColor = if (ZR7Theme.design.accentRole == AccentRole.ACTIVE_ONLY && playbackState is PlaybackState.Playing)
-                                ZR7Theme.tokens.onAccent else MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (playbackState is PlaybackState.Playing) {
-                                Icons.Default.Pause
-                            } else {
-                                Icons.Default.PlayArrow
-                            },
-                            contentDescription = "Play or pause",
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                    IconButton(onClick = { viewModel.seekToNext() }, modifier = Modifier.size(56.dp).instrumentFrame()) {
-                        Icon(Icons.Default.SkipNext, "Next", modifier = Modifier.size(34.dp))
-                    }
-                    IconButton(onClick = { viewModel.cycleRepeatMode() }, modifier = Modifier.size(44.dp)) {
-                        Icon(
-                            if (repeatMode == PlaybackController.REPEAT_ONE) Icons.Default.RepeatOne
-                            else Icons.Default.Repeat,
-                            contentDescription = when (repeatMode) {
-                                PlaybackController.REPEAT_ALL -> "Repeat all"
-                                PlaybackController.REPEAT_ONE -> "Repeat one"
-                                else -> "Repeat off"
-                            },
-                            tint = if (repeatMode == PlaybackController.REPEAT_OFF) ZR7Theme.tokens.textMuted
-                            else ZR7Theme.tokens.accent,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                // The transport is the component set's own row, so the controls here are the same
+                // shapes and the same ink as everywhere else in the app.
+                AuroraPlaybackControls(
+                    isPlaying = playbackState is PlaybackState.Playing,
+                    onPlayPause = { viewModel.togglePlayback() },
+                    onNext = { viewModel.seekToNext() },
+                    onPrevious = { viewModel.seekToPrevious() },
+                    onShuffle = { viewModel.toggleShuffle() },
+                    onRepeat = { viewModel.cycleRepeatMode() },
+                    shuffleOn = shuffleEnabled,
+                    repeatOn = repeatMode != PlaybackController.REPEAT_OFF,
+                    repeatOne = repeatMode == PlaybackController.REPEAT_ONE,
+                    // The board's transport: a white disc on the picture, white marks beside it.
+                    onDark = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
 
+                if (showExtras) {
                 LyricsSection(
                     lyrics = lyrics,
                     positionMs = positionMs,
                     isLoading = isLyricsLoading,
                     source = lyricsSource,
-                    isSynced = isLyricsSynced
+                    isSynced = isLyricsSynced,
+                    onOpenFull = onOpenLyrics
                 )
 
 
                 DesignGroup(
                     Modifier.fillMaxWidth().padding(top = 8.dp),
-                    containerColor = ZR7Theme.tokens.card.copy(alpha = 0.72f)
+                    // On the dark screen the card is a film of light over the wash, not a pale
+                    // panel: the ink inside it is light.
+                    containerColor = if (ZR7Theme.design.palette.textPrimary.luminance() > 0.5f) {
+                        Color(0x33FFFFFF)
+                    } else {
+                        ZR7Theme.tokens.card.copy(alpha = 0.72f)
+                    }
                 ) {
-                    Text("Visualizer", style = ZR7Theme.type.rowTitle)
+                    Text(
+                        "Visualizer",
+                        style = ZR7Theme.type.rowTitle,
+                        modifier = Modifier.clickable { showDiagnostics = !showDiagnostics }
+                    )
                     // Our own tap first: it sees every sample the player renders, so it works even
                     // where the platform visualizer is starved by the output path.
                     val drawn = if (tapWaveform.isNotEmpty()) tapWaveform else waveform
@@ -509,6 +521,7 @@ fun NowPlayingScreen(
                 }
 
 
+                }
                 if (showSpeedPicker) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { showSpeedPicker = false },
@@ -569,14 +582,18 @@ fun NowPlayingScreen(
                 }
 
 
-                Text(
+                // The readout is a diagnostic, not part of the screen: it shows when the visualiser
+                // card's title is tapped, and stays out of the way otherwise.
+                if (showDiagnostics) Text(
                     text = "$diagnostics mic=${if (hasVisualizerPermission) "granted" else "no"} " +
                         "sess=$audioSessionId vis=${visualizer.attachedSessionId} " +
                         "rate=${visualizer.captureRate} en=${visualizerStatusName(visualizer.enableStatus)} " +
                         "cb=$captureCallbacks frames=$captureFrames",
                     style = MaterialTheme.typography.labelSmall,
                     color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(top = 10.dp, bottom = 24.dp)
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
                 )
             }
         }
@@ -603,19 +620,41 @@ private fun ArtworkBackdrop(uri: String?) {
         )
         return
     }
+    // The cover sits behind the wash at low strength, so the screen keeps one colour whatever the
+    // artwork is. No blur: it is the wash that carries the screen, and a blurred layer that does
+    // not render leaves a hard-edged wedge across the middle of it.
     CoverArt(
         model = uri,
         contentDescription = null,
-        modifier = Modifier
-            .fillMaxSize()
-            // Scaled past the edges first: a blurred layer fades out at its own bounds, and the
-            // fade would otherwise show as a frame around the screen.
-            .graphicsLayer {
-                scaleX = 1.35f
-                scaleY = 1.35f
-                alpha = 0.85f
-            }
-            .blur(64.dp)
+        // Stronger than before: the board lets the artwork's own colour into the page rather than
+        // laying one violet over everything.
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.34f }
+    )
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                // The board's own light, at strength: violet into indigo, deepest where the
+                // transport sits, so the ink on it is light all the way down.
+                0.00f to Color(0xCC6D28D9),
+                0.32f to Color(0xE04C1D95),
+                0.62f to Color(0xF2312E81),
+                0.84f to Color(0xFA3B1E63),
+                1.00f to Color(0xFC120B24)
+            )
+        )
+    )
+    // A warm light low on the left, so the dark screen carries two temperatures the way the
+    // board's does rather than one violet.
+    Box(
+        Modifier.fillMaxSize().background(
+            // A concrete centre, because an infinite one draws nothing: the warm light sits low on
+            // the left, where the board's pink falls.
+            Brush.radialGradient(
+                colors = listOf(Color(0x4DE88FB9), Color(0x00E88FB9)),
+                center = Offset(60f, 1500f),
+                radius = 900f
+            )
+        )
     )
 }
 
@@ -630,8 +669,15 @@ private fun ArtworkPanel(uri: String?, seed: String) {
     val artworkShape = RoundedCornerShape(editorialRadius(24.dp, artwork = true))
     Box(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).aspectRatio(1f)
-            .then(if (flatDesign) Modifier else Modifier.shadow(26.dp, artworkShape, clip = false))
-            .clip(artworkShape).instrumentFrame(),
+            .then(if (flatDesign) Modifier else Modifier.shadow(30.dp, artworkShape, clip = false))
+            .clip(artworkShape)
+            // The light catches the top edge of the sleeve, the way it does on the board.
+            .border(
+                1.dp,
+                Brush.verticalGradient(listOf(Color(0x80FFFFFF), Color(0x1AFFFFFF))),
+                artworkShape
+            )
+            .instrumentFrame(),
         contentAlignment = Alignment.Center
     ) {
         if (uri != null) {
@@ -651,7 +697,7 @@ private fun ArtworkPanel(uri: String?, seed: String) {
 private fun FullArtworkPlaceholder(seed: String) {
     ArtworkPlaceholder(seed, Modifier.fillMaxSize()) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
+            Zr7Icon(Zr7Icons.Album, contentDescription = "Album artwork", modifier = Modifier.size(96.dp),
                 tint = ZR7Theme.tokens.textMuted.copy(alpha = 0.85f))
             Spacer(Modifier.height(10.dp))
             Text("No artwork", style = MaterialTheme.typography.labelMedium, color = ZR7Theme.tokens.textMuted)
@@ -673,7 +719,8 @@ private fun LyricsSection(
     positionMs: Long,
     isLoading: Boolean,
     source: String?,
-    isSynced: Boolean
+    isSynced: Boolean,
+    onOpenFull: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
@@ -687,6 +734,11 @@ private fun LyricsSection(
                     style = MaterialTheme.typography.labelSmall,
                     color = ZR7Theme.tokens.washEndColor
                 )
+            }
+            // The full screen reads the same repository, so this only opens it; it never fetches
+            // anything the panel has not already fetched.
+            TextButton(onClick = onOpenFull) {
+                Text("Full screen", style = MaterialTheme.typography.labelSmall)
             }
         }
         Spacer(Modifier.height(6.dp))
