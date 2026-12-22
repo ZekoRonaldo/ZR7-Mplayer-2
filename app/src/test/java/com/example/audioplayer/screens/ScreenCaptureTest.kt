@@ -27,6 +27,7 @@ import coil.request.SuccessResult
 import com.example.audioplayer.audio.PlaybackController
 import com.example.audioplayer.data.AppDatabase
 import com.example.audioplayer.data.MediaStoreScanner
+import com.example.audioplayer.data.PlaylistEntity
 import com.example.audioplayer.data.PlaylistRepositoryImpl
 import com.example.audioplayer.data.TrackEntity
 import com.example.audioplayer.data.TrackRepositoryImpl
@@ -213,6 +214,17 @@ class ScreenCaptureTest {
             .allowMainThreadQueries()
             .build()
         runBlocking { database.trackDao().insertTracks(libraryTracks()) }
+        // Placeholder playlists so the Playlists screen is captured with cards on it. Names and
+        // dates only: nothing here is his, and no image is attached to any of them.
+        runBlocking {
+            database.playlistDao().insertPlaylists(
+                listOf(
+                    PlaylistEntity(name = "Chill Vibes", coverArtUri = null, createdAt = 1_700_000_000_000L),
+                    PlaylistEntity(name = "Workout", coverArtUri = null, createdAt = 1_699_000_000_000L),
+                    PlaylistEntity(name = "Road Trip", coverArtUri = null, createdAt = 1_698_000_000_000L)
+                )
+            )
+        }
         val player = SilentPlayer()
         player.durationMs.value = 265_000L
         player.positionMs.value = 78_000L
