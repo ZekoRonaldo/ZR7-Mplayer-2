@@ -773,7 +773,7 @@ fun SettingsScreen(
                     color = ZR7Theme.tokens.textPrimary
                 )
                 Text(
-                    "Version 1.0.0",
+                    "Version ${BuildConfig.VERSION_NAME}",
                     style = ZR7Theme.type.rowSubtitle,
                     color = ZR7Theme.tokens.textMuted
                 )
@@ -784,6 +784,15 @@ fun SettingsScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 10.dp)
                 )
+                // His About states the two things about this app that are true of it: the source is
+                // open, and nothing in it is sold to an advertiser.
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AboutFact("Open Source", "The code is public")
+                    AboutFact("No Ads", "Nothing is sold")
+                }
                 // The build stamp: which commit and when, so a phone report can name the build it ran.
                 Text(
                     "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
@@ -913,6 +922,29 @@ private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
  * accent when it is the one in use. Painted, not photographed: no imagery is added to the app.
  */
 /** One labelled switch on the appearance page. */
+/** One short, true statement about the app, set the way his About sets them. */
+@Composable
+private fun AboutFact(title: String, subtitle: String) {
+    Column(
+        Modifier
+            .weight(1f)
+            .clip(RoundedCornerShape(AuroraRadius.card))
+            .background(Color(0x66FFFFFF))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = ZR7Theme.tokens.textPrimary
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted
+        )
+    }
+}
+
 @Composable
 private fun SwitchRow(
     title: String,
