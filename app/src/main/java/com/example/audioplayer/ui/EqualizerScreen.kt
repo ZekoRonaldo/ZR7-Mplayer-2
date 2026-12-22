@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,6 +59,7 @@ import java.util.Locale
  */
 @Composable
 fun EqualizerScreen(
+    onBack: (() -> Unit)? = null,
     // The capture harness renders the screen on a device with no audio effects, where every
     // control draws disabled. A preview draws the active look instead, so the picture shows the
     // design rather than the harness. The app never passes it.
@@ -80,11 +82,22 @@ fun EqualizerScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp)
     ) {
         // The master switch sits at the top right, where the board has it: one thing to turn the
         // whole curve on or off, before any of the controls below.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Pushed, so it carries its own way back, as the board's screen does.
+            if (onBack != null) {
+                Box(Modifier.padding(end = 12.dp)) {
+                    Zr7Icon(
+                        Zr7Icons.KeyboardArrowLeft,
+                        contentDescription = "Back",
+                        tint = ZR7Theme.tokens.textPrimary,
+                        modifier = Modifier.size(24.dp).clickable { onBack() }
+                    )
+                }
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     panelHeading("Equalizer"),
@@ -398,7 +411,7 @@ private fun BandFader(
         Box(
             Modifier
                 .width(48.dp)
-                .height(190.dp)
+                .height(240.dp)
                 .then(
                     if (enabled) {
                         Modifier.pointerInput(Unit) {
@@ -422,16 +435,10 @@ private fun BandFader(
             )
             Box(
                 Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = ((190 - 30) * fraction).dp)
+                    .padding(bottom = ((240 - 30) * fraction).dp)
                     .width(30.dp).height(30.dp).clip(CircleShape).background(Color.White)
             )
         }
-        Text(
-            formatDecibels(level),
-            style = MaterialTheme.typography.labelSmall,
-            color = ZR7Theme.tokens.textMuted,
-            modifier = Modifier.padding(top = 4.dp)
-        )
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
