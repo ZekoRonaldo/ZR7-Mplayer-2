@@ -924,7 +924,7 @@ private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
 /** One labelled switch on the appearance page. */
 /** One short, true statement about the app, set the way his About sets them. */
 @Composable
-private fun AboutFact(title: String, subtitle: String) {
+private fun androidx.compose.foundation.layout.RowScope.AboutFact(title: String, subtitle: String) {
     Column(
         Modifier
             .weight(1f)
