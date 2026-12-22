@@ -132,7 +132,7 @@ fun PlaylistScreen(
                 AuroraGradientButton(
                     text = "+  New Playlist",
                     onClick = { showNewPlaylist = true },
-                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                    modifier = Modifier.fillMaxWidth().height(62.dp)
                 )
             }
             playlistMessage?.let { message ->
@@ -340,7 +340,7 @@ private fun PlaylistCard(
                 Modifier.size(56.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(emoji, fontSize = 32.sp, textAlign = TextAlign.Center)
+                Text(emoji, fontSize = 40.sp, textAlign = TextAlign.Center)
             }
             // A playlist made before there were icons: the app's own coloured tile.
             else -> Box(
@@ -362,15 +362,19 @@ private fun PlaylistCard(
         Column(Modifier.weight(1f)) {
             Text(
                 name,
-                style = ZR7Theme.type.rowTitle,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.3).sp
+                ),
+                color = ZR7Theme.tokens.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 if (songs == 1) "(1 song)" else "($songs songs)",
-                style = ZR7Theme.type.rowSubtitle,
-                color = ZR7Theme.tokens.textMuted,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                color = ZR7Theme.tokens.textPrimary.copy(alpha = 0.80f),
                 maxLines = 1
             )
         }
