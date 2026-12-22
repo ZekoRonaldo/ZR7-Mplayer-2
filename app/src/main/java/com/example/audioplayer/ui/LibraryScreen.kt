@@ -73,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.rememberAsyncImagePainter
 import com.example.audioplayer.data.AudioPermission
 import com.example.audioplayer.domain.PlaybackState
@@ -148,7 +149,16 @@ fun LibraryScreen(
                 Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(greetingForNow(), style = ZR7Theme.type.headline)
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(greetingForNow(), style = ZR7Theme.type.headline)
+                                // His greeting carries a small flame. Small on purpose: it is a
+                                // breath in the line, not an illustration.
+                                Text(
+                                    "\uD83D\uDD25",
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(start = 5.dp, bottom = 3.dp)
+                                )
+                            }
                             Text(
                                 if (tracks.isEmpty()) "Let's find your music" else "Let's play something great!",
                                 style = MaterialTheme.typography.bodySmall,
@@ -176,98 +186,87 @@ fun LibraryScreen(
                         }
                     }
 
-                    // The hero card: light glass outside, and inside it the image slot the board
-                    // fills with a photograph. Until he says which picture, the app's own light
-                    // stands in it, so the card reads as a window rather than a painted bar.
+                    // The hero: his loudest card. A saturated blue-violet panel with the app's
+                    // tile bright at the left and white ink on it; the photograph slot fills the
+                    // card once he says which picture, and until then the card's own light stands
+                    // in it, so nothing is invented.
                     val heroShape = RoundedCornerShape(editorialRadius(22.dp))
                     Box(
                         Modifier.fillMaxWidth().padding(top = 12.dp)
                             .shadow(
-                                elevation = 18.dp,
+                                elevation = 20.dp,
                                 shape = heroShape,
                                 clip = false,
-                                ambientColor = Color(0x3D4C1D95),
-                                spotColor = Color(0x4D6D28D9)
+                                ambientColor = Color(0x3D2B2E8F),
+                                spotColor = Color(0x552B2E8F)
                             )
                             .clip(heroShape)
-                            .background(Color(0xD9FFFFFF), heroShape)
-                            .border(1.dp, Color(0xCCFFFFFF), heroShape)
-                            .padding(6.dp)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF7B6CFF),
+                                        Color(0xFF4E55D8),
+                                        Color(0xFF232A6B)
+                                    )
+                                ),
+                                heroShape
+                            )
+                            .border(1.dp, Color(0x40FFFFFF), heroShape)
+                            .clickable(onClick = onOpenBrowse)
                     ) {
+                        // The photograph slot: fills the card, and stays empty until he names the
+                        // picture. The light gathers to the right, where the image's sky would be.
                         Box(
-                            Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(editorialRadius(18.dp)))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color(0xFFFDFCFF),
-                                            Color(0xFFF4F1FE),
-                                            Color(0xFFE9E4FA)
-                                        )
-                                    ),
-                                    RoundedCornerShape(editorialRadius(18.dp))
-                                )
-                                .border(
-                                    1.dp,
-                                    Color(0x99FFFFFF),
-                                    RoundedCornerShape(editorialRadius(18.dp))
-                                )
-                                .clickable(onClick = onOpenBrowse)
-                        ) {
-                            // The light in the slot, brighter to the right where the photograph's
-                            // sky would be.
-                            Box(
-                                Modifier.matchParentSize().background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color(0x00FFFFFF),
-                                            Color(0x1AFFFFFF),
-                                            Color(0x40FFFFFF)
-                                        )
+                            Modifier.matchParentSize().background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0x00FFFFFF),
+                                        Color(0x14FFFFFF),
+                                        Color(0x33FFFFFF)
                                     )
                                 )
                             )
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    Modifier.size(46.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(
-                                            Brush.linearGradient(
-                                                listOf(Color(0xFF5EA9FC), Color(0xFF7260FC))
-                                            ),
-                                            RoundedCornerShape(14.dp)
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(46.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF5EA9FC), Color(0xFF7260FC))
                                         ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Zr7Icons.PlaylistPlay,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                                    Text(
-                                        "Your Music",
-                                        style = ZR7Theme.type.rowTitle,
-                                        color = ZR7Theme.tokens.textPrimary
-                                    )
-                                    Text(
-                                        if (tracks.isEmpty()) "Nothing scanned yet"
-                                        else "${tracks.size} songs",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ZR7Theme.tokens.textMuted
-                                    )
-                                }
-                                Zr7Icon(
-                                    Zr7Icons.KeyboardArrowRight,
+                                        RoundedCornerShape(14.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Zr7Icons.PlaylistPlay,
                                     contentDescription = null,
-                                    tint = ZR7Theme.tokens.textMuted
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(
+                                    "Your Music",
+                                    style = ZR7Theme.type.rowTitle,
+                                    color = Color.White
+                                )
+                                Text(
+                                    if (tracks.isEmpty()) "Nothing scanned yet"
+                                    else "${tracks.size} songs",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xE6FFFFFF)
+                                )
+                            }
+                            Zr7Icon(
+                                Zr7Icons.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
                         }
                     }
 
@@ -716,7 +715,7 @@ private fun TrackRow(
             Text(
                 track.title,
                 style = ZR7Theme.type.rowTitle,
-                fontWeight = if (isPlaying) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = FontWeight.Bold,
                 color = if (isPlaying) ZR7Theme.tokens.accent else ZR7Theme.tokens.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -985,7 +984,7 @@ private fun QuickTile(
         // contrast; a tile is a light surface, not a window.
         val tileShape = RoundedCornerShape(editorialRadius(19.dp))
         Box(
-            Modifier.size(58.dp)
+            Modifier.size(60.dp)
                 .shadow(
                     elevation = 8.dp,
                     shape = tileShape,
@@ -998,7 +997,7 @@ private fun QuickTile(
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = name, tint = glyph, modifier = Modifier.size(30.dp))
+            Icon(icon, contentDescription = name, tint = glyph, modifier = Modifier.size(40.dp))
         }
         Text(
             name,
