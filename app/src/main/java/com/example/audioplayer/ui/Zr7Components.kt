@@ -469,18 +469,19 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 endY = h * 0.74f
             )
         )
-        // His dusk is one cumulus bank sitting low, behind the banner: overlapping towers, lit
-        // warm along their tops, in deep shadow underneath, with clean sky over the greeting.
+        // His dusk is one cumulus bank sitting low, behind the banner: an irregular mass, lit
+        // warm along its tops, in deep shadow underneath, with clean sky over the greeting.
         cloud(
             listOf(
-                SkyPuff(0.02f, 0.55f, 0.15f, 0.095f, 0.9f),
-                SkyPuff(0.14f, 0.52f, 0.17f, 0.110f, 1f),
-                SkyPuff(0.28f, 0.56f, 0.16f, 0.100f, 0.95f),
-                SkyPuff(0.41f, 0.52f, 0.15f, 0.105f, 0.9f),
-                SkyPuff(0.54f, 0.57f, 0.14f, 0.090f, 0.8f),
-                SkyPuff(0.66f, 0.53f, 0.13f, 0.095f, 0.7f),
-                SkyPuff(0.79f, 0.57f, 0.12f, 0.080f, 0.6f),
-                SkyPuff(0.90f, 0.55f, 0.11f, 0.070f, 0.5f)
+                SkyPuff(0.00f, 0.62f, 0.14f, 0.075f, 0.9f),
+                SkyPuff(0.11f, 0.58f, 0.16f, 0.095f, 1f),
+                SkyPuff(0.23f, 0.62f, 0.15f, 0.080f, 0.95f),
+                SkyPuff(0.34f, 0.57f, 0.14f, 0.100f, 0.92f),
+                SkyPuff(0.46f, 0.62f, 0.13f, 0.075f, 0.85f),
+                SkyPuff(0.57f, 0.59f, 0.12f, 0.085f, 0.75f),
+                SkyPuff(0.68f, 0.63f, 0.12f, 0.070f, 0.65f),
+                SkyPuff(0.79f, 0.60f, 0.11f, 0.080f, 0.55f),
+                SkyPuff(0.90f, 0.64f, 0.11f, 0.060f, 0.45f)
             ),
             rimAlpha = 1f,
             bodyTop = Color(0xFF7C74B8).copy(alpha = 0.90f),
