@@ -335,10 +335,7 @@ class ScreenCaptureTest {
                     AuroraBackdrop {
                         // The equalizer in the app's shell, with the bar the app shows under it.
                         Column(Modifier.fillMaxSize()) {
-                            // preview = true draws the faders in their active colours: the
-                            // harness has no audio effects, and the picture should show the
-                            // design, not the harness's missing hardware.
-                            Box(Modifier.weight(1f)) { EqualizerScreen(preview = true) }
+                            Box(Modifier.weight(1f)) { EqualizerScreen() }
                             GlassBottomBar(currentRoute = "equalizer", onNavigate = {})
                         }
                     }
