@@ -45,6 +45,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -104,6 +105,8 @@ fun LibraryScreen(
     val searchResults by viewModel.searchResults.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
+    // The home bar's three-dot menu.
+    var homeMenuOpen by remember { mutableStateOf(false) }
     var addTargets by remember { mutableStateOf<List<com.example.audioplayer.domain.Track>?>(null) }
     // Picking several rows at once: a long press starts it, a tap adds or drops one, and the
     // bar above the list does the one thing it is for.
@@ -176,19 +179,37 @@ fun LibraryScreen(
                             size = 40.dp,
                             fill = Color.Transparent
                         )
-                        AuroraIconButton(
-                            icon = Zr7Icons.Add,
-                            contentDescription = "Scan music",
-                            onClick = {
-                                if (hasAudioPermission) {
-                                    viewModel.scanLibrary()
-                                } else {
-                                    permissionLauncher.launch(AudioPermission.required())
-                                }
-                            },
-                            size = 40.dp,
-                            fill = Color.Transparent
-                        )
+                        // His top right is search then a three-dot menu. Scan lives inside it, so
+                        // the action is still there without a third glyph in the bar.
+                        Box {
+                            AuroraIconButton(
+                                icon = Zr7Icons.MoreVert,
+                                contentDescription = "More",
+                                onClick = { homeMenuOpen = true },
+                                size = 40.dp,
+                                fill = Color.Transparent
+                            )
+                            DropdownMenu(
+                                expanded = homeMenuOpen,
+                                onDismissRequest = { homeMenuOpen = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Scan music") },
+                                    onClick = {
+                                        homeMenuOpen = false
+                                        if (hasAudioPermission) {
+                                            viewModel.scanLibrary()
+                                        } else {
+                                            permissionLauncher.launch(AudioPermission.required())
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Open menu") },
+                                    onClick = { homeMenuOpen = false; onOpenMore() }
+                                )
+                            }
+                        }
                     }
                     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -196,7 +217,7 @@ fun LibraryScreen(
                             // His greeting carries a small flame: a breath in the line, not an
                             // illustration.
                             Text(
-                                "\uD83D\uDD25",
+                                "\uD83D\uDC4B",
                                 fontSize = 14.sp,
                                 modifier = Modifier.padding(start = 5.dp, bottom = 3.dp)
                             )
@@ -256,22 +277,24 @@ fun LibraryScreen(
                             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // His music tile: a bright blue rounded square with a white note, the
+                            // loudest small thing in the card.
                             Box(
-                                Modifier.size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                Modifier.size(56.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(
                                         Brush.linearGradient(
-                                            listOf(Color(0xFF5EA9FC), Zr7Tokens.primary)
+                                            listOf(Color(0xFF5EA9FC), Color(0xFF3E7BFA))
                                         ),
-                                        RoundedCornerShape(14.dp)
+                                        RoundedCornerShape(16.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    Zr7Icons.PlaylistPlay,
+                                    androidx.compose.material.icons.Icons.Filled.PlayArrow,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(30.dp)
                                 )
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
