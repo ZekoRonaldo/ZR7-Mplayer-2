@@ -312,7 +312,7 @@ fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             BarItem("Home", Zr7Icons.Home, Screens.Library, currentRoute, onNavigate)
             BarItem("Search", Zr7Icons.Search, Screens.Search, currentRoute, onNavigate)
-            BarItem("Library", Zr7Icons.Album, Screens.Browse, currentRoute, onNavigate)
+            BarItem("Library", Zr7Icons.LibraryMusic, Screens.Browse, currentRoute, onNavigate)
             BarItem("More", Zr7Icons.MoreVert, Screens.More, currentRoute, onNavigate)
         }
     }
