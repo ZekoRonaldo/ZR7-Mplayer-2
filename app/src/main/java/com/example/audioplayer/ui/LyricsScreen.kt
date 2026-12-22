@@ -107,6 +107,19 @@ fun LyricsScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                 .align(Alignment.CenterHorizontally)
                 .clip(RoundedCornerShape(AuroraRadius.tile))
         ) {
+            // The tile is the base and the cover draws over it, so a cover that cannot load
+            // leaves the seeded gradient showing instead of an empty box.
+            ArtworkPlaceholder(
+                track?.filePath?.ifEmpty { track.title } ?: "zr7",
+                Modifier.fillMaxSize()
+            ) {
+                Zr7Icon(
+                    Zr7Icons.Album,
+                    contentDescription = null,
+                    tint = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.fillMaxSize(0.34f)
+                )
+            }
             val cover = track?.albumArtUri
             if (cover != null) {
                 CoverArt(
@@ -114,15 +127,6 @@ fun LyricsScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize()
                 )
-            } else {
-                ArtworkPlaceholder(track?.filePath?.ifEmpty { track.title } ?: "zr7", Modifier.fillMaxSize()) {
-                    Zr7Icon(
-                        Zr7Icons.Album,
-                        contentDescription = null,
-                        tint = ZR7Theme.tokens.textMuted,
-                        modifier = Modifier.fillMaxSize(0.42f)
-                    )
-                }
             }
         }
 
