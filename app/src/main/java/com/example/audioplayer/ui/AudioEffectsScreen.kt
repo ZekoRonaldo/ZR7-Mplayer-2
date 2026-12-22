@@ -1,0 +1,219 @@
+package com.example.audioplayer.ui
+
+import android.media.audiofx.PresetReverb
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.example.audioplayer.audio.AudioEffectController
+
+/**
+ * The effects that are not the curve: the ones that change the space the music sits in.
+ *
+ * Every control here is wired to the audio session through [AudioEffectController]. Where the
+ * device's effects chain does not offer one, the screen says so instead of showing a switch that
+ * would do nothing.
+ */
+@Composable
+fun AudioEffectsScreen(onBack: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    val effects = AudioEffectController.getInstance(context)
+    val supported by effects.supported.collectAsState()
+    val enabled by effects.enabled.collectAsState()
+    val virtualizerEnabled by effects.virtualizerEnabled.collectAsState()
+    val bassBoostEnabled by effects.bassBoostEnabled.collectAsState()
+    val bassBoostStrength by effects.bassBoostStrength.collectAsState()
+    var reverbOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var reverbPreset by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(PresetReverb.PRESET_LARGEHALL.toInt())
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 104.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                Box(Modifier.padding(end = 14.dp, top = 2.dp)) {
+                    Zr7Icon(
+                        Zr7Icons.KeyboardArrowLeft,
+                        contentDescription = "Back",
+                        tint = ZR7Theme.tokens.textPrimary,
+                        modifier = Modifier.size(26.dp).clickable { onBack() }
+                    )
+                }
+            }
+            Text(
+                panelHeading("Audio Effects"),
+                style = ZR7Theme.type.headline,
+                color = ZR7Theme.tokens.textPrimary
+            )
+        }
+        Text(
+            "How the music sits in the room, on this output. Each output keeps its own.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(top = 2.dp)
+        )
+        if (!supported) {
+            Text(
+                "This device has no audio effects, so these stay off.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+        // 3D surround: the virtualiser, which is the one effect that makes headphones sound wider.
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "3D Surround",
+                        style = ZR7Theme.type.rowTitle,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Text(
+                        "Widens the sound past the ears, for headphones.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZR7Theme.tokens.textMuted,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                AuroraSwitch(
+                    checked = virtualizerEnabled,
+                    onCheckedChange = { effects.setVirtualizer(it) },
+                    enabled = supported && enabled
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Bass boost",
+                            style = ZR7Theme.type.rowTitle,
+                            color = ZR7Theme.tokens.textPrimary
+                        )
+                        Text(
+                            "Strength ${bassBoostStrength / 10}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    AuroraSwitch(
+                        checked = bassBoostEnabled,
+                        onCheckedChange = { effects.setBassBoost(it, bassBoostStrength) },
+                        enabled = supported && enabled
+                    )
+                }
+                AuroraSlider(
+                    value = bassBoostStrength.toFloat(),
+                    onValueChange = { effects.setBassBoost(bassBoostEnabled, it.toInt()) },
+                    valueRange = 0f..1000f,
+                    enabled = supported && enabled && bassBoostEnabled
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "Room",
+                            style = ZR7Theme.type.rowTitle,
+                            color = ZR7Theme.tokens.textPrimary
+                        )
+                        Text(
+                            "A short reverb, so a dry recording has somewhere to sit.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    AuroraSwitch(
+                        checked = reverbOn,
+                        onCheckedChange = {
+                            reverbOn = it
+                            effects.setReverb(it, reverbPreset)
+                        },
+                        enabled = supported && enabled
+                    )
+                }
+                if (reverbOn) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        listOf(
+                            "Hall" to PresetReverb.PRESET_LARGEHALL.toInt(),
+                            "Room" to PresetReverb.PRESET_ROOM.toInt(),
+                            "Plate" to PresetReverb.PRESET_PLATE.toInt()
+                        ).forEach { (name, preset) ->
+                            val chosen = reverbPreset == preset
+                            Box(
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (chosen) ZR7Theme.tokens.accent else Color(0xB3FFFFFF)
+                                    )
+                                    .clickable(enabled = supported && enabled) {
+                                        reverbPreset = preset
+                                        effects.setReverb(true, preset)
+                                    }
+                                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    name,
+                                    style = ZR7Theme.type.rowSubtitle,
+                                    color = if (chosen) Color.White else ZR7Theme.tokens.textPrimary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+        // Said plainly rather than offered as dead controls: this build has no loudness enhancer
+        // and no left/right balance in its effects chain.
+        Text(
+            "Loudness and left/right balance are not in this device's effects chain, so they are " +
+                "not offered here.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted
+        )
+    }
+}
