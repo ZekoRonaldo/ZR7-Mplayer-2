@@ -156,13 +156,14 @@ fun LibraryScreen(
                     // The mockup's order: a menu on the left, the two actions on the right, and
                     // the greeting under them as type on the page.
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AuroraIconButton(
-                            icon = Zr7Icons.MoreVert,
-                            contentDescription = "Menu",
-                            onClick = onOpenMore,
-                            size = 40.dp,
-                            fill = Color.Transparent
-                        )
+                        // The mockup opens Home with a hamburger, not an overflow: three lines.
+                        IconButton(onClick = onOpenMore) {
+                            Icon(
+                                androidx.compose.material.icons.Icons.Filled.Menu,
+                                contentDescription = "Menu",
+                                tint = ZR7Theme.tokens.textPrimary
+                            )
+                        }
                         Box(Modifier.weight(1f))
                         AuroraIconButton(
                             icon = Zr7Icons.Search,
