@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.room.Room
@@ -464,7 +463,10 @@ class ScreenCaptureTest {
                             Box(
                                 Modifier.fillMaxWidth().height(22.dp).background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0x00FBFAFE), Color(0xF2FBFAFE))
+                                        listOf(
+                                            androidx.compose.ui.graphics.Color(0x00FBFAFE),
+                                            androidx.compose.ui.graphics.Color(0xF2FBFAFE)
+                                        )
                                     )
                                 )
                             )
