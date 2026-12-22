@@ -677,7 +677,9 @@ class ScreenCaptureTest {
         val seed = seeded(RuntimeEnvironment.getApplication())
         try {
             // A queue of the six seeded tracks, first one playing, so the screen has rows.
-            val library = seed.viewModel.tracks.value
+            // No cover on these, so the capture shows the seeded gradient tile the lists use
+            // rather than the harness's fake cover loader painting over it.
+            val library = seed.viewModel.tracks.value.map { it.copy(albumArtUri = null) }
             runBlocking {
                 seed.viewModel.playTrack(library.firstOrNull() ?: seed.track, library)
             }
