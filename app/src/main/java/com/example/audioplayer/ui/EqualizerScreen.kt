@@ -1,3 +1,25 @@
+            // The mockup names four chips: Pop, Rock, Jazz, Dance. Each is shown only if this
+            // device actually has that preset to apply, so no chip is ever a dead control; the
+            // full device list stays in the dropdown above, which is where a real list belongs.
+            mockupChips.forEach { chip ->
+                val index = presetNames.indexOfFirst { it.equals(chip, ignoreCase = true) }
+                val chosen = index >= 0 && index == selectedPreset
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xFFFFFFFF))
+                        .clickable(enabled = supported && index in EqualizerPreset.BUILT_IN.indices) {
+                            if (index >= 0) effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                ) {
+                    Text(
+                        chip,
+                        style = ZR7Theme.type.rowTitle,
+                        color = if (chosen) Color.White else ZR7Theme.tokens.textPrimary
+                    )
+                }
+            }
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.Canvas
@@ -84,9 +106,9 @@ fun EqualizerScreen(
     Box(Modifier.fillMaxSize()) {
         // The equalizer's own wave: blue into orange, the one warm screen in the app.
         Zr7Wave(
-            modifier = Modifier.fillMaxWidth().height(120.dp).align(Alignment.BottomCenter),
-            first = Color(0xFF4A78FF).copy(alpha = 0.5f),
-            second = Color(0xFFFC9922).copy(alpha = 0.5f),
+            modifier = Modifier.fillMaxWidth().height(130.dp).align(Alignment.BottomCenter),
+            first = Color(0xFF4A78FF).copy(alpha = 0.30f),
+            second = Color(0xFFFC9922).copy(alpha = 0.30f),
             lines = 4
         )
     Column(
@@ -143,6 +165,9 @@ fun EqualizerScreen(
         // The preset is the name of the curve, so it reads as one field under the title, the way
         // the board has it: the current name on the left, the chevron on the right.
         val presetNames = EqualizerPreset.BUILT_IN.map { it.name } + "Custom"
+        // The mockup's chips, kept only where the device has a preset of that name to apply.
+        val mockupChips = listOf("Pop", "Rock", "Jazz", "Dance")
+            .filter { name -> presetNames.any { it.equals(name, ignoreCase = true) } }
         val selectedPreset = if (presetIndex in EqualizerPreset.BUILT_IN.indices) {
             presetIndex
         } else {
@@ -195,7 +220,7 @@ fun EqualizerScreen(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(150.dp))
         // The bands first, the way the board leads: the faders are the screen.
         AuroraGlassCard(Modifier.fillMaxWidth()) {
             Row(
