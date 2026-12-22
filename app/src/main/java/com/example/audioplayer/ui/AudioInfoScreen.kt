@@ -84,14 +84,34 @@ fun AudioInfoScreen(
 
         // The sleeve, when he has album art turned on. Off, the title simply moves up.
         if (showAlbumArt && current != null) {
+            val seed = current.filePath.ifEmpty { current.title }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                AuroraArtworkContainer(
-                    model = current.albumArtUri,
-                    modifier = Modifier.size(180.dp),
-                    corner = AuroraRadius.card,
-                    contentDescription = "Album artwork",
-                    seed = current.filePath.ifEmpty { current.title }
-                )
+                if (current.albumArtUri != null) {
+                    AuroraArtworkContainer(
+                        model = current.albumArtUri,
+                        modifier = Modifier.size(180.dp),
+                        corner = AuroraRadius.card,
+                        contentDescription = "Album artwork",
+                        seed = seed
+                    )
+                } else {
+                    // No cover: the app's own placeholder, the same one every list uses, rather
+                    // than an empty white square that reads as a broken picture.
+                    Box(
+                        Modifier
+                            .size(180.dp)
+                            .clip(RoundedCornerShape(AuroraRadius.card))
+                    ) {
+                        ArtworkPlaceholder(seed, Modifier.fillMaxSize()) {
+                            androidx.compose.material3.Icon(
+                                Zr7Icons.Album,
+                                contentDescription = "Album artwork",
+                                tint = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.size(48.dp)
+                            )
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(14.dp))
         }
@@ -126,13 +146,6 @@ fun AudioInfoScreen(
         InfoRow(Zr7Icons.QueueMusic, "Sample Rate", facts.sampleRate)
         InfoRow(Zr7Icons.LibraryMusic, "Format", facts.format)
 
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Read from the file. Where a file does not carry a value, the row says so.",
-            style = MaterialTheme.typography.bodySmall,
-            color = ZR7Theme.tokens.textMuted,
-            modifier = Modifier.padding(start = 4.dp)
-        )
     }
 }
 
