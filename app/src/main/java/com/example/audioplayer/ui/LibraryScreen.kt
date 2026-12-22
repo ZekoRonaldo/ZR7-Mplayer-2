@@ -571,6 +571,16 @@ fun LibraryScreen(
             // The scan control moved into the header row. A floating button here sat on top of the
             // last row's heart, and a list row is not something a control should ever cover.
         }
+        // The list scrolls to the bottom edge, and a row cut by a hard line reads as a broken
+        // tile. The fade is drawn over the content, so whatever is being scrolled ends in the
+        // page's own light instead of being sliced.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp).background(
+                Brush.verticalGradient(
+                    listOf(Color(0x00F8F6FE), Color(0xE6F8F6FE), Color(0xFFF8F6FE))
+                )
+            )
+        )
     }
 }
 
