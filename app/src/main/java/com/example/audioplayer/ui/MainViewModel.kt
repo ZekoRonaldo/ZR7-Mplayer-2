@@ -161,6 +161,16 @@ class MainViewModel @Inject constructor(
     val playlists: StateFlow<List<PlaylistEntity>> = _playlists.asStateFlow()
 
 
+    private val _playlistCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
+
+    /**
+     * How many songs each playlist holds, keyed by playlist id.
+     *
+     * Read from one grouped query rather than one per card, so a screen with twenty playlists still
+     * costs one read and a card can say "(248 songs)" the way his board does.
+     */
+    val playlistCounts: StateFlow<Map<Long, Int>> = _playlistCounts.asStateFlow()
+
     private val _playlistTracks = MutableStateFlow<List<Track>>(emptyList())
     val playlistTracks: StateFlow<List<Track>> = _playlistTracks.asStateFlow()
 
@@ -546,6 +556,9 @@ class MainViewModel @Inject constructor(
         restoreQueueOnce()
         viewModelScope.launch {
             playlistRepository.getAllPlaylists().collect { _playlists.value = it }
+        }
+        viewModelScope.launch {
+            playlistRepository.getTrackCounts().collect { _playlistCounts.value = it }
         }
     }
 
@@ -1353,7 +1366,7 @@ class MainViewModel @Inject constructor(
 
 
     /** Creates a playlist from the name typed in the playlists screen. */
-    fun createPlaylist(name: String) {
+    fun createPlaylist(name: String, emoji: String = PlaylistEmoji.DEFAULT) {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -1361,7 +1374,8 @@ class MainViewModel @Inject constructor(
                 PlaylistEntity(
                     name = trimmed,
                     coverArtUri = null,
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis(),
+                    emoji = emoji
                 )
             )
         }
