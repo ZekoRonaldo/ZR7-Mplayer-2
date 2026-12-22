@@ -349,6 +349,28 @@ object Zr7Icons {
         }
     }
 
+    /** A house: the way home is drawn in the bar, not three bars on a shelf. */
+    val Home: ImageVector = vector("home") {
+        filled {
+            moveTo(12f, 3.2f)
+            lineTo(21.2f, 10.6f)
+            lineTo(19.4f, 12.6f)
+            lineTo(12f, 6.6f)
+            lineTo(4.6f, 12.6f)
+            lineTo(2.8f, 10.6f)
+            close()
+        }
+        filled {
+            moveTo(5.8f, 12.2f)
+            lineTo(18.2f, 12.2f)
+            lineTo(18.2f, 20.2f)
+            quadTo(18.2f, 20.9f, 17.5f, 20.9f)
+            lineTo(6.5f, 20.9f)
+            quadTo(5.8f, 20.9f, 5.8f, 20.2f)
+            close()
+        }
+    }
+
     val Person: ImageVector = vector("person") {
         stroked { circle(12f, 8.6f, 3.6f) }
         stroked {
