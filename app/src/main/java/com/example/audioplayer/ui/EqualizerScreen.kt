@@ -288,7 +288,7 @@ fun EqualizerScreen(
                 Box(
                     Modifier
                         .clip(CircleShape)
-                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xB3FFFFFF))
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xFFFFFFFF))
                         .clickable(enabled = supported && index in EqualizerPreset.BUILT_IN.indices) {
                             effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
                         }
