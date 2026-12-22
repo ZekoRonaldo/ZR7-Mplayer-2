@@ -105,6 +105,7 @@ fun SettingsScreen(
     // His Appearance page has two tabs; ours keeps the same split so the theme cards are not
     // crowded by the rest of the display settings.
     var appearanceTab by remember { mutableStateOf(0) }
+    val showAlbumArt by SettingsDataStore.getShowAlbumArtFlow(context).collectAsState(initial = true)
 
     Column(
         Modifier
@@ -523,6 +524,30 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
+        // The first real display setting on this page: it hides the artwork and nothing else.
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Show album art", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Sleeves in the lists, and the cover behind Now Playing",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+                AuroraSwitch(
+                    checked = showAlbumArt,
+                    onCheckedChange = { show ->
+                        scope.launch { SettingsDataStore.saveShowAlbumArt(context, show) }
+                    }
+                )
+            }
+        }
+
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 1) {
             Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
