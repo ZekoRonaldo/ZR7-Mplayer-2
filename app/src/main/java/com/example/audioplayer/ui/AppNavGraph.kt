@@ -379,9 +379,12 @@ private fun BarItem(
     val active = currentRoute == route
     val ink = if (active) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp))
+        Modifier.clip(RoundedCornerShape(18.dp))
+            // The mockup marks the current tab with a violet pill behind the mark and its label,
+            // not with colour alone.
+            .background(if (active) Zr7Tokens.primary.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(18.dp))
             .clickable { onNavigate(route) }
-            .padding(horizontal = 12.dp, vertical = 2.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(22.dp))
