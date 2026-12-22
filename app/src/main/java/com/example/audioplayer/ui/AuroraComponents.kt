@@ -148,8 +148,9 @@ fun AuroraGradientButton(
             .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
             .background(
+                // His wide button is a lit blue, brighter at its left edge.
                 Brush.horizontalGradient(
-                    listOf(Color(0xFF7260FC), Color(0xFF4E5A96))
+                    listOf(Color(0xFF5E9BFF), Color(0xFF3D6FF5), Color(0xFF2F5BD8))
                 ),
                 shape
             )
@@ -159,7 +160,10 @@ fun AuroraGradientButton(
     ) {
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
             color = Color.White
         )
     }
