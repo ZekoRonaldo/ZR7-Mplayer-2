@@ -530,7 +530,7 @@ fun SettingsScreen(
                 Column(Modifier.weight(1f)) {
                     Text("Show album art", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Sleeves in the lists, and the cover behind Now Playing",
+                        "Sleeves and the Now Playing cover",
                         style = MaterialTheme.typography.bodySmall,
                         color = ZR7Theme.tokens.textMuted
                     )
