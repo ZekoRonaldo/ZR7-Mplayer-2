@@ -1217,6 +1217,22 @@ class MainViewModel @Inject constructor(
 
 
     /**
+     * Empties the queue.
+     *
+     * Playback stops first, so emptying does not make the player run down the queue on its way
+     * out. The entries are then removed from the end, which never shifts the index of what is
+     * left, and the last removal takes the playing track with it. Nothing is deleted from his
+     * library: a queue is what is lined up, not what he owns.
+     */
+    fun clearQueue() {
+        exoPlayer.pause()
+        for (index in queue.value.indices.reversed()) {
+            exoPlayer.removeFromQueue(index)
+        }
+    }
+
+
+    /**
      * Remembers where in the track he is, so a resume lands in the same place rather than at the
      * start. Driven by the player's own position updates, saved about every ten seconds, so it
      * costs one write per ten seconds of listening rather than a timer of its own.
