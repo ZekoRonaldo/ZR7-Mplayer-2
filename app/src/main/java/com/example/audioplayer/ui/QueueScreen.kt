@@ -167,11 +167,25 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 modifier = Modifier.width(20.dp)
                             )
                             if (showAlbumArt) {
+                                // The seeded gradient is the tile; a cover, when there is one,
+                                // draws over it. So the row never shows an empty square while a
+                                // cover is loading, and a track with no cover still has a tile.
                                 Box(
                                     Modifier
                                         .size(44.dp)
                                         .clip(RoundedCornerShape(AuroraRadius.tile))
                                 ) {
+                                    ArtworkPlaceholder(
+                                        track.filePath.ifEmpty { track.title },
+                                        Modifier.fillMaxSize()
+                                    ) {
+                                        Zr7Icon(
+                                            Zr7Icons.Album,
+                                            contentDescription = null,
+                                            tint = Color.White.copy(alpha = 0.85f),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                     if (track.albumArtUri != null) {
                                         AuroraArtworkContainer(
                                             model = track.albumArtUri,
@@ -180,18 +194,6 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                             contentDescription = null,
                                             seed = track.filePath.ifEmpty { track.title }
                                         )
-                                    } else {
-                                        ArtworkPlaceholder(
-                                            track.filePath.ifEmpty { track.title },
-                                            Modifier.fillMaxSize()
-                                        ) {
-                                            Zr7Icon(
-                                                Zr7Icons.Album,
-                                                contentDescription = null,
-                                                tint = Color.White.copy(alpha = 0.85f),
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
                                     }
                                 }
                                 Spacer(Modifier.width(12.dp))
