@@ -1,6 +1,15 @@
 package com.example.audioplayer.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,17 +68,28 @@ fun EqualizerScreen() {
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp)
     ) {
-        Text(
-            panelHeading("Equalizer"),
-            style = ZR7Theme.type.headline,
-            color = ZR7Theme.tokens.textPrimary
-        )
-        Text(
-            "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
-            style = MaterialTheme.typography.bodySmall,
-            color = ZR7Theme.tokens.textMuted,
-            modifier = Modifier.padding(top = 2.dp)
-        )
+        // The master switch sits at the top right, where the board has it: one thing to turn the
+        // whole curve on or off, before any of the controls below.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    panelHeading("Equalizer"),
+                    style = ZR7Theme.type.headline,
+                    color = ZR7Theme.tokens.textPrimary
+                )
+                Text(
+                    "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            AuroraSwitch(
+                checked = enabled,
+                onCheckedChange = effects::setEnabled,
+                enabled = supported
+            )
+        }
 
         if (!supported) {
             Text(
@@ -96,23 +116,6 @@ fun EqualizerScreen() {
                         levels = bandLevels,
                         enabled = enabled && supported,
                         modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        "Enable equalizer",
-                        style = ZR7Theme.type.rowTitle,
-                        color = ZR7Theme.tokens.textPrimary
-                    )
-                    AuroraSwitch(
-                        checked = enabled,
-                        onCheckedChange = effects::setEnabled,
-                        enabled = supported
                     )
                 }
             }
@@ -173,32 +176,26 @@ fun EqualizerScreen() {
             enabled = supported
         )
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         AuroraSectionHeader("Bands")
-        Spacer(Modifier.height(4.dp))
-        bandLevels.forEachIndexed { index, level ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        formatFrequency(bandCentres.getOrElse(index) { index }),
-                        style = ZR7Theme.type.rowSubtitle,
-                        color = ZR7Theme.tokens.textPrimary
-                    )
-                    Text(
-                        formatDecibels(level),
-                        style = ZR7Theme.type.rowSubtitle,
-                        color = ZR7Theme.tokens.textMuted
+        Spacer(Modifier.height(6.dp))
+        // The bands are drawn the way the board draws them: a row of faders standing up, one per
+        // band, each with its frequency underneath. A stack of horizontal sliders reads as a form,
+        // not as an equaliser.
+        AuroraGlassCard(Modifier.fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                bandLevels.forEachIndexed { index, level ->
+                    BandFader(
+                        level = level,
+                        label = formatFrequency(bandCentres.getOrElse(index) { index }),
+                        enabled = supported && enabled,
+                        onChange = { effects.setBandLevel(index, it) }
                     )
                 }
-                AuroraSlider(
-                    value = level.toFloat(),
-                    onValueChange = { effects.setBandLevel(index, it.toInt()) },
-                    valueRange = -1500f..1500f,
-                    enabled = supported && enabled
-                )
             }
         }
 
@@ -301,6 +298,69 @@ private fun ScaleLabel(text: String) {
         style = MaterialTheme.typography.labelSmall,
         color = ZR7Theme.tokens.textMuted
     )
+}
+
+/**
+ * One band, standing up: the track, the fill, the value on the thumb and the frequency under it.
+ *
+ * Drawn by hand rather than rotated from the horizontal slider, so the thumb keeps its shape and
+ * the drag reads in the direction the eye already expects on an equaliser.
+ */
+@Composable
+private fun BandFader(
+    level: Int,
+    label: String,
+    enabled: Boolean,
+    onChange: (Int) -> Unit
+) {
+    val range = 1500f
+    val fraction = ((level.toFloat() + range) / (range * 2f)).coerceIn(0f, 1f)
+    val trackColour = if (enabled) Color(0x332A3260) else Color(0x1A2A3260)
+    val fillColour = if (enabled) ZR7Theme.tokens.accent else Color(0x332A3260)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .width(44.dp)
+                .height(132.dp)
+                .then(
+                    if (enabled) {
+                        Modifier.pointerInput(Unit) {
+                            detectDragGestures { change, _ ->
+                                val h = size.height.toFloat().coerceAtLeast(1f)
+                                val y = change.position.y.coerceIn(0f, h)
+                                onChange((((1f - y / h) * range * 2f) - range).toInt())
+                            }
+                        }
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.width(10.dp).fillMaxHeight().clip(CircleShape).background(trackColour)
+            )
+            // The fill rises from the bottom of the track to the thumb.
+            Box(
+                Modifier.align(Alignment.BottomCenter).width(10.dp)
+                    .fillMaxHeight(fraction).clip(CircleShape).background(fillColour)
+            )
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = ((132 - 22) * fraction).dp)
+                    .width(24.dp).height(24.dp).clip(CircleShape).background(Color.White)
+            )
+        }
+        Text(
+            formatDecibels(level),
+            style = MaterialTheme.typography.labelSmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = ZR7Theme.tokens.textPrimary
+        )
+    }
 }
 
 /** A band centre as the frequency it is: 60 Hz, 910 Hz, 3.6 kHz, 14 kHz. */
