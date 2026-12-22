@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -74,93 +75,144 @@ fun PlaylistScreen(
         )
 
         Spacer(Modifier.height(16.dp))
-        AuroraGlassCard(Modifier.fillMaxWidth()) {
-          Column {
-            // The same glass field as Search, so a name is typed on the app's own surface rather
-            // than a Material field with its own underline.
-            val fieldShape = RoundedCornerShape(AuroraRadius.chip)
-            Row(
-                Modifier.fillMaxWidth()
-                    .clip(fieldShape)
-                    .background(Color(0x66FFFFFF))
-                    .border(1.dp, Color(0xCCFFFFFF), fieldShape)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BasicTextField(
-                    value = playlistName,
-                    onValueChange = { playlistName = it },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = ZR7Theme.tokens.textPrimary
-                    ),
-                    cursorBrush = SolidColor(ZR7Theme.tokens.accent),
-                    modifier = Modifier.weight(1f),
-                    decorationBox = { inner ->
-                        if (playlistName.isEmpty()) {
-                            Text(
-                                "New playlist name",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = ZR7Theme.tokens.textMuted
-                            )
-                        }
-                        inner()
-                    }
+        // His board opens on one wide button, not a form left standing open on the page: the name
+        // is typed in a dialog once the button is pressed, so the screen belongs to his playlists.
+        var showNewPlaylist by remember { mutableStateOf(false) }
+        AuroraGradientButton(
+            text = "+  New Playlist",
+            onClick = { showNewPlaylist = true },
+            modifier = Modifier.fillMaxWidth().height(56.dp)
+        )
+        TextButton(
+            onClick = {
+                playlistImport.launch(
+                    arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/octet-stream", "text/plain")
                 )
-            }
-            Spacer(Modifier.height(10.dp))
-            AuroraGradientButton(
-                text = "Create Playlist",
-                onClick = {
-                    viewModel.createPlaylist(playlistName)
-                    playlistName = ""
-                },
-                enabled = playlistName.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Import a .m3u")
+        }
+        playlistMessage?.let { message ->
+            Text(
+                message,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted,
+                modifier = Modifier.padding(top = 2.dp, start = 4.dp)
             )
-            Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = {
-                    playlistImport.launch(
-                        arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/octet-stream", "text/plain")
-                    )
+        }
+        if (showNewPlaylist) {
+            AlertDialog(
+                onDismissRequest = { showNewPlaylist = false },
+                title = { Text("New playlist") },
+                text = {
+                    val fieldShape = RoundedCornerShape(AuroraRadius.chip)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(fieldShape)
+                            .background(Color(0x66FFFFFF))
+                            .border(1.dp, Color(0xCCFFFFFF), fieldShape)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BasicTextField(
+                            value = playlistName,
+                            onValueChange = { playlistName = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = ZR7Theme.tokens.textPrimary
+                            ),
+                            cursorBrush = SolidColor(ZR7Theme.tokens.accent),
+                            modifier = Modifier.weight(1f),
+                            decorationBox = { inner ->
+                                if (playlistName.isEmpty()) {
+                                    Text(
+                                        "Playlist name",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = ZR7Theme.tokens.textMuted
+                                    )
+                                }
+                                inner()
+                            }
+                        )
+                    }
                 },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Import a .m3u")
-            }
-            playlistMessage?.let { message ->
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
-          }
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (playlistName.isNotBlank()) {
+                                viewModel.createPlaylist(playlistName)
+                                playlistName = ""
+                                showNewPlaylist = false
+                            }
+                        }
+                    ) { Text("Create") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showNewPlaylist = false }) { Text("Cancel") }
+                }
+            )
         }
 
         Spacer(Modifier.height(18.dp))
         // Lists that build themselves, above his own: they cost nothing to keep and they are the
         // reason a playlist is worth making in the first place.
-        SectionLabel("BUILT FROM WHAT YOU PLAY")
-        Column(Modifier.fillMaxWidth()) {
+        SectionLabel("SMART LISTS")
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SmartPlaylists.Kind.values().forEach { kind ->
+                val tint = when (kind) {
+                    SmartPlaylists.Kind.MOST_PLAYED -> Color(0xFF7260FC)
+                    SmartPlaylists.Kind.RECENTLY_ADDED -> Color(0xFF3E8BFF)
+                    SmartPlaylists.Kind.NEVER_PLAYED -> Color(0xFFE0629A)
+                    SmartPlaylists.Kind.TOP_RATED -> Color(0xFFF0A03C)
+                    SmartPlaylists.Kind.BY_ARTIST -> Color(0xFF35A57A)
+                }
+                val glyph = when (kind) {
+                    SmartPlaylists.Kind.MOST_PLAYED -> Zr7Icons.PlaylistPlay
+                    SmartPlaylists.Kind.RECENTLY_ADDED -> Zr7Icons.QueueMusic
+                    SmartPlaylists.Kind.NEVER_PLAYED -> Zr7Icons.Search
+                    SmartPlaylists.Kind.TOP_RATED -> Zr7Icons.Favorite
+                    SmartPlaylists.Kind.BY_ARTIST -> Zr7Icons.Person
+                }
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(AuroraRadius.card))
+                        .background(Color(0xB3FFFFFF))
                         .clickable { onOpenSmart(kind.id) }
-                        .padding(horizontal = 4.dp, vertical = 9.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // The title alone. The board's rows are a title and a count; a sentence under
-                    // every one turned the list into a wall of grey.
-                    Text(
-                        kind.label,
-                        style = ZR7Theme.type.rowTitle,
-                        color = ZR7Theme.tokens.textPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(AuroraRadius.tile))
+                            .background(tint),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Zr7Icon(
+                            glyph,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            kind.label,
+                            style = ZR7Theme.type.rowTitle,
+                            color = ZR7Theme.tokens.textPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            kind.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZR7Theme.tokens.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Zr7Icon(
                         Zr7Icons.KeyboardArrowRight,
                         contentDescription = null,
@@ -266,5 +318,4 @@ internal fun SectionLabel(text: String) {
         modifier = Modifier.padding(start = 4.dp)
     )
 }
-
 
