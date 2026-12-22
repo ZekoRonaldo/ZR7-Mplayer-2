@@ -63,11 +63,26 @@ fun AuroraBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Uni
                 )
             }
             // Violet high on the left, blue on the right, magenta low on the left, deep violet in
-            // the far corner: where they meet, the light goes soft rather than banded.
-            bloom(Offset(-0.10f, 0.44f), 0.55f, Color(0x667260FC))
-            bloom(Offset(1.06f, 0.60f), 0.52f, Color(0x4D4E5A96))
-            bloom(Offset(0.02f, 1.06f), 0.60f, Color(0x59D9A8D0))
-            bloom(Offset(0.96f, 1.00f), 0.55f, Color(0x4D3A3F78))
+            // the far corner: where they meet, the light goes soft rather than banded. The blooms
+            // are pulled up and out to the frame so the middle of the page stays almost white; a
+            // bloom whose radius covers the list is what tinted the whole page lavender.
+            bloom(Offset(-0.08f, 0.16f), 0.40f, Color(0x4D7260FC))
+            bloom(Offset(1.06f, 0.30f), 0.38f, Color(0x3D4E5A96))
+            bloom(Offset(-0.02f, 0.98f), 0.34f, Color(0x40D9A8D0))
+            bloom(Offset(1.02f, 1.00f), 0.32f, Color(0x333A3F78))
+            // The white that keeps the list a light page: a veil over the middle of the screen,
+            // fading out towards the frame so the colour stays where the edges are.
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0x8CFFFFFF),
+                        Color(0x66FFFFFF),
+                        Color(0x00FFFFFF)
+                    ),
+                    center = Offset(size.width * 0.5f, size.height * 0.55f),
+                    radius = size.maxDimension * 0.85f
+                )
+            )
         }
         AuroraSheet { content() }
     }
