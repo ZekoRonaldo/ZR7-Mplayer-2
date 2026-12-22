@@ -318,15 +318,6 @@ fun EqualizerScreen(
             }
         }
     }
-    // The same fade the list screens carry: the last card ends in the page's light instead of
-    // being cut by the bar.
-    Box(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp).background(
-            Brush.verticalGradient(
-                listOf(Color(0x00F8F6FE), Color(0xE6F8F6FE), Color(0xFFF8F6FE))
-            )
-        )
-    )
     }
 }
 
