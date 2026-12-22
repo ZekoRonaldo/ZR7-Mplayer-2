@@ -727,9 +727,41 @@ fun SettingsScreen(
         }
 
         SettingsCard(shown = page == SettingsPage.About) {
-            Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
-            Text("Modern Audio Player v1.0.0", style = MaterialTheme.typography.bodyMedium)
+            // The board's About: the app's own mark, its name, one line about it, and the facts.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(AuroraRadius.chip))
+                        .background(ZR7Theme.tokens.accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Zr7Icon(
+                        Zr7Icons.LibraryMusic,
+                        contentDescription = null,
+                        tint = ZR7Theme.tokens.onAccent,
+                        modifier = Modifier.fillMaxSize(0.5f)
+                    )
+                }
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(
+                        "ZR7",
+                        style = ZR7Theme.type.headline,
+                        color = ZR7Theme.tokens.textPrimary
+                    )
+                    Text(
+                        "A music player for the files you already own.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZR7Theme.tokens.textMuted
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Version 1.0.0",
+                style = ZR7Theme.type.rowTitle,
+                color = ZR7Theme.tokens.textPrimary
+            )
             // The build stamp: which commit and when, so a phone report can name the build it ran.
             Text(
                 "Build ${BuildConfig.GIT_COMMIT.take(7)} · ${formatBuildTime(BuildConfig.BUILD_TIME)}",
@@ -737,16 +769,37 @@ fun SettingsScreen(
                 color = ZR7Theme.tokens.textMuted,
                 modifier = Modifier.padding(top = 2.dp)
             )
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onSelfCheckClick, modifier = Modifier.fillMaxWidth()) {
-                Text("Self-check")
+            Spacer(Modifier.height(14.dp))
+            // Self-check is a real screen, so it stays as a row rather than a button: it is one
+            // fact about this build, like the version above it.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(AuroraRadius.chip))
+                    .background(Color(0x33FFFFFF), RoundedCornerShape(AuroraRadius.chip))
+                    .clickable(onClick = onSelfCheckClick)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Self-check",
+                    style = ZR7Theme.type.rowTitle,
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Zr7Icon(
+                    Zr7Icons.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ZR7Theme.tokens.textMuted,
+                    modifier = Modifier.size(18.dp)
+                )
             }
             Text(
                 "What the app knows about itself, in one block you can copy and send. No paths, " +
                     "no folder names, no track titles.",
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted,
-                modifier = Modifier.padding(top = 6.dp)
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
