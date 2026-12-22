@@ -256,6 +256,43 @@ fun SettingsScreen(
             )
         }
 
+        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
+            Text("Accent Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AccentSwatch(
+                    colour = ZR7Theme.tokens.accent,
+                    chosen = accentChoice.isEmpty(),
+                    label = "Board"
+                ) { scope.launch { SettingsDataStore.saveAccentColor(context, "") } }
+                listOf(
+                    "#3E8BFF" to "Blue",
+                    "#E0629A" to "Pink",
+                    "#F0A03C" to "Amber",
+                    "#35A57A" to "Green",
+                    "#7260FC" to "Violet"
+                ).forEach { (hex, name) ->
+                    AccentSwatch(
+                        colour = Color(android.graphics.Color.parseColor(hex)),
+                        chosen = accentChoice == hex,
+                        label = name
+                    ) { scope.launch { SettingsDataStore.saveAccentColor(context, hex) } }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                if (accentChoice.isEmpty()) "The accent measured from your board"
+                else "Your accent. The board's is one tap away.",
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+        }
+        // Accent colour. The first swatch is the one measured from his board and is what the app
+        // uses until he picks another; the rest only change the accent, never the page or the ink.
         // His switches, in his order, each one wired to something you can see.
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             SwitchRow(
@@ -615,43 +652,6 @@ fun SettingsScreen(
             )
         }
 
-        // Accent colour. The first swatch is the one measured from his board and is what the app
-        // uses until he picks another; the rest only change the accent, never the page or the ink.
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
-            Text("Accent Color", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AccentSwatch(
-                    colour = ZR7Theme.tokens.accent,
-                    chosen = accentChoice.isEmpty(),
-                    label = "Board"
-                ) { scope.launch { SettingsDataStore.saveAccentColor(context, "") } }
-                listOf(
-                    "#3E8BFF" to "Blue",
-                    "#E0629A" to "Pink",
-                    "#F0A03C" to "Amber",
-                    "#35A57A" to "Green",
-                    "#7260FC" to "Violet"
-                ).forEach { (hex, name) ->
-                    AccentSwatch(
-                        colour = Color(android.graphics.Color.parseColor(hex)),
-                        chosen = accentChoice == hex,
-                        label = name
-                    ) { scope.launch { SettingsDataStore.saveAccentColor(context, hex) } }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                if (accentChoice.isEmpty()) "The accent measured from your board"
-                else "Your accent. The board's is one tap away.",
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted
-            )
-        }
 
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
