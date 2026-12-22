@@ -277,30 +277,6 @@ val NeonDark = AuroraDark.copy(
 )
 
 /**
- * Sunset: his third card. A warm cream page with an orange to pink accent, the same glass and the
- * same shapes, lit by a low sun instead of a cold one.
- */
-val SunsetLight = AuroraLight.copy(
-    id = "sunset",
-    name = "Sunset",
-    palette = ZR7Palette(
-        page = Color(0xFFFFF6EE),
-        card = Color(0xD9FFFFFF),
-        elevated = Color(0xFFFFFFFF),
-        border = Color(0x33A0431C),
-        accent = Color(0xFFF2683C),
-        onAccent = Color(0xFFFFFFFF),
-        accentSoft = Color(0x26F2683C),
-        textPrimary = Color(0xFF2A160E),
-        textMuted = Color(0xFF6F5346),
-        washStart = Color(0xFFFFE0C9),
-        washEnd = Color(0xFFFFC9D6)
-    ),
-    artHueFrom = 24f,
-    artHueTo = 336f
-)
-
-/**
  * The same glass language at the other end of the scale, for the one dark screen.
  *
  * Now Playing puts the artwork behind everything and washes it dark, so the ink there has to be
@@ -347,6 +323,30 @@ val AuroraLight = ZR7Design(
     artHueTo = 196f,
     containerStyle = ContainerStyle.CARD,
     glassCards = true
+)
+
+/**
+ * Sunset: his third card. A warm cream page with an orange to pink accent, the same glass and the
+ * same shapes, lit by a low sun instead of a cold one.
+ */
+val SunsetLight = AuroraLight.copy(
+    id = "sunset",
+    name = "Sunset",
+    palette = ZR7Palette(
+        page = Color(0xFFFFF6EE),
+        card = Color(0xD9FFFFFF),
+        elevated = Color(0xFFFFFFFF),
+        border = Color(0x33A0431C),
+        accent = Color(0xFFF2683C),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x26F2683C),
+        textPrimary = Color(0xFF2A160E),
+        textMuted = Color(0xFF6F5346),
+        washStart = Color(0xFFFFE0C9),
+        washEnd = Color(0xFFFFC9D6)
+    ),
+    artHueFrom = 24f,
+    artHueTo = 336f
 )
 
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
