@@ -60,6 +60,7 @@ object Screens {
     const val SettingsPageRoute = "settings_page"
     const val PlaylistDetail = "playlist_detail"
     const val SleepTimer = "sleep_timer"
+    const val Lyrics = "lyrics"
     const val Queue = "queue"
     const val History = "history"
     const val Browse = "browse"
@@ -108,7 +109,8 @@ fun AppNavGraph() {
             if (currentRoute?.destination?.route == Screens.AudioInfo) return@Scaffold
             // Queue is pushed from Now Playing, with its own back arrow, so the bar stays behind.
             if (currentRoute?.destination?.route == Screens.Queue ||
-                currentRoute?.destination?.route == Screens.SleepTimer
+                currentRoute?.destination?.route == Screens.SleepTimer ||
+                currentRoute?.destination?.route == Screens.Lyrics
             ) return@Scaffold
             // Settings opens from More as a pushed page with its own back arrow, the way his board
             // shows it, so the bar stays with the tab it was opened from.
@@ -185,6 +187,7 @@ fun AppNavGraph() {
                         viewModel,
                         onOpenQueue = { navController.navigateTo(Screens.Queue) },
                         onOpenAudioInfo = { navController.navigateTo(Screens.AudioInfo) },
+                        onOpenLyrics = { navController.navigateTo(Screens.Lyrics) },
                         onBack = { navController.popBackStack() }
                     )
                 }
@@ -272,6 +275,9 @@ fun AppNavGraph() {
             }
             composable(Screens.CustomLists) {
                 CustomListScreen(viewModel, onBack = { navController.popBackStack() })
+            }
+            composable(Screens.Lyrics) {
+                LyricsScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.SleepTimer) {
                 SleepTimerScreen(onBack = { navController.popBackStack() })
