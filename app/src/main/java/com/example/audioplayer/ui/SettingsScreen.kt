@@ -247,13 +247,6 @@ fun SettingsScreen(
                     modifier = Modifier.weight(1f)
                 ) { scope.launch { SettingsDataStore.saveThemeId(context, "sunset") } }
             }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "A theme sets the page, the ink and the accent. Aurora follows the phone's light " +
-                    "and dark; Dark Neon and Sunset keep their own.",
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted
-            )
         }
 
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
@@ -283,13 +276,6 @@ fun SettingsScreen(
                     ) { scope.launch { SettingsDataStore.saveAccentColor(context, hex) } }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                if (accentChoice.isEmpty()) "The accent measured from your board"
-                else "Your accent. The board's is one tap away.",
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted
-            )
         }
         // Accent colour. The first swatch is the one measured from his board and is what the app
         // uses until he picks another; the rest only change the accent, never the page or the ink.
@@ -297,24 +283,35 @@ fun SettingsScreen(
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             SwitchRow(
                 title = "Blur Effect",
-                subtitle = "Frosted cards. Off paints them solid.",
+                subtitle = "",
                 checked = blurEffect
             ) { scope.launch { SettingsDataStore.saveBlurEffect(context, it) } }
             Spacer(Modifier.height(10.dp))
             SwitchRow(
                 title = "Dynamic Color",
-                subtitle = if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    "Take the accent from the wallpaper"
-                } else {
-                    "Needs Android 12 or later"
-                },
+                subtitle = if (android.os.Build.VERSION.SDK_INT >= 31) "" else "Needs Android 12 or later",
                 checked = dynamicColor,
                 enabled = android.os.Build.VERSION.SDK_INT >= 31
             ) { scope.launch { SettingsDataStore.saveDynamicColor(context, it) } }
             Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Show Album Art",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = ZR7Theme.tokens.textPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                AuroraSwitch(
+                    checked = showAlbumArt,
+                    onCheckedChange = { show ->
+                        scope.launch { SettingsDataStore.saveShowAlbumArt(context, show) }
+                    }
+                )
+            }
+            Spacer(Modifier.height(10.dp))
             SwitchRow(
                 title = "Rounded Corners",
-                subtitle = "Off squares every card in the app",
+                subtitle = "",
                 checked = roundedCorners
             ) { scope.launch { SettingsDataStore.saveRoundedCorners(context, it) } }
         }
@@ -601,30 +598,6 @@ fun SettingsScreen(
             Spacer(Modifier.height(12.dp))
             Button(onClick = onBookmarksClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Open bookmarks")
-            }
-        }
-
-        // The first real display setting on this page: it hides the artwork and nothing else.
-        SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Show album art", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "Sleeves and the Now Playing cover",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZR7Theme.tokens.textMuted
-                    )
-                }
-                AuroraSwitch(
-                    checked = showAlbumArt,
-                    onCheckedChange = { show ->
-                        scope.launch { SettingsDataStore.saveShowAlbumArt(context, show) }
-                    }
-                )
             }
         }
 
@@ -955,11 +928,13 @@ private fun SwitchRow(
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = ZR7Theme.tokens.textPrimary
             )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = ZR7Theme.tokens.textMuted
-            )
+            if (subtitle.isNotEmpty()) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZR7Theme.tokens.textMuted
+                )
+            }
         }
         AuroraSwitch(checked = checked, onCheckedChange = onChange, enabled = enabled)
     }
