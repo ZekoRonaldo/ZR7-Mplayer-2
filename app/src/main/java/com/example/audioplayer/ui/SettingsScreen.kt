@@ -108,38 +108,47 @@ fun SettingsScreen(
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
         if (page == SettingsPage.Root) {
-            Text(
-                panelHeading("Settings"),
-                style = ZR7Theme.type.headline,
-                modifier = Modifier.padding(start = 4.dp)
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AuroraIconButton(
+                    icon = Zr7Icons.KeyboardArrowLeft,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                    size = 40.dp,
+                    fill = Color.Transparent
+                )
+                Text(
+                    panelHeading("Settings"),
+                    style = ZR7Theme.type.headline,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
             Spacer(Modifier.height(18.dp))
-            SectionLabel("GENERAL")
+            HubSection("General")
             Spacer(Modifier.height(8.dp))
             SettingsHubRow(
                 icon = Zr7Icons.Album,
-                tint = Color(0xFF7260FC),
+                tint = ZR7Theme.tokens.accent,
                 title = "Appearance",
                 subtitle = "Theme, Style, UI"
             ) { onOpenPage(SettingsPage.Appearance) }
             SettingsHubRow(
                 icon = Zr7Icons.PlayArrow,
-                tint = Color(0xFF3E8BFF),
+                tint = ZR7Theme.tokens.accent,
                 title = "Playback",
                 subtitle = "Controls, Behavior"
             ) { onOpenPage(SettingsPage.Playback) }
             SettingsHubRow(
                 icon = Zr7Icons.Equalizer,
-                tint = Color(0xFFE0629A),
+                tint = ZR7Theme.tokens.accent,
                 title = "Audio",
                 subtitle = "Effects, Output"
             ) { onOpenPage(SettingsPage.Audio) }
             Spacer(Modifier.height(18.dp))
-            SectionLabel("ADVANCED")
+            HubSection("Advanced")
             Spacer(Modifier.height(8.dp))
             SettingsHubRow(
                 icon = Zr7Icons.Folder,
-                tint = Color(0xFFF0A03C),
+                tint = ZR7Theme.tokens.accent,
                 title = "Permissions",
                 subtitle = "Storage, Notifications"
             ) { onOpenPage(SettingsPage.Permissions) }
@@ -148,16 +157,16 @@ fun SettingsScreen(
             // the library tools: backup, covers, lists, history, radio and bookmarks.
             SettingsHubRow(
                 icon = Zr7Icons.LibraryMusic,
-                tint = Color(0xFF35A57A),
+                tint = ZR7Theme.tokens.accent,
                 title = "Library tools",
                 subtitle = "Backup, Covers, Lists"
             ) { onOpenPage(SettingsPage.Tools) }
             Spacer(Modifier.height(18.dp))
-            SectionLabel("ABOUT")
+            HubSection("About")
             Spacer(Modifier.height(8.dp))
             SettingsHubRow(
                 icon = Zr7Icons.Settings,
-                tint = Color(0xFF7B6CFF),
+                tint = ZR7Theme.tokens.accent,
                 title = "About App",
                 subtitle = "Version ${BuildConfig.VERSION_NAME}"
             ) { onOpenPage(SettingsPage.About) }
@@ -686,6 +695,18 @@ private fun SettingsCard(shown: Boolean = true, content: @Composable () -> Unit)
 
 
 /** The build time as a date, so the stamp reads as a build rather than as a number. */
+/** A section heading on the hub: his are plain bold dark words, not small muted caps. */
+@Composable
+private fun HubSection(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = ZR7Theme.tokens.textPrimary,
+        modifier = Modifier.padding(start = 4.dp)
+    )
+}
+
 /** One door on the settings hub: a coloured glyph, the name, and a line saying what is behind it. */
 @Composable
 private fun SettingsHubRow(
