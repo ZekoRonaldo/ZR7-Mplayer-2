@@ -51,6 +51,9 @@ fun PlaylistScreen(
     onOpenSmart: (String) -> Unit = {}
 ) {
     var playlistName by remember { mutableStateOf("") }
+    // One flag for both doors: the plus in the header and the wide button below open the same
+    // dialog, so there is no second copy of the name to keep in step.
+    var showNewPlaylist by remember { mutableStateOf(false) }
     val playlists by viewModel.playlists.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
     // A .m3u can arrive as any of these, depending on the app that wrote it, so the picker is
@@ -69,7 +72,6 @@ fun PlaylistScreen(
                 modifier = Modifier.weight(1f).padding(start = 4.dp)
             )
             // His header carries a plus of its own, the same door as the wide button below.
-            var showNewPlaylist by remember { mutableStateOf(false) }
             AuroraIconButton(
                 icon = Zr7Icons.Add,
                 contentDescription = "New playlist",
