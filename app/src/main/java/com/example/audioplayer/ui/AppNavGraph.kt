@@ -54,6 +54,7 @@ object Screens {
     const val NowPlaying = "now_playing"
     const val Playlists = "playlists"
     const val Equalizer = "equalizer"
+    const val AudioEffects = "audio_effects"
     const val Settings = "settings"
     const val PlaylistDetail = "playlist_detail"
     const val SleepTimer = "sleep_timer"
@@ -101,6 +102,7 @@ fun AppNavGraph() {
             // The equalizer is a pushed screen with its own back arrow, the way the board shows it,
             // so the bar goes with the screens it belongs to and not with this one.
             if (currentRoute?.destination?.route == Screens.Equalizer) return@Scaffold
+            if (currentRoute?.destination?.route == Screens.AudioEffects) return@Scaffold
             Column {
                 // The list runs under this edge, and a row cut off by a hard line reads as a
                 // broken tile. A short fade into the page's own light ends the scroll instead.
@@ -204,6 +206,7 @@ fun AppNavGraph() {
                 MoreScreen(onNavigate = { navController.navigateTo(it) })
             }
             composable(Screens.Equalizer) { EqualizerScreen(onBack = { navController.popBackStack() }) }
+            composable(Screens.AudioEffects) { AudioEffectsScreen(onBack = { navController.popBackStack() }) }
             composable(Screens.Settings) {
                 SettingsScreen(
                     viewModel = viewModel,
