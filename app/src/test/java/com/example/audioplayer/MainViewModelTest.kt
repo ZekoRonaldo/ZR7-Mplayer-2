@@ -43,6 +43,12 @@ class MainViewModelTest {
             whenever(repository.getAllTracks()).thenReturn(flowOf(emptyList()))
             val player = mock<PlaybackController>()
             whenever(player.playbackState).thenReturn(MutableStateFlow(PlaybackState.Idle))
+            // The view model restores its queue and its shuffle on start, so the player has to
+            // answer with flows rather than null.
+            whenever(player.queue).thenReturn(MutableStateFlow(emptyList()))
+            whenever(player.queueIndex).thenReturn(MutableStateFlow(0))
+            whenever(player.positionMs).thenReturn(MutableStateFlow(0L))
+            whenever(player.durationMs).thenReturn(MutableStateFlow(0L))
             val scanner = mock<MediaStoreScanner>()
             val playlists = mock<PlaylistRepository>()
             whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
@@ -67,6 +73,12 @@ class MainViewModelTest {
             whenever(repository.getAllTracks()).thenReturn(flowOf(emptyList()))
             val player = mock<PlaybackController>()
             whenever(player.playbackState).thenReturn(MutableStateFlow(PlaybackState.Idle))
+            // The view model restores its queue and its shuffle on start, so the player has to
+            // answer with flows rather than null.
+            whenever(player.queue).thenReturn(MutableStateFlow(emptyList()))
+            whenever(player.queueIndex).thenReturn(MutableStateFlow(0))
+            whenever(player.positionMs).thenReturn(MutableStateFlow(0L))
+            whenever(player.durationMs).thenReturn(MutableStateFlow(0L))
             val scanner = mock<MediaStoreScanner>()
             val playlists = mock<PlaylistRepository>()
             whenever(playlists.getAllPlaylists()).thenReturn(flowOf(emptyList()))
