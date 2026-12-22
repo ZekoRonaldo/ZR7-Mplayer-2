@@ -312,17 +312,25 @@ object Zr7Icons {
         }
     }
 
+    // A record: a solid disc with the label hole cut through it and the spindle in the middle.
+    // The hole has to live in the same path as the disc, wound the other way: a second path is
+    // filled on its own, so a reversed circle drawn separately paints a disc instead of a hole.
     val AlbumFilled: ImageVector = vector("album_filled") {
-        filled { circle(12f, 12f, 8.4f) }
-        filled { circleReverse(12f, 12f, 3.2f) }
+        filled {
+            circle(12f, 12f, 8.6f)
+            circleReverse(12f, 12f, 3.4f)
+        }
+        filled { circle(12f, 12f, 1.5f) }
     }
 
+    // Three filled discs, just touching, in one path: overlapping circles merge into a blob, and a
+    // cross of four reads as a plus sign rather than as a family of things.
     val GenreFilled: ImageVector = vector("genre_filled") {
-        filled { circle(12f, 7.4f, 3.7f) }
-        filled { circle(12f, 16.6f, 3.7f) }
-        filled { circle(7.4f, 12f, 3.7f) }
-        filled { circle(16.6f, 12f, 3.7f) }
-        filled { circleReverse(12f, 12f, 2.1f) }
+        filled {
+            circle(8.2f, 8.4f, 3.5f)
+            circle(15.8f, 8.4f, 3.5f)
+            circle(12f, 15.6f, 3.5f)
+        }
     }
 
     val FolderFilled: ImageVector = vector("folder_filled") {
