@@ -234,9 +234,11 @@ fun BrowseScreen(
                             BrowseMode.ARTISTS -> ArtistList(artists, onOpen = { openArtist = it })
                             BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
                         }
-                        }
+                        // Inside the Column, so it sits at the bottom of the list, not over the
+                        // mode tabs in the Crossfade's own Box.
                         if (showingFolders) {
                             RootPathChip()
+                        }
                         }
                     }
                 }
