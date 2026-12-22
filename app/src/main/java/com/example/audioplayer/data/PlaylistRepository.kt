@@ -2,6 +2,7 @@ package com.example.audioplayer.data
 
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 
@@ -14,8 +15,13 @@ interface PlaylistRepository {
     suspend fun updatePlaylist(id: Long, name: String, coverArtUri: String?)
     fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>>
 
-    /** Song counts for every playlist, keyed by playlist id, as one map. */
-    fun getTrackCounts(): Flow<Map<Long, Int>>
+    /**
+     * Song counts for every playlist, keyed by playlist id, as one map.
+     *
+     * Empty by default so a test fake that has no opinion about counts does not have to implement
+     * it; the real repository reads them from one grouped query.
+     */
+    fun getTrackCounts(): Flow<Map<Long, Int>> = flowOf(emptyMap())
     suspend fun insertPlaylistTrack(crossRef: PlaylistTrackCrossRef)
     suspend fun clearPlaylistTracks(playlistId: Long)
     suspend fun getPlaylistTrackRefs(playlistId: Long): List<PlaylistTrackCrossRef>
