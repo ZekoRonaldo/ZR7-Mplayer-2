@@ -332,10 +332,11 @@ fun Zr7Dot(color: Color, modifier: Modifier = Modifier, size: androidx.compose.u
 /**
  * The home sky: drawn here, from his own palette, rather than sourced from anywhere.
  *
- * A dusk sky in the mockup's colours - a pale blue glow on the right, a pink one on the left, soft
- * cloud bands, and two low hills at the horizon - painted as gradients so it scales cleanly at any
- * width and is tinted from the token file. It sits under the greeting, so it stays quiet: every
- * colour is either a token or that token at low alpha.
+ * A dusk sky in the mockup's colours - a warm glow at the top right where its light comes from, three
+ * depths of cloud with a lit edge and a soft underside, and two hills at a high horizon. The band
+ * fades into the page rather than ending on a line, and a light scrim sits under the greeting so the
+ * text stays legible at the brightest part of the sky. Every colour is a token or a token at low
+ * alpha, so it can be retinted in one place and it scales at any width.
  */
 @Composable
 fun Zr7SkyArt(modifier: Modifier = Modifier) {
@@ -343,70 +344,139 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
         val w = size.width
         val h = size.height
 
-        // The page wash, then the two glows the mockup has in its sky.
+        // The page wash.
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(
-                    Zr7Tokens.backgroundTop,
-                    Color(0xFFDCD9F6),
-                    Zr7Tokens.backgroundBottom
-                )
+                listOf(Zr7Tokens.backgroundTop, Color(0xFFDCD9F6), Zr7Tokens.backgroundBottom)
             )
+        )
+
+        // The light: warm at the top right, cool pink at the left, as the mockup's dusk has it.
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFF3D6).copy(alpha = 0.55f), Color(0x00FFF3D6)),
+                center = Offset(w * 0.86f, h * 0.12f),
+                radius = w * 0.50f
+            ),
+            radius = w * 0.50f,
+            center = Offset(w * 0.86f, h * 0.12f)
         )
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color(0xFF9FC4FF).copy(alpha = 0.55f), Color(0x009FC4FF)),
-                center = Offset(w * 0.82f, h * 0.18f),
-                radius = w * 0.55f
+                listOf(Color(0xFFF6B8D8).copy(alpha = 0.42f), Color(0x00F6B8D8)),
+                center = Offset(w * 0.14f, h * 0.34f),
+                radius = w * 0.42f
             ),
-            radius = w * 0.55f,
-            center = Offset(w * 0.82f, h * 0.18f)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(Color(0xFFF6B8D8).copy(alpha = 0.45f), Color(0x00F6B8D8)),
-                center = Offset(w * 0.16f, h * 0.42f),
-                radius = w * 0.45f
-            ),
-            radius = w * 0.45f,
-            center = Offset(w * 0.16f, h * 0.42f)
+            radius = w * 0.42f,
+            center = Offset(w * 0.14f, h * 0.34f)
         )
 
-        // Cloud bands: wide, soft, low-contrast, so text on top stays readable.
-        repeat(3) { index ->
-            val y = h * (0.30f + index * 0.13f)
-            val rx = w * (0.55f + index * 0.12f)
-            val ry = h * 0.055f
-            drawOval(
-                brush = Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = 0.32f - index * 0.06f), Color(0x00FFFFFF)),
-                    center = Offset(w * (0.35f + index * 0.2f), y),
-                    radius = rx
-                ),
-                topLeft = Offset(w * (0.35f + index * 0.2f) - rx, y - ry),
-                size = androidx.compose.ui.geometry.Size(rx * 2f, ry * 2f)
-            )
-        }
-
-        // The horizon: two hills, the far one lighter, both in the palette's own violet.
+        // Hills first, so the clouds sit in front of them and the horizon reads as high.
         val far = Path().apply {
-            moveTo(0f, h * 0.80f)
-            cubicTo(w * 0.22f, h * 0.66f, w * 0.42f, h * 0.86f, w * 0.62f, h * 0.76f)
-            cubicTo(w * 0.78f, h * 0.68f, w * 0.90f, h * 0.80f, w, h * 0.74f)
+            moveTo(0f, h * 0.62f)
+            cubicTo(w * 0.24f, h * 0.50f, w * 0.44f, h * 0.70f, w * 0.64f, h * 0.60f)
+            cubicTo(w * 0.80f, h * 0.52f, w * 0.90f, h * 0.64f, w, h * 0.58f)
             lineTo(w, h)
             lineTo(0f, h)
             close()
         }
-        drawPath(far, Color(0xFF8E86D6).copy(alpha = 0.38f))
+        drawPath(far, Color(0xFF8E86D6).copy(alpha = 0.34f))
 
         val near = Path().apply {
-            moveTo(0f, h * 0.92f)
-            cubicTo(w * 0.28f, h * 0.80f, w * 0.52f, h * 0.98f, w * 0.74f, h * 0.88f)
-            cubicTo(w * 0.86f, h * 0.83f, w * 0.94f, h * 0.90f, w, h * 0.87f)
+            moveTo(0f, h * 0.76f)
+            cubicTo(w * 0.28f, h * 0.64f, w * 0.52f, h * 0.82f, w * 0.74f, h * 0.72f)
+            cubicTo(w * 0.86f, h * 0.67f, w * 0.94f, h * 0.74f, w, h * 0.71f)
             lineTo(w, h)
             lineTo(0f, h)
             close()
         }
-        drawPath(near, Color(0xFF5F5C9E).copy(alpha = 0.30f))
+        drawPath(near, Color(0xFF5F5C9E).copy(alpha = 0.26f))
+
+        // Three depths of cloud. Each is a cluster of soft forms: a lit rim drawn just above the
+        // body, the body itself in a vertical gradient from lit top to shaded underside.
+        fun cloud(puffs: List<SkyPuff>, rimAlpha: Float, bodyTop: Color, bodyBottom: Color) {
+            puffs.forEach { p ->
+                val centre = Offset(w * p.cx, h * p.cy)
+                // The rim: the same form, lifted a hair, bright.
+                drawOval(
+                    brush = Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = rimAlpha * p.lit), Color(0x00FFFFFF)),
+                        center = Offset(centre.x, centre.y - h * 0.012f),
+                        radius = w * p.rx
+                    ),
+                    topLeft = Offset(centre.x - w * p.rx, centre.y - h * p.ry - h * 0.012f),
+                    size = androidx.compose.ui.geometry.Size(w * p.rx * 2f, h * p.ry * 2f)
+                )
+                drawOval(
+                    brush = Brush.verticalGradient(
+                        listOf(bodyTop.copy(alpha = bodyTop.alpha * p.lit), bodyBottom.copy(alpha = bodyBottom.alpha * p.lit)),
+                        startY = centre.y - h * p.ry,
+                        endY = centre.y + h * p.ry
+                    ),
+                    topLeft = Offset(centre.x - w * p.rx, centre.y - h * p.ry),
+                    size = androidx.compose.ui.geometry.Size(w * p.rx * 2f, h * p.ry * 2f)
+                )
+            }
+        }
+
+        // Far, high, small: the ones that read as distant weather.
+        cloud(
+            listOf(
+                SkyPuff(0.18f, 0.22f, 0.20f, 0.045f, 0.8f),
+                SkyPuff(0.34f, 0.19f, 0.24f, 0.055f, 1f),
+                SkyPuff(0.52f, 0.23f, 0.18f, 0.040f, 0.7f)
+            ),
+            rimAlpha = 0.55f,
+            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.55f),
+            bodyBottom = Color(0xFFB9B6E8).copy(alpha = 0.45f)
+        )
+        // Middle depth: the main bank, brightest on its right where the light is.
+        cloud(
+            listOf(
+                SkyPuff(0.62f, 0.34f, 0.30f, 0.070f, 1f),
+                SkyPuff(0.84f, 0.31f, 0.24f, 0.060f, 0.9f),
+                SkyPuff(0.44f, 0.37f, 0.22f, 0.050f, 0.65f)
+            ),
+            rimAlpha = 0.70f,
+            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.70f),
+            bodyBottom = Color(0xFF9E9AD8).copy(alpha = 0.55f)
+        )
+        // Near, low, wide: a thin bank over the hills.
+        cloud(
+            listOf(
+                SkyPuff(0.26f, 0.50f, 0.34f, 0.050f, 0.7f),
+                SkyPuff(0.56f, 0.48f, 0.28f, 0.045f, 0.55f)
+            ),
+            rimAlpha = 0.45f,
+            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.42f),
+            bodyBottom = Color(0xFFB0A8DC).copy(alpha = 0.38f)
+        )
+
+        // A light scrim under the greeting, so the text stays readable at the brightest part.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)),
+                startY = h * 0.28f,
+                endY = h * 0.62f
+            )
+        )
+
+        // And the band ends by fading into the page: no seam, no edge.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color(0x00E4E0F0), Zr7Tokens.backgroundTop),
+                startY = h * 0.62f,
+                endY = h
+            )
+        )
     }
 }
+
+/** One soft form in a cloud: a centre as a fraction of the band, a radius, and how lit it is. */
+private data class SkyPuff(
+    val cx: Float,
+    val cy: Float,
+    val rx: Float,
+    val ry: Float,
+    val lit: Float
+)
