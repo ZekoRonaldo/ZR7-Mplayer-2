@@ -99,7 +99,8 @@ fun SettingsScreen(
     onRadioClick: () -> Unit = {},
     onBookmarksClick: () -> Unit = {},
     onDuplicatesClick: () -> Unit = {},
-    onCustomListsClick: () -> Unit = {}
+    onCustomListsClick: () -> Unit = {},
+    onSearchClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -131,8 +132,18 @@ fun SettingsScreen(
                 Text(
                     panelHeading("Settings"),
                     style = ZR7Theme.type.headline,
-                    modifier = Modifier.padding(start = 4.dp)
+                    modifier = Modifier.weight(1f).padding(start = 4.dp)
                 )
+                // His hub carries a search of its own, top right.
+                if (onSearchClick != null) {
+                    AuroraIconButton(
+                        icon = Zr7Icons.Search,
+                        contentDescription = "Search",
+                        onClick = onSearchClick,
+                        size = 40.dp,
+                        fill = Color.Transparent
+                    )
+                }
             }
             Spacer(Modifier.height(18.dp))
             HubSection("General")
