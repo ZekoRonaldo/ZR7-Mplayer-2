@@ -47,10 +47,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -105,6 +107,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val storedTheme by SettingsDataStore.getThemeModeOrNullFlow(context).collectAsState(initial = null)
+    val currentThemeId by SettingsDataStore.getThemeIdFlow(context).collectAsState(initial = "concept")
     val systemDark = isSystemInDarkTheme()
     val darkMode = storedTheme ?: systemDark
     // His Appearance page has two tabs; ours keeps the same split so the theme cards are not
@@ -215,33 +218,36 @@ fun SettingsScreen(
             AppearanceTabs(selected = appearanceTab, onSelect = { appearanceTab = it })
             Spacer(Modifier.height(16.dp))
         }
-        // The three cards are the app's real theme modes. The System card does exactly what the
-        // old "use the system theme again" button did, so folding that button into a card loses
-        // nothing: every way of choosing a theme is still here.
+        // His three themes, as his board draws them: a big painted card each, the name beneath,
+        // and the chosen one ringed in the accent. Each is a real design in the theme engine.
         SettingsCard(shown = page == SettingsPage.Appearance && appearanceTab == 0) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ThemeCard(
-                    label = "System",
-                    modifier = Modifier.weight(1f),
-                    chosen = storedTheme == null,
-                    previewDark = systemDark
-                ) { scope.launch { SettingsDataStore.clearThemeMode(context) } }
-                ThemeCard(
-                    label = "Light",
-                    modifier = Modifier.weight(1f),
-                    chosen = storedTheme == false,
-                    previewDark = false
-                ) { scope.launch { SettingsDataStore.saveThemeMode(context, false) } }
-                ThemeCard(
-                    label = "Dark",
-                    modifier = Modifier.weight(1f),
-                    chosen = storedTheme == true,
-                    previewDark = true
-                ) { scope.launch { SettingsDataStore.saveThemeMode(context, true) } }
+                ThemeArtCard(
+                    name = "Aurora",
+                    chosen = currentThemeId != "neon" && currentThemeId != "sunset",
+                    page = Color(0xFFEDE7FF),
+                    wash = listOf(Color(0xFF6C4CF5), Color(0xFF2F7BF6), Color(0xFF8FD3FF)),
+                    modifier = Modifier.weight(1f)
+                ) { scope.launch { SettingsDataStore.saveThemeId(context, "concept") } }
+                ThemeArtCard(
+                    name = "Dark Neon",
+                    chosen = currentThemeId == "neon",
+                    page = Color(0xFF0B0716),
+                    wash = listOf(Color(0xFF3A0B66), Color(0xFFB14CFF), Color(0xFF39E0FF)),
+                    modifier = Modifier.weight(1f)
+                ) { scope.launch { SettingsDataStore.saveThemeId(context, "neon") } }
+                ThemeArtCard(
+                    name = "Sunset",
+                    chosen = currentThemeId == "sunset",
+                    page = Color(0xFFFFF1E6),
+                    wash = listOf(Color(0xFFFFD9A8), Color(0xFFF2683C), Color(0xFFE0489B)),
+                    modifier = Modifier.weight(1f)
+                ) { scope.launch { SettingsDataStore.saveThemeId(context, "sunset") } }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "A theme sets the page and the ink. The accent stays the one measured from your board.",
+                "A theme sets the page, the ink and the accent. Aurora follows the phone's light " +
+                    "and dark; Dark Neon and Sunset keep their own.",
                 style = MaterialTheme.typography.bodySmall,
                 color = ZR7Theme.tokens.textMuted
             )
@@ -900,6 +906,66 @@ private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
  *
  * The preview is painted, not photographed: no imagery is added to the app for it.
  */
+/**
+ * One theme card: a painted preview of the theme's own colours, its name beneath, ringed in the
+ * accent when it is the one in use. Painted, not photographed: no imagery is added to the app.
+ */
+@Composable
+private fun ThemeArtCard(
+    name: String,
+    chosen: Boolean,
+    page: Color,
+    wash: List<Color>,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier.clip(shape).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(104.dp)
+                .clip(shape)
+                .background(page)
+                .border(
+                    if (chosen) 2.dp else 1.dp,
+                    if (chosen) ZR7Theme.tokens.accent else Color(0x22FFFFFF),
+                    shape
+                )
+        ) {
+            // The theme's own light: a soft diagonal wash and a lit edge, the way his cards look.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .background(Brush.linearGradient(wash))
+            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(104.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x00FFFFFF), Color(0x55FFFFFF))
+                        )
+                    )
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = ZR7Theme.tokens.textPrimary
+        )
+    }
+}
+
 @Composable
 private fun ThemeCard(
     label: String,
