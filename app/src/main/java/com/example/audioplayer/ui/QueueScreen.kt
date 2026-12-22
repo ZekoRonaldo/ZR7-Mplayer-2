@@ -39,6 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import coil.compose.rememberAsyncImagePainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -167,33 +170,33 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 modifier = Modifier.width(20.dp)
                             )
                             if (showAlbumArt) {
-                                // The seeded gradient is the tile; a cover, when there is one,
-                                // draws over it. So the row never shows an empty square while a
-                                // cover is loading, and a track with no cover still has a tile.
+                                // Exactly what a library row does: the cover when there is one,
+                                // and the seeded gradient tile when there is not. No second frame
+                                // on top, which is what made this row read pale and round.
                                 Box(
                                     Modifier
                                         .size(44.dp)
                                         .clip(RoundedCornerShape(AuroraRadius.tile))
                                 ) {
-                                    ArtworkPlaceholder(
-                                        track.filePath.ifEmpty { track.title },
-                                        Modifier.fillMaxSize()
-                                    ) {
-                                        Zr7Icon(
-                                            Zr7Icons.Album,
-                                            contentDescription = null,
-                                            tint = Color.White.copy(alpha = 0.85f),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
                                     if (track.albumArtUri != null) {
-                                        AuroraArtworkContainer(
-                                            model = track.albumArtUri,
-                                            modifier = Modifier.size(44.dp),
-                                            corner = AuroraRadius.tile,
+                                        Image(
+                                            painter = rememberAsyncImagePainter(track.albumArtUri),
                                             contentDescription = null,
-                                            seed = track.filePath.ifEmpty { track.title }
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
                                         )
+                                    } else {
+                                        ArtworkPlaceholder(
+                                            track.filePath.ifEmpty { track.title },
+                                            Modifier.fillMaxSize()
+                                        ) {
+                                            Zr7Icon(
+                                                Zr7Icons.Album,
+                                                contentDescription = null,
+                                                tint = ZR7Theme.tokens.textMuted,
+                                                modifier = Modifier.fillMaxSize(0.42f)
+                                            )
+                                        }
                                     }
                                 }
                                 Spacer(Modifier.width(12.dp))
