@@ -249,7 +249,9 @@ fun PlaylistScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp),
+                // Room for the bar: a card that slides under it with no space reads as a strip
+                // that got cut off.
+                contentPadding = PaddingValues(top = 6.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(playlists, key = { it.id.toString() }) { playlist ->
