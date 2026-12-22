@@ -1,5 +1,6 @@
 package com.example.audioplayer.audio
 
+import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import java.nio.ByteBuffer
 
@@ -51,7 +52,7 @@ object ChannelBalance {
 class ChannelBalanceProcessor : AudioProcessor {
 
     private var channels: Int = 0
-    private var encoding: Int = AudioProcessor.ENCODING_INVALID
+    private var encoding: Int = C.ENCODING_INVALID
     private var inputEnded = false
     private var output: ByteBuffer = AudioProcessor.EMPTY_BUFFER
 
@@ -64,7 +65,7 @@ class ChannelBalanceProcessor : AudioProcessor {
     override fun isActive(): Boolean = true
 
     override fun queueInput(inputBuffer: ByteBuffer) {
-        if (channels == 2 && encoding == AudioProcessor.ENCODING_PCM_16BIT && !ChannelBalance.isCentred()) {
+        if (channels == 2 && encoding == C.ENCODING_PCM_16BIT && !ChannelBalance.isCentred()) {
             val left = ChannelBalance.leftGain
             val right = ChannelBalance.rightGain
             val shorts = inputBuffer.asShortBuffer()
@@ -77,7 +78,9 @@ class ChannelBalanceProcessor : AudioProcessor {
                     val scaled = (data[index] * gain).toInt().coerceIn(-32768, 32767)
                     data[index] = scaled.toShort()
                 }
-                shorts.put(0, data, 0, data.size)
+                shorts.clear()
+                shorts.put(data)
+                shorts.clear()
                 inputBuffer.position(inputBuffer.limit())
             }
         }
