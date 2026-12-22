@@ -170,33 +170,35 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 modifier = Modifier.width(20.dp)
                             )
                             if (showAlbumArt) {
-                                // Exactly what a library row does: the cover when there is one,
-                                // and the seeded gradient tile when there is not. No second frame
-                                // on top, which is what made this row read pale and round.
+                                // The seeded tile is the base, and the cover draws over it. That
+                                // is the fix for the blank 44dp row: the row used to pick the
+                                // cover branch whenever albumArtUri was set, so when the painter
+                                // could not load (no file, no loader) it drew nothing at all and
+                                // the tile underneath was never there to show.
                                 Box(
                                     Modifier
                                         .size(44.dp)
                                         .clip(RoundedCornerShape(AuroraRadius.tile))
                                 ) {
-                                    if (track.albumArtUri != null) {
+                                    ArtworkPlaceholder(
+                                        track.filePath.ifEmpty { track.title },
+                                        Modifier.fillMaxSize()
+                                    ) {
+                                        Zr7Icon(
+                                            Zr7Icons.Album,
+                                            contentDescription = null,
+                                            tint = ZR7Theme.tokens.textMuted,
+                                            modifier = Modifier.fillMaxSize(0.42f)
+                                        )
+                                    }
+                                    val cover = track.albumArtUri
+                                    if (cover != null) {
                                         Image(
-                                            painter = rememberAsyncImagePainter(track.albumArtUri),
+                                            painter = rememberAsyncImagePainter(cover),
                                             contentDescription = null,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop
                                         )
-                                    } else {
-                                        ArtworkPlaceholder(
-                                            track.filePath.ifEmpty { track.title },
-                                            Modifier.fillMaxSize()
-                                        ) {
-                                            Zr7Icon(
-                                                Zr7Icons.Album,
-                                                contentDescription = null,
-                                                tint = ZR7Theme.tokens.textMuted,
-                                                modifier = Modifier.fillMaxSize(0.42f)
-                                            )
-                                        }
                                     }
                                 }
                                 Spacer(Modifier.width(12.dp))
