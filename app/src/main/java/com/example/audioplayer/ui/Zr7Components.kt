@@ -425,38 +425,32 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             }
         }
 
-        // His dusk is one cumulus bank: round towers, lit warm along their tops, in shadow
-        // underneath. Round puffs at full strength read as cloud; flat ellipses read as haze.
+        // His dusk is one cumulus bank: overlapping towers, lit warm along their tops, in deep
+        // shadow underneath. The bank sits below the greeting, over the horizon.
         cloud(
             listOf(
-                SkyPuff(0.06f, 0.30f, 0.16f, 0.150f, 0.9f),
-                SkyPuff(0.22f, 0.26f, 0.19f, 0.180f, 1f),
-                SkyPuff(0.40f, 0.30f, 0.16f, 0.150f, 0.95f),
-                SkyPuff(0.55f, 0.27f, 0.13f, 0.120f, 0.8f)
+                SkyPuff(0.02f, 0.40f, 0.15f, 0.120f, 0.9f),
+                SkyPuff(0.14f, 0.37f, 0.17f, 0.140f, 1f),
+                SkyPuff(0.28f, 0.40f, 0.16f, 0.125f, 0.95f),
+                SkyPuff(0.41f, 0.37f, 0.15f, 0.135f, 0.9f),
+                SkyPuff(0.54f, 0.41f, 0.14f, 0.110f, 0.8f),
+                SkyPuff(0.66f, 0.38f, 0.13f, 0.120f, 0.75f),
+                SkyPuff(0.79f, 0.41f, 0.12f, 0.100f, 0.65f),
+                SkyPuff(0.90f, 0.39f, 0.11f, 0.090f, 0.55f)
             ),
             rimAlpha = 1f,
-            bodyTop = Color(0xFFBEB6E6).copy(alpha = 0.92f),
-            bodyBottom = Color(0xFF3A3468).copy(alpha = 0.96f)
-        )
-        // A second, smaller tower to the right, catching more of the light.
-        cloud(
-            listOf(
-                SkyPuff(0.74f, 0.30f, 0.14f, 0.130f, 0.9f),
-                SkyPuff(0.88f, 0.28f, 0.12f, 0.110f, 0.75f)
-            ),
-            rimAlpha = 0.9f,
-            bodyTop = Color(0xFFD6CFF2).copy(alpha = 0.85f),
-            bodyBottom = Color(0xFF4A4380).copy(alpha = 0.90f)
+            bodyTop = Color(0xFF8E86C6).copy(alpha = 0.88f),
+            bodyBottom = Color(0xFF2A2550).copy(alpha = 0.94f)
         )
         // The thin high wisps above the bank, pale and far.
         cloud(
             listOf(
-                SkyPuff(0.30f, 0.15f, 0.22f, 0.045f, 0.8f),
-                SkyPuff(0.68f, 0.13f, 0.18f, 0.038f, 0.6f)
+                SkyPuff(0.30f, 0.18f, 0.22f, 0.040f, 0.8f),
+                SkyPuff(0.68f, 0.16f, 0.18f, 0.034f, 0.6f)
             ),
             rimAlpha = 0.45f,
-            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.42f),
-            bodyBottom = Color(0xFF9F98D2).copy(alpha = 0.40f)
+            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.35f),
+            bodyBottom = Color(0xFF9F98D2).copy(alpha = 0.30f)
         )
         // A warm glow along the horizon, the way his sky lights the land from behind.
         drawRect(
