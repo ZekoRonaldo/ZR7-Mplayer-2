@@ -80,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImagePainter
@@ -295,6 +296,13 @@ fun NowPlayingScreen(
                 )
             )
         )
+        // The mockup closes the screen with a glowing wave under the transport.
+        Zr7Wave(
+            modifier = Modifier.fillMaxWidth().height(160.dp).align(Alignment.BottomCenter),
+            first = Color(0xFF6E8CFF),
+            second = Color(0xFFB388FF),
+            lines = 7
+        )
 
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -325,9 +333,11 @@ fun NowPlayingScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = panelHeading(shown?.title ?: "No track selected"),
-                            style = ZR7Theme.type.headline,
+                            // The mockup's title: 24sp semibold white, two lines at most.
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontSize = 24.sp,
                             color = Color.White,
-                            fontWeight = ZR7Theme.type.headline.fontWeight,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center
@@ -335,7 +345,8 @@ fun NowPlayingScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = shown?.artist ?: "Choose music from your library",
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontSize = 15.sp,
                             color = Color(0xCCFFFFFF),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -945,8 +956,10 @@ private fun ScrubBar(
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableStateOf(0f) }
     val shown = if (dragging) dragValue else positionMs.coerceIn(0L, total.toLong()).toFloat()
-    val accent = ZR7Theme.tokens.accent
-    val rail = ZR7Theme.tokens.textMuted.copy(alpha = 0.35f)
+    // The mockup's seek fill runs violet into pink rather than sitting on one accent.
+    val accent = Zr7Tokens.seekAccent
+    val accentEnd = Color(0xFFF073C0)
+    val rail = Color(0x66FFFFFF)
 
     Canvas(
         modifier
