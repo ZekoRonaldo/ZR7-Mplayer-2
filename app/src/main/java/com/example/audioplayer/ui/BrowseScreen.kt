@@ -211,6 +211,8 @@ fun BrowseScreen(
                     is BrowseLevel.Root -> {
                         // A Column, not the Crossfade's own Box: the mode row and the list were
                         // drawn on top of each other, which put the first folder under the tabs.
+                        // The root path chip floats over the bottom of the list, as his does.
+                        Box(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize()) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -234,10 +236,9 @@ fun BrowseScreen(
                             BrowseMode.ARTISTS -> ArtistList(artists, onOpen = { openArtist = it })
                             BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
                         }
-                        // Inside the Column, so it sits at the bottom of the list, not over the
-                        // mode tabs in the Crossfade's own Box.
+                        }
                         if (showingFolders) {
-                            RootPathChip()
+                            Box(Modifier.align(Alignment.BottomCenter)) { RootPathChip() }
                         }
                         }
                     }
