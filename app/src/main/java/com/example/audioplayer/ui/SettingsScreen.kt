@@ -40,6 +40,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +53,24 @@ import androidx.compose.ui.unit.dp
 import com.example.audioplayer.BuildConfig
 import com.example.audioplayer.data.SettingsDataStore
 import kotlinx.coroutines.launch
+
+/**
+ * The settings hub and the pages behind it.
+ *
+ * His board opens Settings on a list of doors rather than on the switches themselves: General
+ * (Appearance, Playback, Audio), Advanced (Permissions, and the library tools this app has), then
+ * About. Every control that used to sit on one long page still exists; it lives behind the door
+ * that owns it.
+ */
+enum class SettingsPage(val title: String) {
+    Root("Settings"),
+    Appearance("Appearance"),
+    Playback("Playback"),
+    Audio("Audio"),
+    Permissions("Permissions"),
+    Tools("Library tools"),
+    About("About")
+}
 
 /**
  * Settings, in the app's language: a title, then one card per group.
@@ -58,6 +82,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
+    page: SettingsPage = SettingsPage.Root,
+    onOpenPage: (SettingsPage) -> Unit = {},
+    onBack: () -> Unit = {},
     onSleepTimerClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
     onSelfCheckClick: () -> Unit = {},
@@ -79,20 +106,79 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
     ) {
-        Text(
-            panelHeading("Settings"),
-            style = ZR7Theme.type.headline,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-        Text(
-            "Appearance, playback and this build",
-            style = MaterialTheme.typography.bodyMedium,
-            color = ZR7Theme.tokens.textMuted,
-            modifier = Modifier.padding(start = 4.dp, top = 2.dp)
-        )
-
-        Spacer(Modifier.height(20.dp))
-        SettingsCard {
+        if (page == SettingsPage.Root) {
+            Text(
+                panelHeading("Settings"),
+                style = ZR7Theme.type.headline,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+            Spacer(Modifier.height(18.dp))
+            SectionLabel("GENERAL")
+            Spacer(Modifier.height(8.dp))
+            SettingsHubRow(
+                icon = Zr7Icons.Album,
+                tint = Color(0xFF7260FC),
+                title = "Appearance",
+                subtitle = "Theme, Style, UI"
+            ) { onOpenPage(SettingsPage.Appearance) }
+            SettingsHubRow(
+                icon = Zr7Icons.PlayArrow,
+                tint = Color(0xFF3E8BFF),
+                title = "Playback",
+                subtitle = "Controls, Behavior"
+            ) { onOpenPage(SettingsPage.Playback) }
+            SettingsHubRow(
+                icon = Zr7Icons.Equalizer,
+                tint = Color(0xFFE0629A),
+                title = "Audio",
+                subtitle = "Effects, Output"
+            ) { onOpenPage(SettingsPage.Audio) }
+            Spacer(Modifier.height(18.dp))
+            SectionLabel("ADVANCED")
+            Spacer(Modifier.height(8.dp))
+            SettingsHubRow(
+                icon = Zr7Icons.Folder,
+                tint = Color(0xFFF0A03C),
+                title = "Permissions",
+                subtitle = "Storage, Notifications"
+            ) { onOpenPage(SettingsPage.Permissions) }
+            // His board has an Audio Engine door here. This app has no hi-res or gain setting to
+            // put behind it, and an empty page would be a stub, so the door that does exist is
+            // the library tools: backup, covers, lists, history, radio and bookmarks.
+            SettingsHubRow(
+                icon = Zr7Icons.LibraryMusic,
+                tint = Color(0xFF35A57A),
+                title = "Library tools",
+                subtitle = "Backup, Covers, Lists"
+            ) { onOpenPage(SettingsPage.Tools) }
+            Spacer(Modifier.height(18.dp))
+            SectionLabel("ABOUT")
+            Spacer(Modifier.height(8.dp))
+            SettingsHubRow(
+                icon = Zr7Icons.Settings,
+                tint = Color(0xFF7B6CFF),
+                title = "About App",
+                subtitle = "Version ${BuildConfig.VERSION_NAME}"
+            ) { onOpenPage(SettingsPage.About) }
+            Spacer(Modifier.height(20.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AuroraIconButton(
+                    icon = Zr7Icons.KeyboardArrowLeft,
+                    contentDescription = "Back",
+                    onClick = onBack,
+                    size = 40.dp,
+                    fill = Color.Transparent
+                )
+                Text(
+                    panelHeading(page.title),
+                    style = ZR7Theme.type.headline,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        SettingsCard(shown = page == SettingsPage.Appearance) {
             Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))
             Row(
@@ -141,7 +227,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Permissions) {
             Text("Music folders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             val foldersFlow = remember(viewModel) { viewModel.musicFolders() }
@@ -229,7 +315,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Backup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -263,7 +349,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Playback) {
             Text("Playback", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -278,7 +364,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Playback) {
             Text("Between tracks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -332,7 +418,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Audio) {
             Text("Volume levelling", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -386,7 +472,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Tools) {
             Text("History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -402,7 +488,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Radio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -418,7 +504,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Bookmarks", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -434,7 +520,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Appearance) {
             Text("Covers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -469,7 +555,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Duplicates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -486,7 +572,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Tools) {
             Text("Your lists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -503,7 +589,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Playback) {
             Text("Shuffle", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -546,7 +632,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.Appearance) {
             Text("Names", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -563,7 +649,7 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsCard {
+        SettingsCard(shown = page == SettingsPage.About) {
             Text("About", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Text("Modern Audio Player v1.0.0", style = MaterialTheme.typography.bodyMedium)
@@ -591,12 +677,67 @@ fun SettingsScreen(
 
 /** One group of settings, on the design system's own glass. */
 @Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
+private fun SettingsCard(shown: Boolean = true, content: @Composable () -> Unit) {
+    // One page at a time: the hub draws the doors, each page draws its own cards.
+    if (!shown) return
     AuroraGlassCard(Modifier.fillMaxWidth()) { Column { content() } }
 }
 
 
 /** The build time as a date, so the stamp reads as a build rather than as a number. */
+/** One door on the settings hub: a coloured glyph, the name, and a line saying what is behind it. */
+@Composable
+private fun SettingsHubRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(AuroraRadius.card))
+            .background(Color(0xB3FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(AuroraRadius.tile))
+                .background(Color(0x33FFFFFF)),
+            contentAlignment = Alignment.Center
+        ) {
+            Zr7Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = ZR7Theme.type.rowTitle,
+                fontWeight = FontWeight.SemiBold,
+                color = ZR7Theme.tokens.textPrimary,
+                maxLines = 1
+            )
+            Text(
+                subtitle,
+                style = ZR7Theme.type.rowSubtitle,
+                color = ZR7Theme.tokens.textMuted,
+                maxLines = 1
+            )
+        }
+        Zr7Icon(
+            Zr7Icons.KeyboardArrowRight,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
 private fun formatBuildTime(epochMillis: String): String {
     val millis = epochMillis.toLongOrNull() ?: return epochMillis
     val format = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
