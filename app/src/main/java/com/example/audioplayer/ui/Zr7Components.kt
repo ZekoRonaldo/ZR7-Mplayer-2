@@ -429,7 +429,7 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             ),
             rimAlpha = 0.55f,
             bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.55f),
-            bodyBottom = Color(0xFFB9B6E8).copy(alpha = 0.45f)
+            bodyBottom = Color(0xFFA9A5DE).copy(alpha = 0.52f)
         )
         // Middle depth: the main bank, brightest on its right where the light is.
         cloud(
@@ -440,7 +440,7 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             ),
             rimAlpha = 0.70f,
             bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.70f),
-            bodyBottom = Color(0xFF9E9AD8).copy(alpha = 0.55f)
+            bodyBottom = Color(0xFF8C87CC).copy(alpha = 0.62f)
         )
         // A warm glow along the horizon, the way his sky lights the land from behind.
         drawRect(
@@ -451,26 +451,44 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             )
         )
 
-        // The ridge: a defined mountain line with a lit edge along its crest.
-        val ridge = Path().apply {
-            moveTo(0f, h * 0.70f)
-            lineTo(w * 0.18f, h * 0.58f)
-            lineTo(w * 0.30f, h * 0.66f)
-            lineTo(w * 0.46f, h * 0.52f)
-            lineTo(w * 0.60f, h * 0.64f)
-            lineTo(w * 0.74f, h * 0.56f)
-            lineTo(w * 0.88f, h * 0.66f)
-            lineTo(w, h * 0.60f)
+        // The ridge: his dusk has one dominant peak with a long fall to the right, not a row of
+        // even triangles. Two ridges, the far one paler, the near one in shadow.
+        val farRidge = Path().apply {
+            moveTo(0f, h * 0.74f)
+            cubicTo(w * 0.12f, h * 0.70f, w * 0.20f, h * 0.64f, w * 0.30f, h * 0.60f)
+            cubicTo(w * 0.36f, h * 0.57f, w * 0.40f, h * 0.50f, w * 0.43f, h * 0.46f)
+            cubicTo(w * 0.47f, h * 0.52f, w * 0.53f, h * 0.60f, w * 0.62f, h * 0.65f)
+            cubicTo(w * 0.74f, h * 0.71f, w * 0.86f, h * 0.73f, w, h * 0.71f)
             lineTo(w, h)
             lineTo(0f, h)
             close()
         }
-        drawPath(ridge, Color(0xFF3B3A72).copy(alpha = 0.55f))
+        // The sky's last light sits on the crest itself.
         drawPath(
-            ridge,
-            color = Color(0xCCFFFFFF).copy(alpha = 0.30f),
-            style = Stroke(width = 1.6.dp.toPx())
+            farRidge,
+            brush = Brush.verticalGradient(
+                listOf(Color(0xFF6B5FA8).copy(alpha = 0.55f), Color(0xFF4A4384).copy(alpha = 0.70f)),
+                startY = h * 0.46f,
+                endY = h * 0.80f
+            )
         )
+        drawPath(
+            farRidge,
+            brush = Brush.horizontalGradient(
+                listOf(Color(0x00FFFFFF), Color(0xAAFFE0C4), Color(0x66FFFFFF))
+            ),
+            style = Stroke(width = 2.0.dp.toPx())
+        )
+        // A nearer shoulder, darker, so the peak reads as sitting behind something.
+        val nearRidge = Path().apply {
+            moveTo(0f, h * 0.86f)
+            cubicTo(w * 0.18f, h * 0.80f, w * 0.34f, h * 0.84f, w * 0.52f, h * 0.80f)
+            cubicTo(w * 0.70f, h * 0.76f, w * 0.84f, h * 0.84f, w, h * 0.82f)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        drawPath(nearRidge, Color(0xFF3A3568).copy(alpha = 0.50f))
 
         // Near, low, wide: a thin bank over the hills.
         cloud(
