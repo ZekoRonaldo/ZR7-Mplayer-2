@@ -204,16 +204,19 @@ fun SettingsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ThemeCard(
                     label = "System",
+                    modifier = Modifier.weight(1f),
                     chosen = storedTheme == null,
                     previewDark = systemDark
                 ) { scope.launch { SettingsDataStore.clearThemeMode(context) } }
                 ThemeCard(
                     label = "Light",
+                    modifier = Modifier.weight(1f),
                     chosen = storedTheme == false,
                     previewDark = false
                 ) { scope.launch { SettingsDataStore.saveThemeMode(context, false) } }
                 ThemeCard(
                     label = "Dark",
+                    modifier = Modifier.weight(1f),
                     chosen = storedTheme == true,
                     previewDark = true
                 ) { scope.launch { SettingsDataStore.saveThemeMode(context, true) } }
@@ -726,12 +729,18 @@ private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
  * The preview is painted, not photographed: no imagery is added to the app for it.
  */
 @Composable
-private fun ThemeCard(label: String, chosen: Boolean, previewDark: Boolean, onClick: () -> Unit) {
+private fun ThemeCard(
+    label: String,
+    chosen: Boolean,
+    previewDark: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
     val shape = RoundedCornerShape(18.dp)
     val page = if (previewDark) Color(0xFF1A1730) else Color(0xFFE7E1F8)
     val card = if (previewDark) Color(0xFF2C2750) else Color(0xFFFFFFFF)
     Column(
-        Modifier
+        modifier
             .clip(shape)
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
