@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -88,7 +89,7 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
             Modifier
                 .size(132.dp)
                 .align(Alignment.CenterHorizontally)
-                .clip(RoundedCornerShape(AuroraRadius.tile))
+                .clip(CircleShape)
                 .background(Color(0x40FFFFFF))
                 .padding(26.dp),
             contentAlignment = Alignment.Center
@@ -120,7 +121,7 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
                     Modifier
                         .fillMaxWidth()
                         .clip(shape)
-                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0x33FFFFFF), shape)
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color.Transparent, shape)
                         .clickable(enabled = !running) {
                             minutes = preset
                             customMinutes.value = preset.toFloat()
@@ -211,7 +212,7 @@ fun SleepTimerScreen(onBack: () -> Unit = {}) {
                     sleepTimer.start(if (minutes > 0) minutes else customMinutes.value.toInt())
                 },
                 enabled = minutes > 0 || customMinutes.value.toInt() > 0,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(58.dp)
             )
         }
 
