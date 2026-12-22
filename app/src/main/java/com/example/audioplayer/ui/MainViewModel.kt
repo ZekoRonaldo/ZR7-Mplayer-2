@@ -161,6 +161,16 @@ class MainViewModel @Inject constructor(
     val playlists: StateFlow<List<PlaylistEntity>> = _playlists.asStateFlow()
 
 
+    private val _showAlbumArt = MutableStateFlow(true)
+
+    /**
+     * Whether the app draws album art.
+     *
+     * Off hides the sleeves in every list and the cover behind Now Playing, and nothing else: the
+     * tracks, their names and their playback are untouched.
+     */
+    val showAlbumArt: StateFlow<Boolean> = _showAlbumArt.asStateFlow()
+
     private val _playlistCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
 
     /**
@@ -559,6 +569,9 @@ class MainViewModel @Inject constructor(
         }
         viewModelScope.launch {
             playlistRepository.getTrackCounts().collect { _playlistCounts.value = it }
+        }
+        viewModelScope.launch {
+            SettingsDataStore.getShowAlbumArtFlow(context).collect { _showAlbumArt.value = it }
         }
     }
 
