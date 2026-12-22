@@ -210,7 +210,7 @@ fun QueueScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
                                 // the tile underneath was never there to show.
                                 Box(
                                     Modifier
-                                        .size(44.dp)
+                                        .size(56.dp)
                                         .clip(RoundedCornerShape(AuroraRadius.tile))
                                 ) {
                                     ArtworkPlaceholder(
