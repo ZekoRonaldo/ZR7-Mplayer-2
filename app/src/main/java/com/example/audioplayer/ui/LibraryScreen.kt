@@ -89,6 +89,7 @@ fun LibraryScreen(
     viewModel: MainViewModel,
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenBrowse: () -> Unit = {},
+    onOpenFolders: () -> Unit = {},
     onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> },
     onOpenSearch: () -> Unit = {},
     // The mockup opens Home with a menu on the left; it goes to the More tab, which is where the
@@ -347,7 +348,7 @@ fun LibraryScreen(
                             onOpenBrowseTarget(SEARCH_ALBUM, "")
                         }
                         QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF5761E), onOpenBrowse)
-                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFFEC14A), onOpenBrowse)
+                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFFEC14A), onOpenFolders)
                     }
                 }
 
