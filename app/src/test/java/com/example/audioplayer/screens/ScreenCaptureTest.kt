@@ -155,16 +155,8 @@ class ScreenCaptureTest {
             Color.argb(120, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, side, side, light)
-        val glyph = Paint(Paint.ANTI_ALIAS_FLAG)
-        glyph.color = Color.argb(232, 255, 255, 255)
-        val centre = side * 0.5f
-        val reach = side * 0.15f
-        val play = Path()
-        play.moveTo(centre - reach * 0.55f, centre - reach)
-        play.lineTo(centre + reach, centre)
-        play.lineTo(centre - reach * 0.55f, centre + reach)
-        play.close()
-        canvas.drawPath(play, glyph)
+        // No glyph on the tile. It used to carry a play mark, which made every capture read as if
+        // the screen had a play button in the artwork; the tile only has to stand in for a cover.
         return BitmapDrawable(context.resources, bitmap)
     }
 
