@@ -106,6 +106,8 @@ fun AppNavGraph() {
             if (currentRoute?.destination?.route == Screens.Equalizer) return@Scaffold
             if (currentRoute?.destination?.route == Screens.AudioEffects) return@Scaffold
             if (currentRoute?.destination?.route == Screens.AudioInfo) return@Scaffold
+            // Queue is pushed from Now Playing, with its own back arrow, so the bar stays behind.
+            if (currentRoute?.destination?.route == Screens.Queue) return@Scaffold
             // Settings opens from More as a pushed page with its own back arrow, the way his board
             // shows it, so the bar stays with the tab it was opened from.
             if (currentRoute?.destination?.route == Screens.Settings) return@Scaffold
