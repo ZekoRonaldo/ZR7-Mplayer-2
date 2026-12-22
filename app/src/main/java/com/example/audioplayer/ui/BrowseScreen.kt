@@ -235,7 +235,6 @@ fun BrowseScreen(
                             BrowseMode.FOLDERS -> FolderList(folders, onOpen = { openFolder = it })
                         }
                         }
-                        }
                         if (showingFolders) {
                             RootPathChip()
                         }
