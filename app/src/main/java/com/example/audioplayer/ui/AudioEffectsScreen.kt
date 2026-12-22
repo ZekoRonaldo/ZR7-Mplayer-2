@@ -344,7 +344,7 @@ private fun EffectCard(content: @Composable androidx.compose.foundation.layout.C
             .background(
                 Brush.verticalGradient(listOf(Color(0xC6FFFFFF), Color(0x99EDE9FF)))
             )
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         content = content
     )
 }
