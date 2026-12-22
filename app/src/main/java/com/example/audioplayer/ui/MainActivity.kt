@@ -53,10 +53,14 @@ class MainActivity : ComponentActivity() {
             // His two display settings, read once here and applied by the theme itself.
             val fontScale by SettingsDataStore.getFontScaleFlow(this).collectAsState(initial = 1f)
             val accentHex by SettingsDataStore.getAccentColorFlow(this).collectAsState(initial = "")
+            val roundedCorners by SettingsDataStore.getRoundedCornersFlow(this).collectAsState(initial = true)
+            val blurEffect by SettingsDataStore.getBlurEffectFlow(this).collectAsState(initial = true)
             AudioPlayerTheme(
                 darkTheme = storedTheme ?: isSystemInDarkTheme(),
                 designId = themeId,
                 fontScale = fontScale,
+                roundedCorners = roundedCorners,
+                blurEffect = blurEffect,
                 accentColor = accentHex.takeIf { it.isNotBlank() }?.let {
                     runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
                 }
