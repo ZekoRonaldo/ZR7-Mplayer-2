@@ -181,35 +181,6 @@ fun EqualizerScreen(
         }
 
         Spacer(Modifier.height(18.dp))
-        AuroraSectionHeader("Presets")
-        Spacer(Modifier.height(8.dp))
-        // Big pills across the row, his size: a preset is a thing you hit with a thumb, not a
-        // filter chip.
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            presetNames.forEachIndexed { index, name ->
-                val chosen = index == selectedPreset
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xB3FFFFFF))
-                        .clickable(enabled = supported && index in EqualizerPreset.BUILT_IN.indices) {
-                            effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
-                        }
-                        .padding(horizontal = 22.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        name,
-                        style = ZR7Theme.type.rowTitle,
-                        color = if (chosen) Color.White else ZR7Theme.tokens.textPrimary
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
         // The curve is a read-out, not a control, so it sits under the bands and only appears when
         // there is a curve to read.
         if (bandLevels.any { it != 0 } || (enabled && supported)) {
@@ -262,6 +233,35 @@ fun EqualizerScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = ZR7Theme.tokens.textMuted
                 )
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        AuroraSectionHeader("Presets")
+        Spacer(Modifier.height(8.dp))
+        // Big pills across the row, his size: a preset is a thing you hit with a thumb, not a
+        // filter chip.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            presetNames.forEachIndexed { index, name ->
+                val chosen = index == selectedPreset
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (chosen) ZR7Theme.tokens.accent else Color(0xB3FFFFFF))
+                        .clickable(enabled = supported && index in EqualizerPreset.BUILT_IN.indices) {
+                            effects.applyPreset(EqualizerPreset.BUILT_IN[index], index)
+                        }
+                        .padding(horizontal = 22.dp, vertical = 12.dp)
+                ) {
+                    Text(
+                        name,
+                        style = ZR7Theme.type.rowTitle,
+                        color = if (chosen) Color.White else ZR7Theme.tokens.textPrimary
+                    )
+                }
             }
         }
 
@@ -397,8 +397,8 @@ private fun BandFader(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
-                .width(44.dp)
-                .height(132.dp)
+                .width(48.dp)
+                .height(190.dp)
                 .then(
                     if (enabled) {
                         Modifier.pointerInput(Unit) {
@@ -422,8 +422,8 @@ private fun BandFader(
             )
             Box(
                 Modifier.align(Alignment.BottomCenter)
-                    .padding(bottom = ((132 - 22) * fraction).dp)
-                    .width(24.dp).height(24.dp).clip(CircleShape).background(Color.White)
+                    .padding(bottom = ((190 - 30) * fraction).dp)
+                    .width(30.dp).height(30.dp).clip(CircleShape).background(Color.White)
             )
         }
         Text(
