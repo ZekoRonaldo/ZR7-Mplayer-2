@@ -215,7 +215,7 @@ fun LibraryScreen(
                     // in it, so nothing is invented.
                     val heroShape = Zr7Tokens.cardShape
                     Box(
-                        Modifier.fillMaxWidth().height(62.dp).padding(top = 16.dp)
+                        Modifier.fillMaxWidth().padding(top = 16.dp).height(66.dp)
                             .shadow(
                                 elevation = 20.dp,
                                 shape = heroShape,
