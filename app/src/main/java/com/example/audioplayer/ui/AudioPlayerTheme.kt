@@ -338,7 +338,10 @@ private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
     onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
-    surface = design.palette.card,
+    // Material's own surfaces - menus, dialogs, sheets - must be opaque: the design's card token is
+    // translucent on purpose, and an open menu inheriting it let the screen show through its items.
+    // Screens read the design tokens directly, so this reaches overlays only.
+    surface = design.palette.card.compositeOver(design.palette.page),
     onSurface = design.palette.textPrimary,
     surfaceVariant = design.palette.elevated,
     onSurfaceVariant = design.palette.textMuted,
@@ -357,7 +360,10 @@ private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
     onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
-    surface = design.palette.card,
+    // Material's own surfaces - menus, dialogs, sheets - must be opaque: the design's card token is
+    // translucent on purpose, and an open menu inheriting it let the screen show through its items.
+    // Screens read the design tokens directly, so this reaches overlays only.
+    surface = design.palette.card.compositeOver(design.palette.page),
     onSurface = design.palette.textPrimary,
     surfaceVariant = design.palette.elevated,
     onSurfaceVariant = design.palette.textMuted,
