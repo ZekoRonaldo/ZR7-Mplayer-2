@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -98,6 +99,15 @@ fun AppNavGraph() {
             // The opening screen carries no navigation: it is the app arriving, not a place in it.
             if (currentRoute?.destination?.route == Screens.Splash) return@Scaffold
             Column {
+                // The list runs under this edge, and a row cut off by a hard line reads as a
+                // broken tile. A short fade into the page's own light ends the scroll instead.
+                Box(
+                    Modifier.fillMaxWidth().height(22.dp).background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x00FBFAFE), Color(0xF2FBFAFE))
+                        )
+                    )
+                )
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
                 // The bar itself lives in one composable, so the same glass bar is what the app
                 // shows and what a screen is rendered with.
