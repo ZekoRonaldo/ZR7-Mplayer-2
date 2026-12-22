@@ -431,3 +431,20 @@ private fun SmartListCard(kind: SmartPlaylists.Kind, onClick: () -> Unit) {
         )
     }
 }
+
+/**
+ * The small muted heading that opens a section.
+ *
+ * It lives here because this screen and the playlist detail screen are the two places that use it;
+ * replacing this file once dropped it and took the detail screen down with it.
+ */
+@Composable
+internal fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = ZR7Theme.type.sectionLabel,
+        fontWeight = FontWeight.Medium,
+        color = ZR7Theme.tokens.textMuted,
+        modifier = Modifier.padding(start = 4.dp)
+    )
+}
