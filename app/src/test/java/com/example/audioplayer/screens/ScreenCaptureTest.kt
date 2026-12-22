@@ -686,8 +686,8 @@ class ScreenCaptureTest {
                 AudioPlayerTheme(darkTheme = true) {
                     AuroraBackdrop {
                         Column(Modifier.fillMaxSize()) {
+                            // Queue is a pushed screen now: back arrow, no bar, as the app shows it.
                             Box(Modifier.weight(1f)) { QueueScreen(seed.viewModel) }
-                            GlassBottomBar(currentRoute = "queue", onNavigate = {})
                         }
                     }
                 }
