@@ -99,15 +99,6 @@ fun AppNavGraph() {
             // The opening screen carries no navigation: it is the app arriving, not a place in it.
             if (currentRoute?.destination?.route == Screens.Splash) return@Scaffold
             Column {
-                // The list runs under this edge, and a row cut off by a hard line reads as a
-                // broken tile. A short fade into the page's own light ends the scroll instead.
-                Box(
-                    Modifier.fillMaxWidth().height(22.dp).background(
-                        Brush.verticalGradient(
-                            listOf(Color(0x00FBFAFE), Color(0xF2FBFAFE))
-                        )
-                    )
-                )
                 MiniPlayer(viewModel, onOpenNowPlaying = { navController.navigateTo(Screens.NowPlaying) })
                 // The bar itself lives in one composable, so the same glass bar is what the app
                 // shows and what a screen is rendered with.
@@ -119,6 +110,10 @@ fun AppNavGraph() {
         }
     ) { padding ->
         AuroraBackdrop {
+        // The list scrolls to this edge, and a row cut off by a hard line reads as a broken tile.
+        // The fade is drawn over the content, at its bottom edge, so whatever is being scrolled
+        // ends in the page's own light instead of being sliced.
+        Box(Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
             startDestination = Screens.Splash,
@@ -263,6 +258,14 @@ fun AppNavGraph() {
                 PlaylistDetailScreen(entry.arguments?.getLong("playlistId") ?: 0L, viewModel)
             }
         }
+        // The fade sits over the content, at the bottom edge it scrolls to.
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp).background(
+                Brush.verticalGradient(
+                    listOf(Color(0x00FBFAFE), Color(0xE6FBFAFE), Color(0xFFFBFAFE))
+                )
+            )
+        )
         }
     }
 }
