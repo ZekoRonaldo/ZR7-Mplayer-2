@@ -406,7 +406,7 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 // The rim: the same form, lifted a hair, bright.
                 drawOval(
                     brush = Brush.radialGradient(
-                        listOf(Color.White.copy(alpha = rimAlpha * p.lit), Color(0x00FFFFFF)),
+                        listOf(Color(0xFFFFE3C4).copy(alpha = rimAlpha * p.lit), Color(0x00FFE3C4)),
                         center = Offset(centre.x, centre.y - h * 0.012f),
                         radius = w * p.rx
                     ),
@@ -425,20 +425,6 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             }
         }
 
-        // The heavy mass across the top: his sky's clouds are dark under their lit tops, and that
-        // contrast is what makes the band read as a photograph rather than a wash.
-        cloud(
-            listOf(
-                SkyPuff(0.10f, 0.14f, 0.34f, 0.10f, 1f),
-                SkyPuff(0.38f, 0.10f, 0.30f, 0.09f, 0.85f),
-                SkyPuff(0.66f, 0.15f, 0.28f, 0.08f, 0.7f),
-                SkyPuff(0.88f, 0.12f, 0.24f, 0.07f, 0.6f)
-            ),
-            rimAlpha = 0.95f,
-            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.92f),
-            bodyBottom = Color(0xFF6A63B0).copy(alpha = 0.85f)
-        )
-
         // Far, high, small: the ones that read as distant weather.
         cloud(
             listOf(
@@ -447,8 +433,8 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 SkyPuff(0.52f, 0.23f, 0.18f, 0.040f, 0.7f)
             ),
             rimAlpha = 0.55f,
-            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.55f),
-            bodyBottom = Color(0xFF7E76C4).copy(alpha = 0.72f)
+            bodyTop = Color(0xFFCFC8EE).copy(alpha = 0.60f),
+            bodyBottom = Color(0xFF6A62B2).copy(alpha = 0.70f)
         )
         // Middle depth: the main bank, brightest on its right where the light is.
         cloud(
@@ -458,13 +444,13 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 SkyPuff(0.44f, 0.37f, 0.22f, 0.050f, 0.65f)
             ),
             rimAlpha = 0.70f,
-            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.70f),
-            bodyBottom = Color(0xFF5F589F).copy(alpha = 0.82f)
+            bodyTop = Color(0xFFE2DCF6).copy(alpha = 0.80f),
+            bodyBottom = Color(0xFF3B356F).copy(alpha = 0.90f)
         )
         // A warm glow along the horizon, the way his sky lights the land from behind.
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color(0x00FFE6C8), Color(0x99FFD9B0), Color(0x00FFD9B0)),
+                listOf(Color(0x00FFE6C8), Color(0xBBFFCB92), Color(0x00FFCB92)),
                 startY = h * 0.44f,
                 endY = h * 0.72f
             )
@@ -494,7 +480,7 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
         drawPath(
             farRidge,
             brush = Brush.horizontalGradient(
-                listOf(Color(0x00FFFFFF), Color(0xAAFFE0C4), Color(0x66FFFFFF))
+                listOf(Color(0x00FFFFFF), Color(0xE6FFD9B4), Color(0x99FFC7A0))
             ),
             style = Stroke(width = 2.0.dp.toPx())
         )
@@ -523,8 +509,8 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 SkyPuff(0.56f, 0.48f, 0.28f, 0.045f, 0.55f)
             ),
             rimAlpha = 0.45f,
-            bodyTop = Color(0xFFFFFFFF).copy(alpha = 0.42f),
-            bodyBottom = Color(0xFF8B84C8).copy(alpha = 0.48f)
+            bodyTop = Color(0xFFB7B0DE).copy(alpha = 0.55f),
+            bodyBottom = Color(0xFF4E4787).copy(alpha = 0.65f)
         )
 
         // A light scrim under the greeting, so the text stays readable at the brightest part.
