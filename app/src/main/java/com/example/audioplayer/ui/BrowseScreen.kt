@@ -66,14 +66,19 @@ fun BrowseScreen(
     viewModel: MainViewModel,
     onBack: () -> Unit = {},
     openKind: String? = null,
-    openValue: String? = null
+    openValue: String? = null,
+    // Opens straight on the folder list. The screen's own chips still switch modes; this only
+    // decides which one is showing when it arrives, so the capture harness can photograph it.
+    startOnFolders: Boolean = false
 ) {
     val tracks by viewModel.tracks.collectAsState()
     val sortOrder by viewModel.sortOrder.collectAsState()
     val favouritesOnly by viewModel.favouritesOnly.collectAsState()
     val unavailableIds by viewModel.unavailableIds.collectAsState()
     val fileMessage by viewModel.fileMessage.collectAsState()
-    var mode by remember { mutableStateOf(BrowseMode.ALBUMS) }
+    var mode by remember {
+        mutableStateOf(if (startOnFolders) BrowseMode.FOLDERS else BrowseMode.ALBUMS)
+    }
     var openAlbum by remember { mutableStateOf<LibraryBrowse.AlbumGroup?>(null) }
     var openArtist by remember { mutableStateOf<LibraryBrowse.ArtistGroup?>(null) }
     var openFolder by remember { mutableStateOf<LibraryBrowse.FolderNode?>(null) }
