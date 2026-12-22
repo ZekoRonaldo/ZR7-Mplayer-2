@@ -77,7 +77,7 @@ class ChannelBalanceProcessor : AudioProcessor {
                     val scaled = (data[index] * gain).toInt().coerceIn(-32768, 32767)
                     data[index] = scaled.toShort()
                 }
-                shorts.put(0, data)
+                shorts.put(0, data, 0, data.size)
                 inputBuffer.position(inputBuffer.limit())
             }
         }
