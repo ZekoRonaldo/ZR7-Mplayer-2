@@ -89,34 +89,35 @@ fun EqualizerScreen(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // Pushed, so it carries its own way back, as the board's screen does.
             if (onBack != null) {
-                Box(Modifier.padding(end = 12.dp)) {
+                Box(Modifier.padding(end = 14.dp, top = 2.dp)) {
                     Zr7Icon(
                         Zr7Icons.KeyboardArrowLeft,
                         contentDescription = "Back",
                         tint = ZR7Theme.tokens.textPrimary,
-                        modifier = Modifier.size(24.dp).clickable { onBack() }
+                        modifier = Modifier.size(26.dp).clickable { onBack() }
                     )
                 }
             }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    panelHeading("Equalizer"),
-                    style = ZR7Theme.type.headline,
-                    color = ZR7Theme.tokens.textPrimary
-                )
-                Text(
-                    "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZR7Theme.tokens.textMuted,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
-            }
+            Text(
+                panelHeading("Equalizer"),
+                style = ZR7Theme.type.headline,
+                color = ZR7Theme.tokens.textPrimary,
+                modifier = Modifier.weight(1f)
+            )
             AuroraSwitch(
                 checked = enabled,
                 onCheckedChange = effects::setEnabled,
                 enabled = supported
             )
         }
+        // Full width under the title, so the line reads in one go instead of wrapping around the
+        // switch.
+        Text(
+            "Curve for ${outputRoute.label.toLowerCase()}. Each output keeps its own.",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZR7Theme.tokens.textMuted,
+            modifier = Modifier.padding(top = 2.dp)
+        )
 
         if (!supported) {
             Text(
