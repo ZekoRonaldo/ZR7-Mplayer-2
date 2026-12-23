@@ -20,6 +20,17 @@ import java.io.File
 
 class LyricsRepository(private val context: Context) {
 
+    companion object {
+        @Volatile
+        private var instance: LyricsRepository? = null
+
+        /** One repository per process, so the cache and the current lyrics are shared. */
+        fun getInstance(context: Context): LyricsRepository =
+            instance ?: synchronized(this) {
+                instance ?: LyricsRepository(context.applicationContext).also { instance = it }
+            }
+    }
+
 
     private val parser = LyricsParser()
     private val apiService = LyricsApiService.getInstance(context)
@@ -48,6 +59,16 @@ class LyricsRepository(private val context: Context) {
 
     private val scope = CoroutineScope(Dispatchers.Main)
     private var loadJob: Job? = null
+
+
+    /** Fills the cache synchronously, for design captures where no dispatcher is settled. */
+    internal fun seedLyrics(trackId: Long, lines: List<LyricsLine>, source: String = "Local .lrc") {
+        cache[trackId] = lines
+        _currentLyrics.value = lines
+        _isSynced.value = true
+        _lyricsSource.value = source
+        _isLoading.value = false
+    }
 
 
     fun loadLyricsForTrack(track: Track) {
