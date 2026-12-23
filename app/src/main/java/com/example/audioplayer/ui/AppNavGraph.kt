@@ -68,6 +68,9 @@ object Screens {
     const val Names = "names"
     const val SmartPlaylist = "smart_playlist"
     const val BrowseTarget = "browse_target"
+
+    /** Browse a whole kind, with no item named: the Quick Access tiles open this one. */
+    const val BrowseKind = "browse_kind"
     const val Radio = "radio"
     const val Bookmarks = "bookmarks"
     const val Duplicates = "duplicates"
@@ -172,9 +175,7 @@ fun AppNavGraph() {
                     onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") },
                     onOpenBrowse = { navController.navigateTo(Screens.Browse) },
                     onOpenBrowseTarget = { kind, value ->
-                        navController.navigate(
-                            Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
-                        )
+                        navController.navigate(browseRoute(kind, value))
                     },
                     onOpenSearch = { navController.navigateTo(Screens.Search) },
                     onOpenMore = { navController.navigateTo(Screens.More) }
@@ -209,9 +210,7 @@ fun AppNavGraph() {
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                     onOpenArtist = { name ->
-                        navController.navigate(
-                            Screens.BrowseTarget + "/artist/" + android.net.Uri.encode(name)
-                        )
+                        navController.navigate(browseRoute(SEARCH_ARTIST, name))
                     }
                 )
             }
@@ -305,6 +304,17 @@ fun AppNavGraph() {
                     openValue = entry.arguments?.getString("value")?.let { android.net.Uri.decode(it) }
                 )
             }
+            composable(
+                route = "${Screens.BrowseKind}/{kind}",
+                arguments = listOf(navArgument("kind") { type = NavType.StringType })
+            ) { entry ->
+                BrowseScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    openKind = entry.arguments?.getString("kind"),
+                    openValue = null
+                )
+            }
             composable(Screens.History) {
                 HistoryScreen(viewModel, onBack = { navController.popBackStack() })
             }
@@ -327,6 +337,18 @@ fun AppNavGraph() {
         }
     }
 }
+
+/**
+ * The route that opens a browse list.
+ *
+ * A route carries its value in a path segment, and an empty segment matches nothing: the Quick
+ * Access tiles ask for the whole list of artists or albums, which arrived here as an empty name
+ * and crashed the app when it was pasted into the path. A blank value now goes to the kind-only
+ * destination, which shows the whole list.
+ */
+internal fun browseRoute(kind: String, value: String): String =
+    if (value.isBlank()) Screens.BrowseKind + "/" + kind
+    else Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
 
 /** Moves to a top-level screen without stacking the same destination twice. */
 private fun androidx.navigation.NavController.navigateTo(route: String) {
