@@ -41,7 +41,7 @@ import com.example.audioplayer.lyrics.LyricsRepository
 @Composable
 fun LyricsScreen(viewModel: MainViewModel, onBack: () -> Unit = {}) {
     val context = LocalContext.current
-    val repository = remember(context) { LyricsRepository(context.applicationContext) }
+    val repository = remember(context) { LyricsRepository.getInstance(context) }
 
     val playbackState by viewModel.playbackState.collectAsState()
     val positionMs by viewModel.positionMs.collectAsState()
