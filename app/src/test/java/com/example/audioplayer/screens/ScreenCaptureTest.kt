@@ -257,13 +257,26 @@ class ScreenCaptureTest {
             playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
             context = context
         )
+        // A real file on disk with a real .lrc beside it, so the Lyrics screen has lines to lay
+        // out instead of a "loading" line. The words are written for the capture, not taken from
+        // any recording.
+        val musicDir = File(context.cacheDir, "capture-music").apply { mkdirs() }
+        val audioFile = File(musicDir, "tamally.mp3").apply { writeBytes(ByteArray(0)) }
+        File(musicDir, "tamally.lrc").writeText(
+            "[00:00.00]Every line of a song\n" +
+                "[00:06.00]sits here while it is sung\n" +
+                "[00:12.00]one thought at a time\n" +
+                "[00:18.00]held in the middle of the screen\n" +
+                "[00:24.00]and the next line waiting\n" +
+                "[00:30.00]under the one before\n"
+        )
         val track = Track(
             id = 3,
             title = "Tamally Maak",
             artist = "Amr Diab",
             album = "Tamally Maak",
             durationMs = 265_000L,
-            filePath = "/music/tamally.mp3",
+            filePath = audioFile.absolutePath,
             albumArtUri = "artwork://tamally",
             genre = "Arabic",
             dateAdded = 1_700_000_000_000L,
