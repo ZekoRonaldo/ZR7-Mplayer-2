@@ -671,6 +671,14 @@ class ScreenCaptureTest {
             // has a real .lrc beside it, so the capture lays out real lines.
             seed.viewModel.playTrack(seed.track, listOf(seed.track))
             settle(seed.viewModel)
+            // The screen loads its lines from the .lrc through an IO coroutine, which a capture
+            // clock never settles, so the parsed file is handed to the repository directly.
+            val lrcFile = File(seed.track.filePath).let { File(it.parentFile, it.nameWithoutExtension + ".lrc") }
+            if (lrcFile.isFile) {
+                com.example.audioplayer.lyrics.LyricsRepository.getInstance(RuntimeEnvironment.getApplication())
+                    .seedLyrics(seed.track.id, com.example.audioplayer.lyrics.LyricsParser().parse(lrcFile.readText()))
+            }
+            settle(seed.viewModel)
             capture("lyrics")
         } finally {
             seed.database.close()
