@@ -146,7 +146,7 @@ private fun FolderRow(
             .clip(RoundedCornerShape(AuroraRadius.card))
             .background(Color(0x8CFFFFFF))
             .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // His folder mark is the plain yellow folder, not a folder in a tile.
@@ -154,14 +154,14 @@ private fun FolderRow(
             Zr7Icons.Folder,
             contentDescription = null,
             tint = Color(0xFFF5B841),
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(46.dp)
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 folder.name,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 20.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.3).sp
                 ),
@@ -171,7 +171,7 @@ private fun FolderRow(
             )
             Text(
                 if (folder.trackCount == 1) "(1 song)" else "(${folder.trackCount} songs)",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 17.sp),
                 color = ZR7Theme.tokens.textPrimary.copy(alpha = 0.78f)
             )
         }
