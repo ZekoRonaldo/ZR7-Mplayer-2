@@ -754,7 +754,7 @@ fun SettingsScreen(
             ) {
                 Box(
                     Modifier
-                        .size(76.dp)
+                        .size(96.dp)
                         .clip(RoundedCornerShape(AuroraRadius.tile))
                         .background(ZR7Theme.tokens.accent),
                     contentAlignment = Alignment.Center
@@ -786,12 +786,14 @@ fun SettingsScreen(
                 )
                 // His About states the two things about this app that are true of it: the source is
                 // open, and nothing in it is sold to an advertiser.
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                // His About lists its facts as full-width rows with a mark each, not as cards.
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    AboutFact("Open Source", "The code is public")
-                    AboutFact("No Ads", "Nothing is sold")
+                    AboutFactRow("Open Source", "The code is public")
+                    AboutFactRow("No Ads", "Nothing is sold")
+                    AboutFactRow("Built with care", "For the files you own")
                 }
                 // The build stamp: which commit and when, so a phone report can name the build it ran.
                 Text(
@@ -922,25 +924,33 @@ private fun AppearanceTabs(selected: Int, onSelect: (Int) -> Unit) {
  * accent when it is the one in use. Painted, not photographed: no imagery is added to the app.
  */
 /** One labelled switch on the appearance page. */
-/** One short, true statement about the app, set the way his About sets them. */
+/** One short, true statement about the app, set as a row the way his About sets them. */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.AboutFact(title: String, subtitle: String) {
-    Column(
+private fun AboutFactRow(title: String, subtitle: String) {
+    Row(
         Modifier
-            .weight(1f)
+            .fillMaxWidth()
             .clip(RoundedCornerShape(AuroraRadius.card))
             .background(Color(0x66FFFFFF))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = ZR7Theme.tokens.textPrimary
-        )
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = ZR7Theme.tokens.textMuted
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = ZR7Theme.tokens.textPrimary
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZR7Theme.tokens.textMuted
+            )
+        }
+        Zr7Icon(
+            Zr7Icons.KeyboardArrowRight,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.textMuted
         )
     }
 }
