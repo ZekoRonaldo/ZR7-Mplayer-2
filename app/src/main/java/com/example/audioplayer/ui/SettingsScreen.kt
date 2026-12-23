@@ -779,7 +779,7 @@ fun SettingsScreen(
                 )
                 Text(
                     "A powerful and beautiful music player for Android.",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.SemiBold),
                     color = ZR7Theme.tokens.textPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 10.dp)
@@ -934,6 +934,13 @@ private fun AboutFactRow(title: String, subtitle: String) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Zr7Icon(
+            Zr7Icons.LibraryMusic,
+            contentDescription = null,
+            tint = ZR7Theme.tokens.accent,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 title,
