@@ -469,23 +469,23 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
                 endY = h * 0.74f
             )
         )
-        // His dusk is one cumulus bank sitting low, behind the banner: an irregular mass, lit
-        // warm along its tops, in deep shadow underneath, with clean sky over the greeting.
+        // His dusk is one cumulus bank sitting low, behind the banner: taller towers at the left
+        // falling away to the right, lit warm along their tops, in deep shadow underneath.
         cloud(
             listOf(
-                SkyPuff(0.00f, 0.62f, 0.14f, 0.075f, 0.9f),
-                SkyPuff(0.11f, 0.58f, 0.16f, 0.095f, 1f),
-                SkyPuff(0.23f, 0.62f, 0.15f, 0.080f, 0.95f),
-                SkyPuff(0.34f, 0.57f, 0.14f, 0.100f, 0.92f),
-                SkyPuff(0.46f, 0.62f, 0.13f, 0.075f, 0.85f),
-                SkyPuff(0.57f, 0.59f, 0.12f, 0.085f, 0.75f),
-                SkyPuff(0.68f, 0.63f, 0.12f, 0.070f, 0.65f),
-                SkyPuff(0.79f, 0.60f, 0.11f, 0.080f, 0.55f),
-                SkyPuff(0.90f, 0.64f, 0.11f, 0.060f, 0.45f)
+                SkyPuff(0.00f, 0.58f, 0.16f, 0.130f, 1f),
+                SkyPuff(0.13f, 0.53f, 0.19f, 0.165f, 1f),
+                SkyPuff(0.27f, 0.58f, 0.17f, 0.135f, 0.95f),
+                SkyPuff(0.39f, 0.52f, 0.15f, 0.150f, 0.9f),
+                SkyPuff(0.51f, 0.60f, 0.14f, 0.110f, 0.8f),
+                SkyPuff(0.63f, 0.55f, 0.13f, 0.120f, 0.7f),
+                SkyPuff(0.75f, 0.61f, 0.12f, 0.095f, 0.6f),
+                SkyPuff(0.87f, 0.57f, 0.11f, 0.105f, 0.5f),
+                SkyPuff(0.97f, 0.62f, 0.10f, 0.085f, 0.4f)
             ),
             rimAlpha = 1f,
-            bodyTop = Color(0xFF7C74B8).copy(alpha = 0.90f),
-            bodyBottom = Color(0xFF231F48).copy(alpha = 0.95f)
+            bodyTop = Color(0xFF6F66AE).copy(alpha = 0.92f),
+            bodyBottom = Color(0xFF1D1940).copy(alpha = 0.96f)
         )
         // The thin high wisps above the bank, pale and far.
         cloud(
@@ -506,7 +506,7 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             lineTo(0f, h)
             close()
         }
-        drawPath(nearRidge, Color(0xFF241F44).copy(alpha = 0.72f))
+        drawPath(nearRidge, Color(0xFF241F44).copy(alpha = 0.45f))
 
         // Near, low, wide: a thin bank over the hills.
         cloud(
