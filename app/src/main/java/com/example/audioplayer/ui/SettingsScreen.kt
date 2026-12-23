@@ -778,15 +778,14 @@ fun SettingsScreen(
                     color = ZR7Theme.tokens.textMuted
                 )
                 Text(
-                    "A music player for the files you already own.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    "A powerful and beautiful music player for Android.",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp),
                     color = ZR7Theme.tokens.textPrimary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 10.dp)
                 )
-                // His About states the two things about this app that are true of it: the source is
-                // open, and nothing in it is sold to an advertiser.
-                // His About lists its facts as full-width rows with a mark each, not as cards.
+                // His About lists its facts as full-width rows, and each of these is true of this
+                // build: the source is public, nothing is sold, and it was written by hand.
                 Column(
                     Modifier.fillMaxWidth().padding(top = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
