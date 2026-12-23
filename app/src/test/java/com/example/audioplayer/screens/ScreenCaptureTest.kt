@@ -288,11 +288,19 @@ class ScreenCaptureTest {
         val audioFile = File(musicDir, "tamally.mp3").apply { writeBytes(ByteArray(0)) }
         File(musicDir, "tamally.lrc").writeText(
             "[00:00.00]Every line of a song\n" +
-                "[00:06.00]sits here while it is sung\n" +
-                "[00:12.00]one thought at a time\n" +
-                "[00:18.00]held in the middle of the screen\n" +
-                "[00:24.00]and the next line waiting\n" +
-                "[00:30.00]under the one before\n"
+                "[00:08.00]sits here while it is sung\n" +
+                "[00:16.00]one thought at a time\n" +
+                "[00:24.00]held in the middle of the screen\n" +
+                "[00:32.00]and the next line waiting\n" +
+                "[00:40.00]under the one before\n" +
+                "[00:48.00]the words move when the music does\n" +
+                "[00:56.00]a beat behind the voice\n" +
+                "[01:04.00]then they take the middle\n" +
+                "[01:12.00]and hold it for a moment\n" +
+                "[01:20.00]before the next one comes\n" +
+                "[01:28.00]to take its place\n" +
+                "[01:36.00]and so the page keeps moving\n" +
+                "[01:44.00]line after line after line\n"
         )
         val track = Track(
             id = 3,
