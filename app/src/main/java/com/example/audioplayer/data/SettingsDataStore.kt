@@ -37,6 +37,9 @@ object SettingsDataStore {
     /** Which design language the app wears. Defaults to the first theme. */
     private val THEME_ID = stringPreferencesKey("theme_id")
     private val SHOW_ALBUM_ART = booleanPreferencesKey("show_album_art")
+    private val BLUR_EFFECT = booleanPreferencesKey("blur_effect")
+    private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+    private val ROUNDED_CORNERS = booleanPreferencesKey("rounded_corners")
     private val FONT_SCALE = floatPreferencesKey("font_scale")
     private val ACCENT_COLOR = stringPreferencesKey("accent_color")
 
@@ -114,6 +117,30 @@ object SettingsDataStore {
 
     suspend fun saveAccentColor(context: Context, hex: String) {
         context.audioPlayerDataStore.edit { it[ACCENT_COLOR] = hex }
+    }
+
+    /** Frosted glass on or off: off paints the cards solid, which is what a slow phone wants. */
+    fun getBlurEffectFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[BLUR_EFFECT] ?: true }
+
+    suspend fun saveBlurEffect(context: Context, on: Boolean) {
+        context.audioPlayerDataStore.edit { it[BLUR_EFFECT] = on }
+    }
+
+    /** The wallpaper's own accent, on the Android versions that offer one. */
+    fun getDynamicColorFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[DYNAMIC_COLOR] ?: false }
+
+    suspend fun saveDynamicColor(context: Context, on: Boolean) {
+        context.audioPlayerDataStore.edit { it[DYNAMIC_COLOR] = on }
+    }
+
+    /** Rounded cards, or square ones. */
+    fun getRoundedCornersFlow(context: Context): Flow<Boolean> =
+        context.audioPlayerDataStore.data.map { it[ROUNDED_CORNERS] ?: true }
+
+    suspend fun saveRoundedCorners(context: Context, on: Boolean) {
+        context.audioPlayerDataStore.edit { it[ROUNDED_CORNERS] = on }
     }
 
     fun getThemeIdFlow(context: Context): Flow<String> =

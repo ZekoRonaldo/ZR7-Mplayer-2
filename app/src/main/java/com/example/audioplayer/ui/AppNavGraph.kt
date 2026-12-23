@@ -68,6 +68,9 @@ object Screens {
     const val Names = "names"
     const val SmartPlaylist = "smart_playlist"
     const val BrowseTarget = "browse_target"
+
+    /** Browse a whole kind, with no item named: the Quick Access tiles open this one. */
+    const val BrowseKind = "browse_kind"
     const val Radio = "radio"
     const val Bookmarks = "bookmarks"
     const val Duplicates = "duplicates"
@@ -172,11 +175,10 @@ fun AppNavGraph() {
                     onOpenPlaylist = { id -> navController.navigate("${Screens.PlaylistDetail}/$id") },
                     onOpenBrowse = { navController.navigateTo(Screens.Browse) },
                     onOpenBrowseTarget = { kind, value ->
-                        navController.navigate(
-                            Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
-                        )
+                        navController.navigate(browseRoute(kind, value))
                     },
-                    onOpenSearch = { navController.navigateTo(Screens.Search) }
+                    onOpenSearch = { navController.navigateTo(Screens.Search) },
+                    onOpenMore = { navController.navigateTo(Screens.More) }
                 )
             }
             composable(Screens.NowPlaying) {
@@ -208,9 +210,7 @@ fun AppNavGraph() {
                     viewModel = viewModel,
                     onBack = { navController.popBackStack() },
                     onOpenArtist = { name ->
-                        navController.navigate(
-                            Screens.BrowseTarget + "/artist/" + android.net.Uri.encode(name)
-                        )
+                        navController.navigate(browseRoute(SEARCH_ARTIST, name))
                     }
                 )
             }
@@ -277,7 +277,12 @@ fun AppNavGraph() {
                 CustomListScreen(viewModel, onBack = { navController.popBackStack() })
             }
             composable(Screens.Lyrics) {
-                LyricsScreen(viewModel, onBack = { navController.popBackStack() })
+                LyricsScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenQueue = { navController.navigateTo(Screens.Queue) },
+                    onOpenAudioInfo = { navController.navigateTo(Screens.AudioInfo) }
+                )
             }
             composable(Screens.SleepTimer) {
                 SleepTimerScreen(onBack = { navController.popBackStack() })
@@ -297,6 +302,17 @@ fun AppNavGraph() {
                     onBack = { navController.popBackStack() },
                     openKind = entry.arguments?.getString("kind"),
                     openValue = entry.arguments?.getString("value")?.let { android.net.Uri.decode(it) }
+                )
+            }
+            composable(
+                route = "${Screens.BrowseKind}/{kind}",
+                arguments = listOf(navArgument("kind") { type = NavType.StringType })
+            ) { entry ->
+                BrowseScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                    openKind = entry.arguments?.getString("kind"),
+                    openValue = null
                 )
             }
             composable(Screens.History) {
@@ -321,6 +337,18 @@ fun AppNavGraph() {
         }
     }
 }
+
+/**
+ * The route that opens a browse list.
+ *
+ * A route carries its value in a path segment, and an empty segment matches nothing: the Quick
+ * Access tiles ask for the whole list of artists or albums, which arrived here as an empty name
+ * and crashed the app when it was pasted into the path. A blank value now goes to the kind-only
+ * destination, which shows the whole list.
+ */
+internal fun browseRoute(kind: String, value: String): String =
+    if (value.isBlank()) Screens.BrowseKind + "/" + kind
+    else Screens.BrowseTarget + "/" + kind + "/" + android.net.Uri.encode(value)
 
 /** Moves to a top-level screen without stacking the same destination twice. */
 private fun androidx.navigation.NavController.navigateTo(route: String) {
@@ -348,13 +376,17 @@ fun GlassBottomBar(currentRoute: String?, onNavigate: (String) -> Unit) {
     // His bar is a flat translucent strip across the bottom, not a floating pill: the corners
     // are the screen's own, the fill lets the page through, and the lift is a hairline rather
     // than a cast shadow.
-    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+    // The mockup's bar floats: a rounded slab with air either side, a hairline top light and a
+    // soft cast shadow, not a strip welded to the screen edge.
+    val shape = RoundedCornerShape(24.dp)
     Box(
         Modifier.fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .shadow(16.dp, shape, clip = false, ambientColor = Zr7Tokens.glassShadow, spotColor = Zr7Tokens.glassShadow)
             .clip(shape)
-            .background(Color(0xCCFBFAFE), shape)
-            .border(1.dp, Color(0x99FFFFFF), shape)
-            .padding(vertical = 9.dp)
+            .background(Zr7Tokens.glassCard.copy(alpha = 0.92f), shape)
+            .border(1.dp, Zr7Tokens.glassBorder, shape)
+            .padding(vertical = 8.dp)
     ) {
         // Drawn here rather than through a navigation component: the active item is simply a
         // violet icon and a violet label, with no pill behind it and no rule under it.
@@ -378,9 +410,12 @@ private fun BarItem(
     val active = currentRoute == route
     val ink = if (active) ZR7Theme.tokens.accent else ZR7Theme.tokens.textMuted
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp))
+        Modifier.clip(RoundedCornerShape(18.dp))
+            // The mockup marks the current tab with a violet pill behind the mark and its label,
+            // not with colour alone.
+            .background(if (active) Zr7Tokens.primary.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(18.dp))
             .clickable { onNavigate(route) }
-            .padding(horizontal = 12.dp, vertical = 2.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = label, tint = ink, modifier = Modifier.size(22.dp))

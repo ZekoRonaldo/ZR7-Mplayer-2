@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Person
@@ -44,6 +46,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -86,8 +89,12 @@ fun LibraryScreen(
     viewModel: MainViewModel,
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenBrowse: () -> Unit = {},
+    onOpenFolders: () -> Unit = {},
     onOpenBrowseTarget: (String, String) -> Unit = { _, _ -> },
-    onOpenSearch: () -> Unit = {}
+    onOpenSearch: () -> Unit = {},
+    // The mockup opens Home with a menu on the left; it goes to the More tab, which is where the
+    // app's own menu lives.
+    onOpenMore: () -> Unit = {}
 ) {
     // His own switch: off means no sleeves anywhere, including the row artwork.
     val showAlbumArt by viewModel.showAlbumArt.collectAsState()
@@ -100,6 +107,8 @@ fun LibraryScreen(
     val searchResults by viewModel.searchResults.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val playlistMessage by viewModel.playlistMessage.collectAsState()
+    // The home bar's three-dot menu.
+    var homeMenuOpen by remember { mutableStateOf(false) }
     var addTargets by remember { mutableStateOf<List<com.example.audioplayer.domain.Track>?>(null) }
     // Picking several rows at once: a long press starts it, a tap adds or drops one, and the
     // bar above the list does the one thing it is for.
@@ -146,56 +155,90 @@ fun LibraryScreen(
 
     Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
         Box(Modifier.fillMaxSize()) {
+            // The sky behind the top of the page: drawn in the app from his own palette, never a
+            // sourced photograph, and kept low-contrast so the greeting stays readable on it.
+            Zr7SkyArt(Modifier.fillMaxWidth().height(240.dp).align(Alignment.TopCenter))
             Column(Modifier.fillMaxSize()) {
                 // The board's home top: the greeting is type on the page, then the library as one
                 // card, then the four ways into it. Nothing here is a white box on a purple page.
                 Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+                    // The mockup's order: a menu on the left, the two actions on the right, and
+                    // the greeting under them as type on the page.
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(greetingForNow(), style = ZR7Theme.type.headline)
-                                // His greeting carries a small flame. Small on purpose: it is a
-                                // breath in the line, not an illustration.
-                                Text(
-                                    "\uD83D\uDD25",
-                                    fontSize = 14.sp,
-                                    modifier = Modifier.padding(start = 5.dp, bottom = 3.dp)
-                                )
-                            }
-                            Text(
-                                if (tracks.isEmpty()) "Let's find your music" else "Let's play something great!",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ZR7Theme.tokens.textMuted,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-                        // Search is an icon in the header, the way the board has it. The field
-                        // lives on the Search tab, and this is the way in.
-                        IconButton(onClick = onOpenSearch) {
-                            Zr7Icon(
-                                Zr7Icons.Search,
-                                contentDescription = "Search",
+                        // The mockup opens Home with a hamburger, not an overflow: three lines.
+                        IconButton(onClick = onOpenMore) {
+                            Icon(
+                                Icons.Filled.Menu,
+                                contentDescription = "Menu",
                                 tint = ZR7Theme.tokens.textPrimary
                             )
                         }
-                        IconButton(onClick = {
-                            if (hasAudioPermission) {
-                                viewModel.scanLibrary()
-                            } else {
-                                permissionLauncher.launch(AudioPermission.required())
+                        Box(Modifier.weight(1f))
+                        AuroraIconButton(
+                            icon = Zr7Icons.Search,
+                            contentDescription = "Search",
+                            onClick = onOpenSearch,
+                            size = 40.dp,
+                            fill = Color.Transparent
+                        )
+                        // His top right is search then a three-dot menu. Scan lives inside it, so
+                        // the action is still there without a third glyph in the bar.
+                        Box {
+                            AuroraIconButton(
+                                icon = Zr7Icons.MoreVert,
+                                contentDescription = "More",
+                                onClick = { homeMenuOpen = true },
+                                size = 40.dp,
+                                fill = Color.Transparent
+                            )
+                            DropdownMenu(
+                                expanded = homeMenuOpen,
+                                onDismissRequest = { homeMenuOpen = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Scan music") },
+                                    onClick = {
+                                        homeMenuOpen = false
+                                        if (hasAudioPermission) {
+                                            viewModel.scanLibrary()
+                                        } else {
+                                            permissionLauncher.launch(AudioPermission.required())
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Open menu") },
+                                    onClick = { homeMenuOpen = false; onOpenMore() }
+                                )
                             }
-                        }) {
-                            Zr7Icon(Zr7Icons.Add, contentDescription = "Scan music", tint = ZR7Theme.tokens.textPrimary)
                         }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(greetingForNow(), style = ZR7Theme.type.headline)
+                            // His greeting carries a small flame: a breath in the line, not an
+                            // illustration.
+                            Text(
+                                "\uD83D\uDC4B",
+                                fontSize = 21.sp,
+                                modifier = Modifier.padding(start = 6.dp, bottom = 2.dp)
+                            )
+                        }
+                        Text(
+                            if (tracks.isEmpty()) "Let's find your music" else "Let's play something great!",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                            color = ZR7Theme.tokens.textPrimary.copy(alpha = 0.78f),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
 
                     // The hero: his loudest card. A saturated blue-violet panel with the app's
                     // tile bright at the left and white ink on it; the photograph slot fills the
                     // card once he says which picture, and until then the card's own light stands
                     // in it, so nothing is invented.
-                    val heroShape = RoundedCornerShape(editorialRadius(22.dp))
+                    val heroShape = Zr7Tokens.cardShape
                     Box(
-                        Modifier.fillMaxWidth().padding(top = 12.dp)
+                        Modifier.fillMaxWidth().padding(top = 40.dp).height(90.dp)
                             .shadow(
                                 elevation = 20.dp,
                                 shape = heroShape,
@@ -205,11 +248,16 @@ fun LibraryScreen(
                             )
                             .clip(heroShape)
                             .background(
+                                // The mockup's library banner: the darkest surface in the app,
+                                // with the app's own tile bright at its left.
+                                // Glass, not paint: his banner lets the dusk through, so the card
+                                // is the banner colour laid over the sky at a little under full
+                                // strength, with the light gathering to the right.
                                 Brush.linearGradient(
                                     listOf(
-                                        Color(0xFF7B6CFF),
-                                        Color(0xFF4E55D8),
-                                        Color(0xFF232A6B)
+                                        Zr7Tokens.libraryBanner.copy(alpha = 0.90f),
+                                        Zr7Tokens.libraryBanner.copy(alpha = 0.82f),
+                                        Color(0xFF16214A).copy(alpha = 0.88f)
                                     )
                                 ),
                                 heroShape
@@ -234,22 +282,24 @@ fun LibraryScreen(
                             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // His music tile: a bright blue rounded square with a white note, the
+                            // loudest small thing in the card.
                             Box(
-                                Modifier.size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                Modifier.size(56.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(
                                         Brush.linearGradient(
-                                            listOf(Color(0xFF5EA9FC), Color(0xFF7260FC))
+                                            listOf(Color(0xFF5EA9FC), Color(0xFF3E7BFA))
                                         ),
-                                        RoundedCornerShape(14.dp)
+                                        RoundedCornerShape(16.dp)
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    Zr7Icons.PlaylistPlay,
+                                    Zr7Icons.LibraryMusic,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(28.dp)
                                 )
                             }
                             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -265,32 +315,40 @@ fun LibraryScreen(
                                     color = Color(0xE6FFFFFF)
                                 )
                             }
-                            Zr7Icon(
-                                Zr7Icons.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = Color.White
-                            )
+                            // His chevron sits inside a pale disc, the card's one round button.
+                            Box(
+                                Modifier.size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x2EFFFFFF)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Zr7Icon(
+                                    Zr7Icons.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = Color.White
+                                )
+                            }
                         }
                     }
 
                     AuroraSectionHeader(
                         "Quick Access",
-                        modifier = Modifier.padding(top = 18.dp),
+                        modifier = Modifier.padding(top = 20.dp),
                         large = true
                     )
                     Row(
-                        Modifier.fillMaxWidth().padding(top = 10.dp),
+                        Modifier.fillMaxWidth().padding(top = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         // His tiles carry a colour each, not one accent four times.
-                        QuickTile("Artists", Zr7Icons.PersonFilled, Color(0xFF3B82F6)) {
+                        QuickTile("Artists", Zr7Icons.PersonFilled, Color(0xFF2F6BFF)) {
                             onOpenBrowseTarget(SEARCH_ARTIST, "")
                         }
-                        QuickTile("Albums", Zr7Icons.AlbumFilled, Color(0xFF7260FC)) {
+                        QuickTile("Albums", Zr7Icons.AlbumFilled, Color(0xFF6A3BFF)) {
                             onOpenBrowseTarget(SEARCH_ALBUM, "")
                         }
-                        QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF0739B), onOpenBrowse)
-                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFE08A5C), onOpenBrowse)
+                        QuickTile("Genres", Zr7Icons.GenreFilled, Color(0xFFF5761E), onOpenBrowse)
+                        QuickTile("Folders", Zr7Icons.FolderFilled, Color(0xFFFEC14A), onOpenFolders)
                     }
                 }
 
@@ -366,7 +424,8 @@ fun LibraryScreen(
                     modifier = Modifier.padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = 10.dp,
+                        // Measured off the crop: 45dp from the tile labels up to this header.
+                        top = 45.dp,
                         bottom = 2.dp
                     ),
                     action = "See All",
@@ -694,7 +753,7 @@ private fun TrackRow(
                     ambientColor = Color(0x334C1D95),
                     spotColor = Color(0x4D6D28D9)
                 )
-                .size(64.dp)
+                .size(65.dp)
                 .clip(RoundedCornerShape(editorialRadius(14.dp, artwork = true)))
                 // A lit edge on the sleeve, so a flat cover still reads as a tile with depth.
                 .border(
@@ -998,20 +1057,20 @@ private fun QuickTile(
     onClick: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // Solid, near-opaque white. The glass film on these made them pale and cost the page its
-        // contrast; a tile is a light surface, not a window.
-        val tileShape = RoundedCornerShape(editorialRadius(19.dp))
+        // The mockup's tiles are glass with a filled, coloured mark, not white squares.
+        val tileShape = RoundedCornerShape(20.dp)
         Box(
-            Modifier.size(60.dp)
+            Modifier.size(65.dp)
                 .shadow(
-                    elevation = 8.dp,
+                    elevation = 10.dp,
                     shape = tileShape,
                     clip = false,
-                    ambientColor = Color(0x264C1D95),
-                    spotColor = Color(0x336D28D9)
+                    ambientColor = Zr7Tokens.glassShadow,
+                    spotColor = Zr7Tokens.glassShadow
                 )
                 .clip(tileShape)
-                .background(Color(0xF7FFFFFF), tileShape)
+                .background(Color(0xF2FFFFFF), tileShape)
+                .border(1.dp, Zr7Tokens.glassBorder, tileShape)
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
@@ -1019,9 +1078,12 @@ private fun QuickTile(
         }
         Text(
             name,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
             color = ZR7Theme.tokens.textPrimary,
-            modifier = Modifier.padding(top = 6.dp)
+            modifier = Modifier.padding(top = 8.dp)
         )
     }
 }

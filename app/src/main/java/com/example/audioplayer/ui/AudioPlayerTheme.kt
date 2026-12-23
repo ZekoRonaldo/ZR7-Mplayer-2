@@ -227,22 +227,21 @@ val AuroraDark = ZR7Design(
     id = "aurora",
     name = "Aurora",
     palette = ZR7Palette(
-        // Every value here was sampled off the board rather than picked by eye: the page at the top
-        // and the bottom of his home screen, the tile fill, the accent on his violet control, and
-        // the ink of his headings and secondary lines.
-        page = Color(0xFFDCD3F0),
-        card = Color(0x8CF6F2FF),
-        elevated = Color(0xB3F6F2FF),
-        border = Color(0xCCFFFFFF),
-        accent = Color(0xFF7260FC),
+        // The mockup's own tokens, from Zr7Tokens: the page wash, the translucent blue-violet
+        // glass, the one violet the app is built around, and navy ink at 70% for secondary text.
+        page = Zr7Tokens.backgroundTop,
+        card = Zr7Tokens.glassCard.copy(alpha = Zr7Tokens.glassCardAlpha),
+        elevated = Color(0xB3E6E8FA),
+        border = Zr7Tokens.glassBorder,
+        accent = Zr7Tokens.primary,
         onAccent = Color(0xFFFFFFFF),
-        accentSoft = Color(0x337260FC),
-        textPrimary = Color(0xFF12102E),
-        textMuted = Color(0xFF4C4768),
-        washStart = Color(0xFF7260FC),
-        washEnd = Color(0xFF3A3F78)
+        accentSoft = Zr7Tokens.primary.copy(alpha = 0.20f),
+        textPrimary = Zr7Tokens.textPrimary,
+        textMuted = Zr7Tokens.textSecondary,
+        washStart = Zr7Tokens.buttonGradientStart,
+        washEnd = Zr7Tokens.backgroundBottom
     ),
-    shape = ZR7Shape(card = 28.dp, artwork = 18.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    shape = ZR7Shape(card = 20.dp, artwork = 12.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
     type = AuroraType,
     accentRole = AccentRole.HIGHLIGHT,
     artworkStyle = ArtworkStyle.GRADIENT,
@@ -250,6 +249,31 @@ val AuroraDark = ZR7Design(
     artHueTo = 196f,
     containerStyle = ContainerStyle.CARD,
     glassCards = true
+)
+
+/**
+ * Dark Neon: his second card. A near-black page, electric violet ink, and a cyan edge light, so
+ * the same language reads as a night club rather than a dusk.
+ */
+val NeonDark = AuroraDark.copy(
+    id = "neon",
+    name = "Dark Neon",
+    palette = ZR7Palette(
+        page = Color(0xFF08060F),
+        card = Color(0x1FFFFFFF),
+        elevated = Color(0x33FFFFFF),
+        border = Color(0x4D39E0FF),
+        accent = Color(0xFFB14CFF),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x4DB14CFF),
+        textPrimary = Color(0xFFF2EEFF),
+        textMuted = Color(0xFF9C93C4),
+        washStart = Color(0xFF2A0B4F),
+        washEnd = Color(0xFF00303F)
+    ),
+    shape = ZR7Shape(card = 24.dp, artwork = 16.dp, chip = 999.dp, border = 1.dp, showCardBorder = true),
+    artHueFrom = 292f,
+    artHueTo = 186f
 )
 
 /**
@@ -301,6 +325,30 @@ val AuroraLight = ZR7Design(
     glassCards = true
 )
 
+/**
+ * Sunset: his third card. A warm cream page with an orange to pink accent, the same glass and the
+ * same shapes, lit by a low sun instead of a cold one.
+ */
+val SunsetLight = AuroraLight.copy(
+    id = "sunset",
+    name = "Sunset",
+    palette = ZR7Palette(
+        page = Color(0xFFFFF6EE),
+        card = Color(0xD9FFFFFF),
+        elevated = Color(0xFFFFFFFF),
+        border = Color(0x33A0431C),
+        accent = Color(0xFFF2683C),
+        onAccent = Color(0xFFFFFFFF),
+        accentSoft = Color(0x26F2683C),
+        textPrimary = Color(0xFF2A160E),
+        textMuted = Color(0xFF6F5346),
+        washStart = Color(0xFFFFE0C9),
+        washEnd = Color(0xFFFFC9D6)
+    ),
+    artHueFrom = 24f,
+    artHueTo = 336f
+)
+
 private val LocalZR7Design = staticCompositionLocalOf { ConceptDark }
 
 /** The active design language, as the current screen sees it. */
@@ -339,7 +387,10 @@ private fun colorSchemeFor(design: ZR7Design) = darkColorScheme(
     onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
-    surface = design.palette.card,
+    // Material's own surfaces - menus, dialogs, sheets - must be opaque: the design's card token is
+    // translucent on purpose, and an open menu inheriting it let the screen show through its items.
+    // Screens read the design tokens directly, so this reaches overlays only.
+    surface = design.palette.card.compositeOver(design.palette.page),
     onSurface = design.palette.textPrimary,
     surfaceVariant = design.palette.elevated,
     onSurfaceVariant = design.palette.textMuted,
@@ -358,7 +409,10 @@ private fun lightColorSchemeFor(design: ZR7Design) = lightColorScheme(
     onSecondaryContainer = if (design.containerStyle == ContainerStyle.BLOCK || design.glassCards) design.palette.onAccent else if (design.palette.page.luminance() < 0.4f) Color(0xFFE8DEF8) else Color(0xFF1D192B),
     background = design.palette.page,
     onBackground = design.palette.textPrimary,
-    surface = design.palette.card,
+    // Material's own surfaces - menus, dialogs, sheets - must be opaque: the design's card token is
+    // translucent on purpose, and an open menu inheriting it let the screen show through its items.
+    // Screens read the design tokens directly, so this reaches overlays only.
+    surface = design.palette.card.compositeOver(design.palette.page),
     onSurface = design.palette.textPrimary,
     surfaceVariant = design.palette.elevated,
     onSurfaceVariant = design.palette.textMuted,
@@ -380,17 +434,34 @@ fun AudioPlayerTheme(
     // an accent that replaces the measured one without touching the page or the ink.
     fontScale: Float = 1f,
     accentColor: Color? = null,
+    // His two display switches, applied once here so every screen follows them.
+    roundedCorners: Boolean = true,
+    blurEffect: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val baseDesign = designFor(designId, darkTheme)
+    // Square corners mean square everywhere: the design's radii go to zero rather than each
+    // screen deciding for itself.
+    val shaped = if (roundedCorners) baseDesign else baseDesign.copy(
+        shape = baseDesign.shape.copy(card = 0.dp, artwork = 0.dp, chip = 0.dp)
+    )
+    val design0 = if (blurEffect) shaped else shaped.copy(
+        palette = shaped.palette.copy(
+            // Solid, not frosted: the card is the elevated surface laid flat on the page, so a
+            // phone that cannot blur still gets an opaque card rather than a see-through one.
+            card = shaped.palette.elevated.compositeOver(shaped.palette.page),
+            elevated = shaped.palette.elevated.compositeOver(shaped.palette.page)
+        ),
+        glassCards = false
+    )
     val design = if (accentColor != null) {
-        baseDesign.copy(
-            palette = baseDesign.palette.copy(
+        design0.copy(
+            palette = design0.palette.copy(
                 accent = accentColor,
                 accentSoft = accentColor.copy(alpha = 0.25f)
             )
         )
-    } else baseDesign
+    } else design0
     val baseDensity = LocalDensity.current
     val colorScheme = if (darkTheme) colorSchemeFor(design) else lightColorSchemeFor(design)
     // Text that sets no colour of its own has to get one from the design. Without this it falls
@@ -440,10 +511,15 @@ fun DarkGlassTheme(content: @Composable () -> Unit) {
 
 /** Resolves a stored theme choice to the design language for the current light or dark state. */
 fun designFor(designId: String, darkTheme: Boolean): ZR7Design {
-    // Only the main theme is offered now. Anything else - including an install that still has
-    // "editorial" or "instrument" stored from an earlier build - lands on it rather than on a
-    // design that no longer exists.
-    return if (darkTheme) AuroraDark else AuroraLight
+    // His three themes. Aurora follows the phone's light and dark; Dark Neon and Sunset are fixed
+    // palettes of their own, because a neon page lit as cream would not be the theme he drew.
+    // Anything else - including an install still holding "editorial" from an earlier build - lands
+    // on Aurora rather than on a design that no longer exists.
+    return when (designId) {
+        "neon" -> NeonDark
+        "sunset" -> SunsetLight
+        else -> if (darkTheme) AuroraDark else AuroraLight
+    }
 }
 
 /**

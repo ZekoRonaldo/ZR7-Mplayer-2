@@ -396,6 +396,31 @@ object Zr7Icons {
     val KeyboardArrowLeft: ImageVector = vector("chevron_left") {
         stroked { moveTo(14.6f, 6.4f); lineTo(9f, 12f); lineTo(14.6f, 17.6f) }
     }
+
+    /** The board's card mark: a rounded tile with a dot in it, used for the queue button. */
+    val NowPlayingCard: ImageVector = vector("now_playing_card") {
+        stroked {
+            moveTo(6.4f, 5.2f); lineTo(17.6f, 5.2f)
+            curveTo(18.5f, 5.2f, 19.2f, 5.9f, 19.2f, 6.8f)
+            lineTo(19.2f, 17.2f)
+            curveTo(19.2f, 18.1f, 18.5f, 18.8f, 17.6f, 18.8f)
+            lineTo(6.4f, 18.8f)
+            curveTo(5.5f, 18.8f, 4.8f, 18.1f, 4.8f, 17.2f)
+            lineTo(4.8f, 6.8f)
+            curveTo(4.8f, 5.9f, 5.5f, 5.2f, 6.4f, 5.2f)
+            close()
+        }
+        filled { circle(12f, 12f, 1.7f) }
+    }
+
+    /** The expand mark on the board: one line across the grid with a head at each end. */
+    val Expand: ImageVector = vector("expand") {
+        stroked {
+            moveTo(9.2f, 14.8f); lineTo(14.8f, 9.2f)
+            moveTo(10.4f, 9.2f); lineTo(14.8f, 9.2f); lineTo(14.8f, 13.6f)
+            moveTo(13.6f, 14.8f); lineTo(9.2f, 14.8f); lineTo(9.2f, 10.4f)
+        }
+    }
 }
 
 /**

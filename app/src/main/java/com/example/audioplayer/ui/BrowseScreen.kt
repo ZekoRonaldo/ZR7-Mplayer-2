@@ -91,7 +91,14 @@ fun BrowseScreen(
     // arrived. A name that is no longer in the library simply lands on the browse list instead of
     // opening something that is not there.
     LaunchedEffect(openKind, openValue, tracks) {
-        if (openKind == null || openValue == null || tracks.isEmpty()) return@LaunchedEffect
+        // The kind alone decides which list to show, so a caller that names a kind without an
+        // item (the Quick Access tiles) still lands on that list instead of the default one.
+        when (openKind) {
+            SEARCH_ALBUM -> mode = BrowseMode.ALBUMS
+            SEARCH_ARTIST -> mode = BrowseMode.ARTISTS
+            SEARCH_FOLDER -> mode = BrowseMode.FOLDERS
+        }
+        if (openKind == null || openValue.isNullOrBlank() || tracks.isEmpty()) return@LaunchedEffect
         when (openKind) {
             SEARCH_ALBUM -> {
                 openAlbum = albums.firstOrNull { it.key == openValue || it.album == openValue }

@@ -44,6 +44,7 @@ import com.example.audioplayer.ui.AuroraBackground
 import com.example.audioplayer.ui.AuroraBackdrop
 import com.example.audioplayer.ui.DarkGlassTheme
 import com.example.audioplayer.ui.EqualizerScreen
+import com.example.audioplayer.ui.FoldersScreen
 import com.example.audioplayer.ui.GlassBottomBar
 import com.example.audioplayer.ui.HistoryScreen
 import com.example.audioplayer.ui.AudioEffectsScreen
@@ -187,6 +188,28 @@ class ScreenCaptureTest {
         entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3", "habibi")
     )
 
+    /**
+     * A real audio file and a real .lrc for a seeded track, both in a temp folder.
+     *
+     * The words are written for the capture; they are not taken from any recording.
+     */
+    private fun captureAudio(path: String): String {
+        val dir = File(System.getProperty("java.io.tmpdir") ?: "/tmp", "zr7-capture").apply { mkdirs() }
+        val audio = File(dir, File(path).name).apply { if (!exists()) writeBytes(ByteArray(0)) }
+        val lrc = File(dir, audio.nameWithoutExtension + ".lrc")
+        if (!lrc.exists()) {
+            lrc.writeText(
+                "[00:00.00]Every line of a song\n" +
+                    "[00:06.00]sits here while it is sung\n" +
+                    "[00:12.00]one thought at a time\n" +
+                    "[00:18.00]held in the middle of the screen\n" +
+                    "[00:24.00]and the next line waiting\n" +
+                    "[00:30.00]under the one before\n"
+            )
+        }
+        return audio.absolutePath
+    }
+
     private fun entity(
         title: String,
         artist: String,
@@ -200,7 +223,9 @@ class ScreenCaptureTest {
         artist = artist,
         album = album,
         durationMs = durationMs,
-        filePath = path,
+        // Every seeded track gets a real file and a real .lrc in a temp folder, so the screens that
+        // read the file (Lyrics) have something true to read instead of an empty state.
+        filePath = captureAudio(path),
         albumArtUri = "artwork://" + cover,
         genre = "Arabic",
         dateAdded = 1_700_000_000_000L,
@@ -256,13 +281,34 @@ class ScreenCaptureTest {
             playlistRepository = PlaylistRepositoryImpl(database.playlistDao()),
             context = context
         )
+        // A real file on disk with a real .lrc beside it, so the Lyrics screen has lines to lay
+        // out instead of a "loading" line. The words are written for the capture, not taken from
+        // any recording.
+        val musicDir = File(context.cacheDir, "capture-music").apply { mkdirs() }
+        val audioFile = File(musicDir, "tamally.mp3").apply { writeBytes(ByteArray(0)) }
+        File(musicDir, "tamally.lrc").writeText(
+            "[00:00.00]Every line of a song\n" +
+                "[00:08.00]sits here while it is sung\n" +
+                "[00:16.00]one thought at a time\n" +
+                "[00:24.00]held in the middle of the screen\n" +
+                "[00:32.00]and the next line waiting\n" +
+                "[00:40.00]under the one before\n" +
+                "[00:48.00]the words move when the music does\n" +
+                "[00:56.00]a beat behind the voice\n" +
+                "[01:04.00]then they take the middle\n" +
+                "[01:12.00]and hold it for a moment\n" +
+                "[01:20.00]before the next one comes\n" +
+                "[01:28.00]to take its place\n" +
+                "[01:36.00]and so the page keeps moving\n" +
+                "[01:44.00]line after line after line\n"
+        )
         val track = Track(
             id = 3,
             title = "Tamally Maak",
             artist = "Amr Diab",
             album = "Tamally Maak",
             durationMs = 265_000L,
-            filePath = "/music/tamally.mp3",
+            filePath = audioFile.absolutePath,
             albumArtUri = "artwork://tamally",
             genre = "Arabic",
             dateAdded = 1_700_000_000_000L,
@@ -500,7 +546,7 @@ class ScreenCaptureTest {
                     AuroraBackdrop {
                         Column(Modifier.fillMaxSize()) {
                             Box(Modifier.weight(1f)) {
-                                BrowseScreen(seed.viewModel, onBack = {}, startOnFolders = true)
+                                FoldersScreen(seed.viewModel, onBack = {})
                             }
                         }
                     }
@@ -628,6 +674,17 @@ class ScreenCaptureTest {
                         Box(Modifier.fillMaxSize()) { LyricsScreen(seed.viewModel, onBack = {}) }
                     }
                 }
+            }
+            // A track has to be playing for the screen to have anything to show; the seeded track
+            // has a real .lrc beside it, so the capture lays out real lines.
+            seed.viewModel.playTrack(seed.track, listOf(seed.track))
+            settle(seed.viewModel)
+            // The screen loads its lines from the .lrc through an IO coroutine, which a capture
+            // clock never settles, so the parsed file is handed to the repository directly.
+            val lrcFile = File(seed.track.filePath).let { File(it.parentFile, it.nameWithoutExtension + ".lrc") }
+            if (lrcFile.isFile) {
+                com.example.audioplayer.lyrics.LyricsRepository.getInstance(RuntimeEnvironment.getApplication())
+                    .seedLyrics(seed.track.id, com.example.audioplayer.lyrics.LyricsParser().parse(lrcFile.readText()))
             }
             settle(seed.viewModel)
             capture("lyrics")
