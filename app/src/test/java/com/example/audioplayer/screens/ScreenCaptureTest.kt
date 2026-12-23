@@ -188,6 +188,28 @@ class ScreenCaptureTest {
         entity("Habibi", "Ali Hassan", "Habibi", 201_000L, "/music/habibi.mp3", "habibi")
     )
 
+    /**
+     * A real audio file and a real .lrc for a seeded track, both in a temp folder.
+     *
+     * The words are written for the capture; they are not taken from any recording.
+     */
+    private fun captureAudio(path: String): String {
+        val dir = File(System.getProperty("java.io.tmpdir") ?: "/tmp", "zr7-capture").apply { mkdirs() }
+        val audio = File(dir, File(path).name).apply { if (!exists()) writeBytes(ByteArray(0)) }
+        val lrc = File(dir, audio.nameWithoutExtension + ".lrc")
+        if (!lrc.exists()) {
+            lrc.writeText(
+                "[00:00.00]Every line of a song\n" +
+                    "[00:06.00]sits here while it is sung\n" +
+                    "[00:12.00]one thought at a time\n" +
+                    "[00:18.00]held in the middle of the screen\n" +
+                    "[00:24.00]and the next line waiting\n" +
+                    "[00:30.00]under the one before\n"
+            )
+        }
+        return audio.absolutePath
+    }
+
     private fun entity(
         title: String,
         artist: String,
@@ -201,7 +223,9 @@ class ScreenCaptureTest {
         artist = artist,
         album = album,
         durationMs = durationMs,
-        filePath = path,
+        // Every seeded track gets a real file and a real .lrc in a temp folder, so the screens that
+        // read the file (Lyrics) have something true to read instead of an empty state.
+        filePath = captureAudio(path),
         albumArtUri = "artwork://" + cover,
         genre = "Arabic",
         dateAdded = 1_700_000_000_000L,
