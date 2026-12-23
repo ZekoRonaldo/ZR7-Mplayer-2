@@ -283,7 +283,7 @@ fun LyricsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AuroraIconButton(
-                    icon = Zr7Icons.QueueMusic,
+                    icon = Zr7Icons.NowPlayingCard,
                     contentDescription = "Queue",
                     onClick = onOpenQueue,
                     size = 42.dp,
