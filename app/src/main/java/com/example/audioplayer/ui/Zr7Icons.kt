@@ -396,6 +396,15 @@ object Zr7Icons {
     val KeyboardArrowLeft: ImageVector = vector("chevron_left") {
         stroked { moveTo(14.6f, 6.4f); lineTo(9f, 12f); lineTo(14.6f, 17.6f) }
     }
+
+    /** The expand mark on the board: one line across the grid with a head at each end. */
+    val Expand: ImageVector = vector("expand") {
+        stroked {
+            moveTo(9.2f, 14.8f); lineTo(14.8f, 9.2f)
+            moveTo(10.4f, 9.2f); lineTo(14.8f, 9.2f); lineTo(14.8f, 13.6f)
+            moveTo(13.6f, 14.8f); lineTo(9.2f, 14.8f); lineTo(9.2f, 10.4f)
+        }
+    }
 }
 
 /**
