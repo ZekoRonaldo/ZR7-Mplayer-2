@@ -643,6 +643,9 @@ class ScreenCaptureTest {
                     }
                 }
             }
+            // A track has to be playing for the screen to have anything to show; the seeded track
+            // has a real .lrc beside it, so the capture lays out real lines.
+            seed.viewModel.playTrack(seed.track, listOf(seed.track))
             settle(seed.viewModel)
             capture("lyrics")
         } finally {
