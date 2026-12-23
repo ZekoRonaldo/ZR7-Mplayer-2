@@ -470,18 +470,18 @@ fun Zr7SkyArt(modifier: Modifier = Modifier) {
             )
         )
         // His dusk is one cumulus bank sitting low, behind the banner: taller towers at the left
-        // falling away to the right, lit warm along their tops, in deep shadow underneath.
+        // falling away to the right, each at its own height so the line of tops is never even.
         cloud(
             listOf(
-                SkyPuff(0.00f, 0.58f, 0.16f, 0.130f, 1f),
-                SkyPuff(0.13f, 0.53f, 0.19f, 0.165f, 1f),
-                SkyPuff(0.27f, 0.58f, 0.17f, 0.135f, 0.95f),
-                SkyPuff(0.39f, 0.52f, 0.15f, 0.150f, 0.9f),
-                SkyPuff(0.51f, 0.60f, 0.14f, 0.110f, 0.8f),
-                SkyPuff(0.63f, 0.55f, 0.13f, 0.120f, 0.7f),
-                SkyPuff(0.75f, 0.61f, 0.12f, 0.095f, 0.6f),
-                SkyPuff(0.87f, 0.57f, 0.11f, 0.105f, 0.5f),
-                SkyPuff(0.97f, 0.62f, 0.10f, 0.085f, 0.4f)
+                SkyPuff(0.00f, 0.68f, 0.16f, 0.115f, 1f),
+                SkyPuff(0.13f, 0.63f, 0.19f, 0.150f, 1f),
+                SkyPuff(0.26f, 0.70f, 0.17f, 0.120f, 0.95f),
+                SkyPuff(0.38f, 0.64f, 0.15f, 0.140f, 0.9f),
+                SkyPuff(0.50f, 0.72f, 0.14f, 0.100f, 0.8f),
+                SkyPuff(0.62f, 0.66f, 0.13f, 0.115f, 0.7f),
+                SkyPuff(0.74f, 0.73f, 0.12f, 0.090f, 0.6f),
+                SkyPuff(0.86f, 0.68f, 0.11f, 0.100f, 0.5f),
+                SkyPuff(0.97f, 0.74f, 0.10f, 0.080f, 0.4f)
             ),
             rimAlpha = 1f,
             bodyTop = Color(0xFF6F66AE).copy(alpha = 0.92f),
